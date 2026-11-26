@@ -2,7 +2,7 @@
  *
  * The check talks to GitHub's own API (api.github.com), never anything
  * else, and only ever reads: it asks for
- * /repos/RodriLoy/harvestmoonsnesdecomp/releases/latest, which GitHub
+ * /repos/RodoLy/HarvestMoonSnesDecomp/releases/latest, which GitHub
  * already answers with the newest *full* release (never a beta, never a
  * draft), so there is no version logic to get wrong about pre-releases.
  * Windows asks it with WinHTTP (already part of Windows, so nothing new
@@ -23,7 +23,11 @@
 #include "native.h"
 #include "update.h"
 
-#define REPO_API  "https://api.github.com/repos/RodriLoy/harvestmoonsnesdecomp/releases/latest"
+/* the repository's current name (it was RodriLoy/harvestmoonsnesdecomp;
+ * GitHub still redirects that, but only until the old name is taken) --
+ * one place, so the Windows and the curl check can't ask different ones */
+#define REPO_PATH "/repos/RodoLy/HarvestMoonSnesDecomp/releases/latest"
+#define REPO_API  "https://api.github.com" REPO_PATH
 #define USER_AGENT "HarvestMoonNative"
 
 #if defined(SDL_PLATFORM_ANDROID)
@@ -88,7 +92,7 @@ static bool http_get(const char *url, char *out, size_t n)
   WinHttpSetTimeouts(hs, 4000, 4000, 4000, 4000);
   HINTERNET hc = WinHttpConnect(hs, L"api.github.com", INTERNET_DEFAULT_HTTPS_PORT, 0);
   if (hc) {
-    HINTERNET hr = WinHttpOpenRequest(hc, L"GET", L"/repos/RodriLoy/harvestmoonsnesdecomp/releases/latest",
+    HINTERNET hr = WinHttpOpenRequest(hc, L"GET", L"" REPO_PATH,
                                        NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
     if (hr) {
       if (WinHttpSendRequest(hr, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)
