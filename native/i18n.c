@@ -368,6 +368,14 @@ static const Pair kEs[] = {
   { "Restart the game to apply the mods.", "Reinicia el juego para aplicar los mods." },
   { "The mods are as the game started with.", "Los mods quedan como al iniciar." },
   { "A mod could not be used:", "No se pudo usar un mod:" },
+  { "New version v%s!", "¡Nueva versión v%s!" },
+  { "Update", "Actualizar" },
+  { "Later", "Más tarde" },
+  { "Opens the page of the new version in your browser, to download it.", "Abre la página de la nueva versión en tu navegador, para descargarla." },
+  { "Hides this notice until the next time you open the program.", "Oculta este aviso hasta la próxima vez que abras el programa." },
+  { "What's new in v%s", "Novedades de la v%s" },
+  { "...and more -- see CHANGELOG.md.", "...y más -- ver CHANGELOG.md." },
+  { "OK", "Aceptar" },
 };
 static const Pair kIt[] = {
   { "Cheats", "Trucchi" },
@@ -727,6 +735,14 @@ static const Pair kIt[] = {
   { "Restart the game to apply the mods.", "Riavvia il gioco per applicare le mod." },
   { "The mods are as the game started with.", "Le mod sono come all'avvio del gioco." },
   { "A mod could not be used:", "Impossibile usare una mod:" },
+  { "New version v%s!", "Nuova versione v%s!" },
+  { "Update", "Aggiorna" },
+  { "Later", "Dopo" },
+  { "Opens the page of the new version in your browser, to download it.", "Apre la pagina della nuova versione nel browser, per scaricarla." },
+  { "Hides this notice until the next time you open the program.", "Nasconde questo avviso fino alla prossima volta che apri il programma." },
+  { "What's new in v%s", "Novità della v%s" },
+  { "...and more -- see CHANGELOG.md.", "...e altro -- vedi CHANGELOG.md." },
+  { "OK", "OK" },
 };
 
 static const Pair *s_table;

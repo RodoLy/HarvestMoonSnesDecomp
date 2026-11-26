@@ -30,6 +30,7 @@ typedef struct {
   int ff_speed;                      /* fast forward: 2, 3, 4, 6 */
   char language[8];                  /* "es", "en", "it" */
   bool show_launcher;                /* the launcher first, at start */
+  char last_seen_version[16];        /* update.c: "what's new" shows once past this */
   /* improvements (the recompilation's quality-of-life package) */
   bool fast_text, pause_menu, title_options, endless, walk_crops, single_seed, mouse, crop_bag, wife_help, wife_clothes;
   int day_length;                    /* 0 off; 1 1.5x, 2 2x, 3 3x, 4 4x */
