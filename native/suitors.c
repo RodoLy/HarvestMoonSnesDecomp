@@ -1012,7 +1012,7 @@ static void wedding_tick(void)
  * in the house, $44 on the farm, $7F1F66 telling whose): the scripts put
  * her straight in her place by the hour (PlaceSlot, never walking): in the
  * kitchen in the morning, at her chores at (360, 360) on the farm about
- * midday, home again in the afternoon and night, by the stove at 18:00.
+ * midday, home again in the afternoon, in bed from 18:00.
  *
  * For him, the game runs Maria's: as a map comes in (the house, the farm,
  * the tool shed; g_hm_map_events), Maria's bit and his love as hers are
@@ -1090,12 +1090,14 @@ static bool wife_slot(uint32_t at)
 }
 /* her pictures as his. The wife's set ($2E2-$2F7): front, back, side, two
  * each, then her gestures (as the front), her chores at $2EC (as his side,
- * at work) and her stove at $2F0 (his back to the room); and Maria's own
+ * at work), her back at $2F2-$2F7, and in bed at $2F0-$2F1 (the evening: the
+ * game's own picture, in his colours); and Maria's own
  * ($21E-$225, "her old clothes" of wife.c): front, back, side. -1: not hers */
 static int wife_picture(const Suitor *s, int sprite)
 {
   if (sprite >= 0x2E2 && sprite <= 0x2F7) {
     int k = sprite - 0x2E2;
+    if (sprite == 0x2F0 || sprite == 0x2F1) return sprite;   /* in bed (the evening, from 18:00): the game's own, in his colours */
     int base = k < 2 ? s->front : k < 4 ? s->back : k < 6 ? s->side : k < 10 ? s->front : k < 14 ? s->side : s->back;
     return base + (k & 1);
   }
