@@ -1467,10 +1467,21 @@ static void ending_tick(void)
   s_lent_for_ending = true;
   hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | LENT_WIFE));
 }
+/* Wednesdays and Saturdays her father keeps the store himself, as before
+ * the wedding: from 11:00 (after a morning's help on the farm, wife.c) to
+ * 17:00 he is not at home or on the farm, and Ann has her own day (she
+ * keeps the store until he comes). */
+enum { DAD_GOES_FROM = 11 };
+static bool dad_store_day(void) { int d = g_ram[HM_WEEKDAY]; return d == 3 || d == 6; }
 static bool ann_at_store(void)
 {
   return husband() == 2 && !a_wife() && !town_day() && g_ram[HM_WEEKDAY] != 0 &&
-         g_ram[HM_HOUR] >= STORE_FROM && g_ram[HM_HOUR] < STORE_TO;
+         g_ram[HM_HOUR] >= STORE_FROM && g_ram[HM_HOUR] < (dad_store_day() ? DAD_GOES_FROM : STORE_TO);
+}
+static bool dad_at_store(void)
+{
+  return husband() == 2 && !a_wife() && !town_day() && dad_store_day() &&
+         g_ram[HM_HOUR] >= DAD_GOES_FROM && g_ram[HM_HOUR] < STORE_TO;
 }
 /* her father's pictures as hers: front, back, side, two each, then a side */
 static int ann_picture(int sprite) { int k = sprite - DAD_FROM; return ANN_FROM + (k < 6 ? k : 4); }
@@ -1480,6 +1491,12 @@ static bool ann_store_picture(uint32_t at)
 {
   if (husband() != 2 || a_wife() || !married_to_him()) return false;
   int sprite = slot16(at, SLOT_SPRITE), map = g_ram[HM_MAP_ID];
+  if (wife_slot(at) && dad_at_store() && home_map(map)) {   /* his day at the store: not at home */
+    if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
+    g_ram[at + SLOT_FLAGS] |= 0x40;
+    return true;
+  }
+  if (dad_store_day() && g_ram[HM_HOUR] >= DAD_GOES_FROM) return false;   /* he keeps it: the store and Ann as the game has them */
   if (map == STORE_MAP && sprite >= DAD_FROM && sprite <= DAD_TO && !wife_slot(at)) {
     s_counter_slot = at;
     set16(at, SLOT_SPRITE, ann_picture(sprite));
@@ -1562,8 +1579,8 @@ static bool ann_talk(int *slot)
     uint32_t at = SLOT_AT(n);
     int sprite = slot16(at, SLOT_SPRITE);
     if (!g_ram[at] || ours(at) || sprite < ANN_FROM || sprite > ANN_TO) continue;
-    int dx = slot16(at, SLOT_X) - fx, dy = slot16(at, SLOT_Y) - fy, reach = at == s_counter_slot ? 28 : 12;   /* across the counter */
-    if (dx < -reach || dx > reach || dy < -12 || dy > 12) continue;
+    int dx = slot16(at, SLOT_X) - fx, dy = slot16(at, SLOT_Y) - fy;   /* (across the counter: too far, the store's own) */
+    if (dx < -12 || dx > 12 || dy < -12 || dy > 12) continue;
     if (town_day() && s_ann_heard_day != today()) { s_ann_heard_day = today(); return false; }   /* the game's first */
     s_ann_day = today();
     *slot = n;
