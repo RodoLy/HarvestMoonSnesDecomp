@@ -949,9 +949,9 @@ static bool state_read_file(int slot)
   FILE *f = fopen(path, "rb");
   if (!f) { char t[96]; snprintf(t, sizeof t, T("Slot %d is empty."), slot); host_toast(t); return false; }
   StateHeader h;
-  size_t size = native_state_size();
-  bool ok = fread(&h, sizeof h, 1, f) == 1 && !memcmp(h.magic, "HMNATST1", 8) && h.size == size && h.crc == s_rom_crc;
+  bool ok = fread(&h, sizeof h, 1, f) == 1 && !memcmp(h.magic, "HMNATST1", 8) && native_state_size_ok(h.size) && h.crc == s_rom_crc;
   if (ok) {
+    size_t size = h.size;
     free(s_load_buf);
     s_load_buf = malloc(size);
     ok = s_load_buf && fread(s_load_buf, 1, size, f) == size;

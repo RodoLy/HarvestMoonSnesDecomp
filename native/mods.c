@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "ppu.h"
+#include "saveload.h"
 #include "hm_decomp.h"
 #include "hm_ram.h"
 #include "hm_vars.h"
@@ -1152,6 +1153,24 @@ void mods_endless_restored(void)
   hm_wr16(g_ram, HM_TIME_RUNNING, 2);
   fprintf(stderr, "endless: the ending was shown; on to Summer 30, Year 3\n");
 }
+
+/* A save state keeps the whole machine; with it, what the mods keep in the
+ * diary (the suitors' love, their heart events and the wedding; the
+ * goddess's hearts; the wife's days of help), as it is at that moment, and
+ * the suitors' scenes going on. So loading a state from before a dance or
+ * a gift takes back what came after, as it does for the game's own girls. */
+void mods_saveload(SaveLoadInfo *i)
+{
+  i->func(i, g_hm_suitor, sizeof g_hm_suitor);
+  i->func(i, &g_hm_suitor_events, sizeof g_hm_suitor_events);
+  i->func(i, &g_hm_suitor_wed, sizeof g_hm_suitor_wed);
+  i->func(i, &g_hm_goddess_hearts, sizeof g_hm_goddess_hearts);
+  i->func(i, &g_hm_goddess_day, sizeof g_hm_goddess_day);
+  i->func(i, &g_hm_goddess_flags, sizeof g_hm_goddess_flags);
+  i->func(i, &g_hm_wife_until, sizeof g_hm_wife_until);
+  suitors_saveload(i);
+}
+void mods_state_loaded(bool kept) { suitors_state_loaded(kept); }
 
 void mods_reset(void)
 {

@@ -44,6 +44,7 @@
 #include "host.h"
 #include "textbox.h"
 #include "ui.h"
+#include "saveload.h"
 #include "suitors.h"
 #include "wife.h"
 
@@ -1482,6 +1483,39 @@ void suitors_frame(void)
   married_tick();
   adoption_tick();
   ending_tick();
+}
+
+/* ── Save states ────────────────────────────────────────────────────────
+ * A save state is the whole machine at one moment (native/hw.c); what the
+ * suitors remember of the day and of a scene going on goes with it, so a
+ * state loaded in the middle of one goes on from there, and the day's
+ * marks are that moment's: loaded from before a dance, he can be asked
+ * again. Nothing pointing into the program is kept: the messenger's words
+ * are found again from who he is, and a box of ours left open is closed.
+ * A state saved before the suitors kept theirs: the day's marks are
+ * forgotten, so nothing stays refused for the rest of that day. */
+#define KEEP(x) i->func(i, &(x), sizeof(x))
+void suitors_saveload(SaveLoadInfo *i)
+{
+  KEEP(E); KEEP(s_danced_day); KEEP(P); KEEP(s_holding); KEEP(s_feather_used);
+  KEEP(M.x); KEEP(M.y); KEEP(M.to_y); KEEP(M.frames); KEEP(M.sprite); KEEP(M.going); KEEP(M.gone); KEEP(M.next_morning);
+  KEEP(s_wedding); KEEP(s_wedding_frames); KEEP(s_lent_for_ending); KEEP(s_lent_for_night);
+  KEEP(s_marias_love); KEEP(s_children_before); KEEP(s_adoption_due); KEEP(s_talk_of_child); KEEP(A);
+}
+#undef KEEP
+void suitors_state_loaded(bool kept)
+{
+  s_said_pages = 0;
+  memset(s_said, 0, sizeof s_said);
+  memset(&Q, 0, sizeof Q);
+  s_want_dialog = false;
+  s_game_turn.who = -1;
+  if (kept) {
+    M.words = E.who < 0 ? NULL : M.next_morning ? kSuitors[E.who].event.next_day : kSuitors[E.who].event.call;
+    return;
+  }
+  s_danced_day = -1;
+  P.who = -1; P.asked = P.on = false;
 }
 
 void suitors_reset(void)
