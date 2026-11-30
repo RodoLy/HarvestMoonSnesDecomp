@@ -8,6 +8,9 @@
 
 void suitors_frame(void);                    /* the end of every frame: on or off, a new day */
 void suitors_reset(void);                    /* a new game, a reset, another ROM */
+typedef struct SaveLoadInfo SaveLoadInfo;
+void suitors_saveload(SaveLoadInfo *i);      /* their part of a save state (native/mods.c) */
+void suitors_state_loaded(bool kept);        /* a state was loaded; kept: it had their part */
 uint16_t suitors_pad(uint16_t pad);          /* the buttons the game is given: A in front of him talks */
 bool suitors_dialog_wanted(void);            /* he was just spoken to */
 void suitors_dialog_open(void);
