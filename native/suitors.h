@@ -16,6 +16,7 @@ bool suitors_dialog_wanted(void);            /* he was just spoken to */
 void suitors_dialog_open(void);
 bool suitors_dialog_update(const UiInput *in);   /* true: the talk is over */
 void suitors_dialog_draw(uint32_t *dst, int w);
+void suitors_draw_over(uint8_t *px, int w);       /* on the frame's picture (BGRX): married, in bed, his head */
 
 /* for the pause menu's second page of hearts (pause.c) */
 int suitors_count(void);
