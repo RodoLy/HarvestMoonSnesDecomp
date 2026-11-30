@@ -1721,12 +1721,13 @@ bool suitors_is_husband(int who) { return who == husband(); }
  * carpenter, each shipper the other; Ann's father is one of the game's
  * guests, so for his own wedding that place is Ann's. Still pictures of
  * ours in the festival guests' slots (free in the scene), on each side of
- * the path the couple walks down. */
-enum { EVE_FRONT = 0x242 };
-static const int kWeddingGuests[HM_SUITORS][2] = {
-  { EVE_FRONT, 0 }, { 0x25A, 0x25A }, { 0, 0 }, { 0x276, 0 }, { 0x270, 0 },
+ * the path the couple walks down, turned to it. */
+enum { EVE_SIDE = 0x248 };
+static const int kWeddingGuests[HM_SUITORS][2] = {   /* their side pictures (looking left) */
+  { EVE_SIDE, 0 }, { 0x25E, 0x25E }, { 0, 0 }, { 0x27A, 0 }, { 0x274, 0 },
 };
-static const int kWeddingSpots[2][2] = { { 432, 224 }, { 296, 184 } };
+/* on the right of the path looking left at it; on the left, looking right */
+static const int kWeddingSpots[2][3] = { { 432, 224, 0 }, { 312, 172, 1 } };
 static void wedding_guests(void)
 {
   int who = (g_hm_suitor_wed & WED_WHO) - 1, map = g_ram[HM_MAP_ID];
@@ -1735,7 +1736,7 @@ static void wedding_guests(void)
     int n = GUEST_SLOT + k;
     if (!on || !kWeddingGuests[who][k]) { take_away(n); continue; }
     if (ours(SLOT_AT(n)) || g_ram[SLOT_AT(n)]) continue;
-    put(n, kWeddingGuests[who][k], false, kWeddingSpots[k][0], kWeddingSpots[k][1]);
+    put(n, kWeddingGuests[who][k], kWeddingSpots[k][2], kWeddingSpots[k][0], kWeddingSpots[k][1]);
   }
 }
 /* (from the picture hook) Ann's father among the guests of his own wedding: Ann */
@@ -1760,10 +1761,10 @@ static bool wedding_ann(uint32_t at)
 enum { SUIT_PALETTE = 7, TOWNSFOLK_PALETTE = 4, TOWNSFOLK_COLOURS = 0x14DE80 };
 static const uint16_t kSuit[HM_SUITORS] = {             /* the colours of his clothes, a bit each */
   1 << 1 | 1 << 2 | 1 << 3 | 1 << 6 | 1 << 7,          /* the light suit, the trousers */
-  1 << 6 | 1 << 7,                                     /* the blue jacket and trousers */
-  1 << 3 | 1 << 6,                                     /* the overalls, the trousers */
-  1 << 6 | 1 << 7 | 1 << 8,                            /* the trousers, the vest */
-  1 << 6 | 1 << 7,                                     /* the trousers */
+  1 << 5 | 1 << 6 | 1 << 7,                            /* the blue jacket and trousers, the shirt */
+  1 << 3 | 1 << 5 | 1 << 6 | 1 << 12,                  /* the overalls, the shirt, the trousers, the shoes */
+  1 << 5 | 1 << 6 | 1 << 7 | 1 << 8,                   /* the trousers, the vest, the shirt */
+  1 << 5 | 1 << 6 | 1 << 7,                            /* the trousers, the shirt */
 };
 static int sprite_pieces(int sprite, int dy[4])       /* the game's tables (src/objects.c): the pieces' offsets down */
 {
@@ -1789,7 +1790,7 @@ static void wedding_suit(void)
     uint16_t c = (uint16_t)(g_rom[TOWNSFOLK_COLOURS + 2 * i] | g_rom[TOWNSFOLK_COLOURS + 2 * i + 1] << 8);
     if (kSuit[who] & (1u << i)) {
       int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31, l = (r * 3 + g * 6 + b) / 10;   /* 0-31 */
-      int w = 22 + l * 9 / 31;                        /* white, the darker shades a light grey */
+      int w = 25 + l * 6 / 31;                        /* white, the darker shades a very light grey */
       c = (uint16_t)(w | w << 5 | (w + 1 > 31 ? 31 : w + 1) << 10);
     }
     g_ppu->cgram[0x80 + 16 * SUIT_PALETTE + i] = c;
