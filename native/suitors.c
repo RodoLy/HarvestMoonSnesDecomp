@@ -1531,6 +1531,10 @@ void suitors_dialog_draw(uint32_t *dst, int w)
  * heart shows starts it). Not while a box is open over it (the bed keeps
  * everybody off the pillow). */
 enum { HEAD_ROWS = 12, BED_HEAD_DX = -8, BED_HEAD_DY = -17, BED_HEAD_H = 13 };
+/* his head in those twelve rows (0 = the row of tiles above the pause menu's
+ * picture): its first row and its chin's, read off the ROM's pictures (the
+ * carpenter's head is small, the trainee's cap starts lower) */
+static const int8_t kHeadTop[HM_SUITORS] = { 0, 1, 0, 0, 2 }, kHeadChin[HM_SUITORS] = { 9, 8, 9, 9, 11 };
 static uint32_t s_head[HEAD_ROWS * 16];               /* 0xRRGGBB | 1 << 24, 0 = clear */
 static int s_head_of = -1;
 static void load_head(int who)
@@ -1610,13 +1614,14 @@ void suitors_draw_over(uint8_t *px, int w)
         uint8_t *p = px + 4 * ((oy + j) * w + ox + i);
         p[0] = (uint8_t)pillow; p[1] = (uint8_t)(pillow >> 8); p[2] = (uint8_t)(pillow >> 16);
       }
-  /* his: centred where hers was, a little lower, under the blanket from where her chin was */
-  int hx = ox + (x0 + x1 + 1) / 2 - 8, hy = oy + y1 + 3 - HEAD_ROWS;
-  for (int j = 0; j < HEAD_ROWS; j++)
+  /* his: centred where hers was, his chin where hers was (the blanket right under it) */
+  int who = husband();
+  int hx = ox + (x0 + x1 + 1) / 2 - 8, hy = oy + y1 - kHeadChin[who];
+  for (int j = kHeadTop[who]; j <= kHeadChin[who]; j++)
     for (int i = 0; i < 16; i++) {
       uint32_t c = s_head[j * 16 + i];
       int X = hx + i, Y = hy + j;
-      if (!c || X < 0 || Y < 0 || X >= w || Y >= 224 || Y > oy + y1) continue;
+      if (!c || X < 0 || Y < 0 || X >= w || Y >= 224) continue;
       uint8_t *p = px + 4 * (Y * w + X);
       p[0] = (uint8_t)c; p[1] = (uint8_t)(c >> 8); p[2] = (uint8_t)(c >> 16);
     }
