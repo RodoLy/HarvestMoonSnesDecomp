@@ -179,7 +179,11 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    (esperando a los Duendes), un hijo, dos hijos. Si es el papá de Ann,
    habla de Ann; y Ann, la primera vez que le hablas cada día, habla de la
    boda de su papá y de sus hermanitos (en los días del pueblo, después de
-   su frase del juego); luego dice las suyas del juego.
+   su frase del juego, frases de festival); luego dice las suyas del juego.
+   Y como su papá vive en la granja, Ann atiende la tienda de la familia
+   (la puerta en (408, 856) del pueblo): está en el mostrador, en el lugar
+   de su papá (la venta es la del juego), y de lunes a sábado de 9:00 a
+   17:00 no está en el pueblo ni en su casa.
 8. **El bebé.** Como en el juego: su cariño (450), 20 días de casados y la
    casa ampliada dos veces. La mañana después de la noche en que el juego
    cuenta un hijo en camino, él habla de adoptar; 60 días después, al

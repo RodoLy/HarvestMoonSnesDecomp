@@ -353,8 +353,25 @@ static const char *const kAnn[4][2] = {
   { "Two little ones! When I come over they both pull my ponytail. I love being a big sister.",
     "Dad says the house is too noisy now. Then he smiles. He's never been this happy." },
 };
+/* the same on the town's own days (the festivals, the Star Night), after her own line */
+static const char *const kAnnFest[4][2] = {
+  { "My first festival with Dad married! He keeps looking for you in the crowd. Go on, he's waiting.",
+    "Dad dressed up today. He says it's for the festival. I think it's for you." },
+  { "Next year there'll be one more of us at the festival. Dad already bought a tiny hat for it.",
+    "Dad says the Harvest Sprites are busy today too. I hope they bring the baby soon!" },
+  { "Next year the baby comes with us. I'll carry the little one around all day, you'll see.",
+    "Who's watching the baby today? ...The Harvest Sprites? Then it's in good hands." },
+  { "Next year I'll bring my little brothers and sisters. Dad says that's what festivals are for.",
+    "A whole family at the festival... Mom would have loved to see Dad this happy." },
+};
 enum { ANN_FROM = 0x226, ANN_TO = 0x22D };            /* her pictures (the festivals' slot of hers) */
-
+/* Married to her father, Ann keeps the family's store (map $22, the door
+ * at (408, 856) in town) most of the day: there she stands at the counter,
+ * in her father's slot and script (the store's "Welcome." and its sale are
+ * the game's), and her father is not there; nor is she anywhere else in its
+ * hours (Monday to Saturday, 9:00 to 17:00, not the town's days). */
+enum { STORE_MAP = 0x22, STORE_FROM = 9, STORE_TO = 17, DAD_FROM = 0x296, DAD_TO = 0x29C };
+static uint32_t s_counter_slot;                      /* the slot at the counter, dressed as her */
 /* ── What they say ──────────────────────────────────────────────────────
  * Wrapped to the box's width, a page each say(); the box opens at the end
  * of the frame. A question may follow the pages: two answers on the
@@ -1450,13 +1467,40 @@ static void ending_tick(void)
   s_lent_for_ending = true;
   hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | LENT_WIFE));
 }
+static bool ann_at_store(void)
+{
+  return husband() == 2 && !a_wife() && !town_day() && g_ram[HM_WEEKDAY] != 0 &&
+         g_ram[HM_HOUR] >= STORE_FROM && g_ram[HM_HOUR] < STORE_TO;
+}
+/* her father's pictures as hers: front, back, side, two each, then a side */
+static int ann_picture(int sprite) { int k = sprite - DAD_FROM; return ANN_FROM + (k < 6 ? k : 4); }
+/* (from the picture hook) the slot at the counter is her; her own elsewhere is
+ * let go while she is at the store. True: handled. */
+static bool ann_store_picture(uint32_t at)
+{
+  if (husband() != 2 || a_wife() || !married_to_him()) return false;
+  int sprite = slot16(at, SLOT_SPRITE), map = g_ram[HM_MAP_ID];
+  if (map == STORE_MAP && sprite >= DAD_FROM && sprite <= DAD_TO && !wife_slot(at)) {
+    s_counter_slot = at;
+    set16(at, SLOT_SPRITE, ann_picture(sprite));
+    g_ram[at + SLOT_FLAGS] |= 0x04;
+    return true;
+  }
+  if (sprite < ANN_FROM || sprite > ANN_TO || ours(at) || (map == STORE_MAP && at == s_counter_slot)) return false;
+  bool her_places = (map >= 4 && map <= 7) || map == STORE_MAP + 1;   /* the town, her family's house: her routine's places */
+  if (map != STORE_MAP && !(ann_at_store() && her_places)) return false;   /* (scenes elsewhere left alone) */
+  if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }   /* her own: gone (as take_away) */
+  g_ram[at + SLOT_FLAGS] |= 0x40;
+  return true;
+}
+
 /* g_hm_slot_picture while the wedding or the ending is on (Maria is him),
  * while dancing (left_out, partner_picture), and while married (the wife's
  * slot) */
 static void dressed(uint8_t *ram, uint32_t at)
 {
   if (s_prev_picture && s_prev_picture != dressed) s_prev_picture(ram, at);
-  if (left_out(at) || partner_picture(at)) return;
+  if (left_out(at) || partner_picture(at) || ann_store_picture(at)) return;
   if (married_to_him() && wife_slot(at)) {          /* the wife the game places is him */
     int to = wife_picture(&kSuitors[husband()], slot16(at, SLOT_SPRITE));
     if (to < 0) return;
@@ -1518,12 +1562,12 @@ static bool ann_talk(int *slot)
     uint32_t at = SLOT_AT(n);
     int sprite = slot16(at, SLOT_SPRITE);
     if (!g_ram[at] || ours(at) || sprite < ANN_FROM || sprite > ANN_TO) continue;
-    int dx = slot16(at, SLOT_X) - fx, dy = slot16(at, SLOT_Y) - fy;
-    if (dx < -12 || dx > 12 || dy < -12 || dy > 12) continue;
+    int dx = slot16(at, SLOT_X) - fx, dy = slot16(at, SLOT_Y) - fy, reach = at == s_counter_slot ? 28 : 12;   /* across the counter */
+    if (dx < -reach || dx > reach || dy < -12 || dy > 12) continue;
     if (town_day() && s_ann_heard_day != today()) { s_ann_heard_day = today(); return false; }   /* the game's first */
     s_ann_day = today();
     *slot = n;
-    say(kAnn[children()][today() & 1]);
+    say(town_day() ? kAnnFest[children()][today() & 1] : kAnn[children()][today() & 1]);
     return true;
   }
   return false;
