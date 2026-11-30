@@ -171,7 +171,7 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
 7. **Vida de casados.** Lleva los mismos días que la esposa, con los
    propios scripts del juego: en casa en la mañana, fuera de 11:00 a 15:00,
    acostado desde las 18:00 (como ella:
-   el dibujo del propio juego, con sus colores), trabajando en la granja a las 11:00, 13:00 y
+   su cabeza de perfil en la almohada, la cobija encima), trabajando en la granja a las 11:00, 13:00 y
    20:00; aparece en su lugar como ella, y solo camina cuando "La esposa
    ayuda" lo pone a hacer una tarea. Su cariño lo mantiene en casa (la
    esposa se va con menos de 200; el de él nunca se presta más bajo).

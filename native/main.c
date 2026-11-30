@@ -1409,7 +1409,6 @@ static void end_of_frame(uint8_t *ram)
   int ml = 0, mr = 0;
   if (s_mods) mods_ws_margins(&ml, &mr);
   native_draw_frame(s_pixels, s_fw, ml, mr);
-  if (s_mods) suitors_draw_over(s_pixels, s_fw);
   if (s_headless) video_frame(s_pixels);
   s_frame++;
   run_sound();
