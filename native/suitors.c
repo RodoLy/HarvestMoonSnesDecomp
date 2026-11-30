@@ -652,7 +652,9 @@ static void release_player(void)
  * stone path from below the screen, about a pixel a frame, stops 16
  * pixels in front, and talks; then walks back the way they came. Walking: two frames each way, the back
  * ones (front + 2) going up, the front ones going down. */
-enum { MESSENGER_FROM = 112, MESSENGER_STOP = 16, MESSENGER_STEP = 8, MESSENGER_WAIT = 180 };
+enum { MESSENGER_STOP = 16, MESSENGER_STEP = 8, MESSENGER_WAIT = 180, SCREEN_H = 224, OFF_SCREEN = 40 };
+/* a little below what the screen shows: where the messenger comes from and goes back to */
+static int below_the_screen(void) { return hm_rd16(g_ram, HM_CAMERA_Y) + SCREEN_H + OFF_SCREEN; }
 static struct { int x, y, to_y, frames, sprite; const char *words; bool going, gone, next_morning; } M;
 static void messenger_show(bool up)
 {
@@ -661,7 +663,7 @@ static void messenger_show(bool up)
   set16(SLOT_AT(VISITOR_SLOT), SLOT_X, M.x);
   set16(SLOT_AT(VISITOR_SLOT), SLOT_Y, M.y);
 }
-static bool player_held(void) { return E.state == EV_ARRIVING; }
+static bool player_held(void) { return E.state == EV_ARRIVING || (E.state == EV_CALLED && !M.gone && on_farm()); }   /* coming, and going */
 static void event_tick(void)
 {
   static int map_was = -1, came_from = -1, settled;
@@ -712,11 +714,11 @@ static void event_tick(void)
         return;
       }
       M.x = hm_rd16(g_ram, HM_PLAYER_X);
-      M.y = hm_rd16(g_ram, HM_PLAYER_Y) + MESSENGER_FROM;
+      M.y = below_the_screen();
       M.to_y = hm_rd16(g_ram, HM_PLAYER_Y) + MESSENGER_STOP;
       M.going = true;
       put(VISITOR_SLOT, M.sprite + 2, false, M.x, M.y);
-      messenger_show(true);                          /* exactly there: below the screen, on the path */
+      messenger_show(true);                          /* out of sight, below the screen, on the path */
       return;
     }
     M.to_y = hm_rd16(g_ram, HM_PLAYER_Y) + MESSENGER_STOP;
@@ -724,20 +726,22 @@ static void event_tick(void)
     if (M.y > M.to_y) { M.y--; M.frames++; messenger_show(true); return; }
     show(VISITOR_SLOT, M.sprite, false);            /* there: facing the player */
     say(M.words);
-    release_player();                              /* the box holds the game now; then the player is free */
-    E.state = EV_CALLED;
+    E.state = EV_CALLED;                           /* the player still waits: until they are gone */
     M.frames = 0;
     return;
   case EV_CALLED: {                                  /* off they go; he is where he is */
     const HeartEvent *e = &kSuitors[E.who].event;
-    if (on_farm() && !M.gone && ours(SLOT_AT(VISITOR_SLOT))) {   /* heard: back down the path */
+    if (on_farm() && !M.gone && ours(SLOT_AT(VISITOR_SLOT))) {   /* heard: back down the path, off the farm */
+      hold_player();                               /* the player waits, as in the game's scenes */
       if (s_said_pages) return;
-      if (M.frames++ < MESSENGER_FROM) { M.y++; messenger_show(false); return; }
-      take_away(VISITOR_SLOT);
+      if (M.y < below_the_screen()) { M.y++; M.frames++; messenger_show(false); return; }
+      take_away(VISITOR_SLOT);                     /* out of sight: gone */
       M.gone = true;
+      release_player();
       if (M.next_morning) E.state = EV_NONE;       /* said: nothing more to it */
       return;
     }
+    if (!M.gone) { M.gone = true; release_player(); }   /* (the farm left another way: the player is free) */
     if (M.next_morning) { if (!on_farm()) E.state = EV_NONE; return; }
     if (today() != E.day) { E.state = EV_NONE; return; }   /* never found: another day */
     if (map < e->map_from || map > e->map_to) return;
