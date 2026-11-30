@@ -1526,15 +1526,15 @@ void suitors_dialog_draw(uint32_t *dst, int w)
  * the pillow, a girl's head with long hair, 16 x 13 pixels just above the
  * slot's place. There is no picture of a man in bed; so on the picture of
  * the frame, her head is taken away (its colours, those not seen around it,
- * become the pillow's) and his own is put there: the top twelve rows of his
+ * become the pillow's) and his own is put there: the top rows of his
  * front frame (in the ROM, the row of tiles above the one the pause menu's
  * heart shows starts it). Not while a box is open over it (the bed keeps
  * everybody off the pillow). */
-enum { HEAD_ROWS = 12, BED_HEAD_DX = -8, BED_HEAD_DY = -17, BED_HEAD_H = 13 };
-/* his head in those twelve rows (0 = the row of tiles above the pause menu's
+enum { HEAD_ROWS = 14, BED_HEAD_DX = -8, BED_HEAD_DY = -17, BED_HEAD_H = 13 };
+/* his head in those rows (0 = the row of tiles above the pause menu's
  * picture): its first row and its chin's, read off the ROM's pictures (the
- * carpenter's head is small, the trainee's cap starts lower) */
-static const int8_t kHeadTop[HM_SUITORS] = { 0, 1, 0, 0, 2 }, kHeadChin[HM_SUITORS] = { 9, 8, 9, 9, 11 };
+ * carpenter's beard goes lower, the trainee's cap starts lower) */
+static const int8_t kHeadTop[HM_SUITORS] = { 0, 1, 0, 0, 2 }, kHeadChin[HM_SUITORS] = { 10, 12, 10, 10, 11 };
 static uint32_t s_head[HEAD_ROWS * 16];               /* 0xRRGGBB | 1 << 24, 0 = clear */
 static int s_head_of = -1;
 static void load_head(int who)
@@ -1579,7 +1579,7 @@ void suitors_draw_over(uint8_t *px, int w)
   enum { BX = 20, BY = 16 };
   int ox = x - hm_rd16(g_ram, HM_CAMERA_X) + (w - 256) / 2 - BX / 2;
   int oy = y - hm_rd16(g_ram, HM_CAMERA_Y) + BED_HEAD_DY - 1;
-  if (ox < 6 || oy < 6 || ox + BX + 6 >= w || oy + BY + 6 >= 224) return;
+  if (ox + BX + 6 <= 0 || oy + BY + 6 <= 0 || ox - 6 >= w || oy - 6 >= 224) return;   /* off the screen (at an edge: what is on it) */
   /* the colours around it (the pillow, the bed, the wall), a few pixels out: her hair's outline
    * can reach a pixel past the box, so not the pixels right next to it */
   uint32_t around[64]; int n = 0;
@@ -1588,32 +1588,48 @@ void suitors_draw_over(uint8_t *px, int w)
       if (j >= -3 && j < BY + 3 && i >= -3 && i < BX + 3) continue;
       if (j >= BY) continue;                          /* not below: the blanket, where her chin's outline is */
       uint32_t c = pixel(px, w, ox + i, oy + j);
+      if (c == 0xFFFFFFFFu) continue;                 /* off the screen */
       int k; for (k = 0; k < n && around[k] != c; k++) ;
       if (k == n && n < 64) around[n++] = c;
     }
   /* hers: the colours of the box not seen around; and where she is */
   static bool hers[BY + 2][BX + 2];
-  int x0 = BX, x1 = -1, y1 = -1;
+  int x0 = BX, x1 = -1, y0 = BY, y1 = -1;
   for (int j = -1; j <= BY; j++)
     for (int i = -1; i <= BX; i++) {
       uint32_t c = pixel(px, w, ox + i, oy + j);
       int k; for (k = 0; k < n && around[k] != c; k++) ;
-      bool h = k == n && j < BY;
+      bool h = k == n && j < BY && c != 0xFFFFFFFFu;
       hers[j + 1][i + 1] = h;
-      if (h && j >= 0 && i >= 0 && i < BX) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j > y1) y1 = j; }
+      if (h && j >= 0 && i >= 0 && i < BX) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
     }
   if (x1 < 0) return;                                 /* no head of hers there */
+  /* half off the screen: from the side that shows (her head is 15 pixels wide, 13 high) */
+  if (ox + x0 <= 0) x0 = x1 - 14;
+  else if (ox + x1 >= w - 1) x1 = x0 + 14;
+  if (oy + y1 >= 223) y1 = y0 + 12;
   uint32_t pillow = 0; int lightest = -1;           /* the pillow: the lightest colour around */
   for (int k = 0; k < n; k++) {
     int l = (int)(around[k] >> 16 & 0xFF) + (int)(around[k] >> 8 & 0xFF) + (int)(around[k] & 0xFF);
     if (around[k] != 0xFFFFFFFFu && l > lightest) { lightest = l; pillow = around[k]; }
   }
-  for (int j = -1; j <= BY; j++)
-    for (int i = -1; i <= BX; i++)
-      if (hers[j + 1][i + 1]) {
-        uint8_t *p = px + 4 * ((oy + j) * w + ox + i);
-        p[0] = (uint8_t)pillow; p[1] = (uint8_t)(pillow >> 8); p[2] = (uint8_t)(pillow >> 16);
+  /* where she was: the nearest colour in the same row that is not hers (the pillow, the bed's edge),
+   * the pillow's where there is none */
+  for (int j = -1; j <= BY; j++) {
+    uint32_t row[BX + 2];
+    for (int i = -1; i <= BX; i++) row[i + 1] = pixel(px, w, ox + i, oy + j);
+    for (int i = -1; i <= BX; i++) {
+      if (!hers[j + 1][i + 1]) continue;
+      uint32_t put = pillow;
+      for (int d = 1; d <= BX + 1; d++) {
+        int l = i - d, r = i + d;
+        if (l >= -1 && !hers[j + 1][l + 1] && row[l + 1] != 0xFFFFFFFFu) { put = row[l + 1]; break; }
+        if (r <= BX && !hers[j + 1][r + 1] && row[r + 1] != 0xFFFFFFFFu) { put = row[r + 1]; break; }
       }
+      uint8_t *p = px + 4 * ((oy + j) * w + ox + i);
+      p[0] = (uint8_t)put; p[1] = (uint8_t)(put >> 8); p[2] = (uint8_t)(put >> 16);
+    }
+  }
   /* his: centred where hers was, his chin where hers was (the blanket right under it) */
   int who = husband();
   int hx = ox + (x0 + x1 + 1) / 2 - 8, hy = oy + y1 - kHeadChin[who];
