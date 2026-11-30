@@ -1088,16 +1088,22 @@ static bool wife_slot(uint32_t at)
   int pc = slot16(at, SLOT_SCRIPT);
   return at == SLOT_AT(HUSBAND_SLOT) && g_ram[at] && g_ram[at + SLOT_SCRIPT_BANK] == 0xB5 && pc >= 0x8000 && pc < 0xA200;
 }
+/* In bed (from 18:00) the game shows only the wife's head: one 16 x 16
+ * piece ($2F1) on the pillow, the blanket (the map's own tiles, in front of
+ * the objects) covering the rest. For him, his side picture in that place:
+ * his head lies on the pillow in profile, as hers, and the blanket covers
+ * his body. */
+enum { BED_HEAD = 0x2F1 };
 /* her pictures as his. The wife's set ($2E2-$2F7): front, back, side, two
  * each, then her gestures (as the front), her chores at $2EC (as his side,
- * at work), her back at $2F2-$2F7, and in bed at $2F0-$2F1 (the evening: the
- * game's own picture, in his colours); and Maria's own
+ * at work), her back at $2F0-$2F7 but $2F1, her head in bed (from 18:00: his
+ * side picture); and Maria's own
  * ($21E-$225, "her old clothes" of wife.c): front, back, side. -1: not hers */
 static int wife_picture(const Suitor *s, int sprite)
 {
   if (sprite >= 0x2E2 && sprite <= 0x2F7) {
     int k = sprite - 0x2E2;
-    if (sprite == 0x2F0 || sprite == 0x2F1) return sprite;   /* in bed (the evening, from 18:00): the game's own, in his colours */
+    if (sprite == BED_HEAD) return s->side;          /* in bed: his side picture, the blanket over his body */
     int base = k < 2 ? s->front : k < 4 ? s->back : k < 6 ? s->side : k < 10 ? s->front : k < 14 ? s->side : s->back;
     return base + (k & 1);
   }
@@ -1520,128 +1526,6 @@ void suitors_dialog_draw(uint32_t *dst, int w)
   }
 }
 
-
-/* ── In bed ─────────────────────────────────────────────────────────────
- * From 18:00 the game has the wife in bed ($2F0-$2F1): a blanket and, on
- * the pillow, a girl's head with long hair, 16 x 13 pixels just above the
- * slot's place. There is no picture of a man in bed; so on the picture of
- * the frame, her head is taken away (its colours, those not seen around it,
- * become the pillow's) and his own is put there: the top rows of his
- * front frame (in the ROM, the row of tiles above the one the pause menu's
- * heart shows starts it). Not while a box is open over it (the bed keeps
- * everybody off the pillow). */
-enum { HEAD_ROWS = 14, BED_HEAD_DX = -8, BED_HEAD_DY = -17, BED_HEAD_H = 13 };
-/* his head in those rows (0 = the row of tiles above the pause menu's
- * picture): its first row and its chin's, read off the ROM's pictures (the
- * carpenter's beard goes lower, the trainee's cap starts lower) */
-static const int8_t kHeadTop[HM_SUITORS] = { 0, 1, 0, 0, 2 }, kHeadChin[HM_SUITORS] = { 10, 12, 10, 10, 11 };
-static uint32_t s_head[HEAD_ROWS * 16];               /* 0xRRGGBB | 1 << 24, 0 = clear */
-static int s_head_of = -1;
-static void load_head(int who)
-{
-  if (s_head_of == who || !g_rom) return;
-  s_head_of = who;
-  uint32_t pal[16], at = 0x14DE80;                   /* the townsfolk's OBJ palette (pause.c) */
-  for (int i = 0; i < 16; i++) {
-    uint16_t v = g_rom[at + i * 2] | g_rom[at + i * 2 + 1] << 8;
-    uint32_t r = (v & 31) << 3, g = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
-    pal[i] = i ? ((r | r >> 5) << 16 | (g | g >> 5) << 8 | (b | b >> 5) | 0x01000000u) : 0;
-  }
-  for (int row = 0; row < HEAD_ROWS; row++) {
-    uint32_t tiles = kSuitors[who].face - 0x200 + (uint32_t)(row / 8) * 0x200;
-    for (int tx = 0; tx < 2; tx++) {
-      const uint8_t *t = g_rom + tiles + tx * 0x20;
-      int y = row % 8;
-      for (int x = 0; x < 8; x++) {
-        int bit = 7 - x;
-        int c = ((t[y * 2] >> bit) & 1) | (((t[y * 2 + 1] >> bit) & 1) << 1) |
-                (((t[16 + y * 2] >> bit) & 1) << 2) | (((t[16 + y * 2 + 1] >> bit) & 1) << 3);
-        s_head[row * 16 + tx * 8 + x] = pal[c];
-      }
-    }
-  }
-}
-static uint32_t pixel(const uint8_t *px, int w, int x, int y)
-{
-  if (x < 0 || y < 0 || x >= w || y >= 224) return 0xFFFFFFFFu;
-  const uint8_t *p = px + 4 * (y * w + x);
-  return (uint32_t)p[2] << 16 | (uint32_t)p[1] << 8 | p[0];
-}
-void suitors_draw_over(uint8_t *px, int w)
-{
-  if (!g_cfg.male_suitors || !married_to_him() || !in_house()) return;
-  uint32_t at = SLOT_AT(HUSBAND_SLOT);
-  int sprite = slot16(at, SLOT_SPRITE);
-  if (!g_ram[at] || (sprite != 0x2F0 && sprite != 0x2F1) || (hm_rd16(g_ram, HM_FLAGS_5A) & 0x4000)) return;
-  int x = slot16(at, SLOT_X), y = slot16(at, SLOT_Y);
-  load_head(husband());
-  /* where to look for her head: a box a little larger than it, above the slot's place */
-  enum { BX = 20, BY = 16 };
-  int ox = x - hm_rd16(g_ram, HM_CAMERA_X) + (w - 256) / 2 - BX / 2;
-  int oy = y - hm_rd16(g_ram, HM_CAMERA_Y) + BED_HEAD_DY - 1;
-  if (ox + BX + 6 <= 0 || oy + BY + 6 <= 0 || ox - 6 >= w || oy - 6 >= 224) return;   /* off the screen (at an edge: what is on it) */
-  /* the colours around it (the pillow, the bed, the wall), a few pixels out: her hair's outline
-   * can reach a pixel past the box, so not the pixels right next to it */
-  uint32_t around[64]; int n = 0;
-  for (int j = -6; j < BY + 6; j++)
-    for (int i = -6; i < BX + 6; i++) {
-      if (j >= -3 && j < BY + 3 && i >= -3 && i < BX + 3) continue;
-      if (j >= BY) continue;                          /* not below: the blanket, where her chin's outline is */
-      uint32_t c = pixel(px, w, ox + i, oy + j);
-      if (c == 0xFFFFFFFFu) continue;                 /* off the screen */
-      int k; for (k = 0; k < n && around[k] != c; k++) ;
-      if (k == n && n < 64) around[n++] = c;
-    }
-  /* hers: the colours of the box not seen around; and where she is */
-  static bool hers[BY + 2][BX + 2];
-  int x0 = BX, x1 = -1, y0 = BY, y1 = -1;
-  for (int j = -1; j <= BY; j++)
-    for (int i = -1; i <= BX; i++) {
-      uint32_t c = pixel(px, w, ox + i, oy + j);
-      int k; for (k = 0; k < n && around[k] != c; k++) ;
-      bool h = k == n && j < BY && c != 0xFFFFFFFFu;
-      hers[j + 1][i + 1] = h;
-      if (h && j >= 0 && i >= 0 && i < BX) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
-    }
-  if (x1 < 0) return;                                 /* no head of hers there */
-  /* half off the screen: from the side that shows (her head is 15 pixels wide, 13 high) */
-  if (ox + x0 <= 0) x0 = x1 - 14;
-  else if (ox + x1 >= w - 1) x1 = x0 + 14;
-  if (oy + y1 >= 223) y1 = y0 + 12;
-  uint32_t pillow = 0; int lightest = -1;           /* the pillow: the lightest colour around */
-  for (int k = 0; k < n; k++) {
-    int l = (int)(around[k] >> 16 & 0xFF) + (int)(around[k] >> 8 & 0xFF) + (int)(around[k] & 0xFF);
-    if (around[k] != 0xFFFFFFFFu && l > lightest) { lightest = l; pillow = around[k]; }
-  }
-  /* where she was: the nearest colour in the same row that is not hers (the pillow, the bed's edge),
-   * the pillow's where there is none */
-  for (int j = -1; j <= BY; j++) {
-    uint32_t row[BX + 2];
-    for (int i = -1; i <= BX; i++) row[i + 1] = pixel(px, w, ox + i, oy + j);
-    for (int i = -1; i <= BX; i++) {
-      if (!hers[j + 1][i + 1]) continue;
-      uint32_t put = pillow;
-      for (int d = 1; d <= BX + 1; d++) {
-        int l = i - d, r = i + d;
-        if (l >= -1 && !hers[j + 1][l + 1] && row[l + 1] != 0xFFFFFFFFu) { put = row[l + 1]; break; }
-        if (r <= BX && !hers[j + 1][r + 1] && row[r + 1] != 0xFFFFFFFFu) { put = row[r + 1]; break; }
-      }
-      uint8_t *p = px + 4 * ((oy + j) * w + ox + i);
-      p[0] = (uint8_t)put; p[1] = (uint8_t)(put >> 8); p[2] = (uint8_t)(put >> 16);
-    }
-  }
-  /* his: centred where hers was, his chin where hers was (the blanket right under it) */
-  int who = husband();
-  int hx = ox + (x0 + x1 + 1) / 2 - 8, hy = oy + y1 - kHeadChin[who];
-  for (int j = kHeadTop[who]; j <= kHeadChin[who]; j++)
-    for (int i = 0; i < 16; i++) {
-      uint32_t c = s_head[j * 16 + i];
-      int X = hx + i, Y = hy + j;
-      if (!c || X < 0 || Y < 0 || X >= w || Y >= 224) continue;
-      uint8_t *p = px + 4 * (Y * w + X);
-      p[0] = (uint8_t)c; p[1] = (uint8_t)(c >> 8); p[2] = (uint8_t)(c >> 16);
-    }
-}
 
 /* ── For the pause menu ───────────────────────────────────────────────── */
 int suitors_count(void) { return HM_SUITORS; }

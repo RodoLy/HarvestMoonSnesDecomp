@@ -163,7 +163,7 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    next time you step onto the farm.
 7. **Married life.** He keeps the wife's own days, run by the game's own
    scripts: at home in the morning, out from 11:00 to 15:00, in bed from
-   18:00 (as she is: the game's own picture, in his colours), on the farm at work at 11:00, 13:00 and 20:00; he appears in his
+   18:00 (as she is: his head in profile on the pillow, the blanket over him), on the farm at work at 11:00, 13:00 and 20:00; he appears in his
    place as she does, and only walks when "Wife helps" has him doing a
    chore. His love keeps him at home (the wife's leaves below 200; his is
    never lent lower).
