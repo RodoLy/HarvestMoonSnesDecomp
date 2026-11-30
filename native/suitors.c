@@ -1520,6 +1520,82 @@ void suitors_dialog_draw(uint32_t *dst, int w)
   }
 }
 
+
+/* ── In bed ─────────────────────────────────────────────────────────────
+ * From 18:00 the game has the wife in bed ($2F0-$2F1): a blanket and, on
+ * the pillow, a girl's head with long hair, 16 x 13 pixels just above the
+ * slot's place. There is no picture of a man in bed; so on the picture of
+ * the frame, her head is taken away (its colours, those not seen around it,
+ * become the pillow's) and his own is put there: the top twelve rows of his
+ * front frame (in the ROM, the row of tiles above the one the pause menu's
+ * heart shows starts it). Not while a box is open over it (the bed keeps
+ * everybody off the pillow). */
+enum { HEAD_ROWS = 12, BED_HEAD_DX = -8, BED_HEAD_DY = -17, BED_HEAD_H = 13 };
+static uint32_t s_head[HEAD_ROWS * 16];               /* 0xRRGGBB | 1 << 24, 0 = clear */
+static int s_head_of = -1;
+static void load_head(int who)
+{
+  if (s_head_of == who || !g_rom) return;
+  s_head_of = who;
+  uint32_t pal[16], at = 0x14DE80;                   /* the townsfolk's OBJ palette (pause.c) */
+  for (int i = 0; i < 16; i++) {
+    uint16_t v = g_rom[at + i * 2] | g_rom[at + i * 2 + 1] << 8;
+    uint32_t r = (v & 31) << 3, g = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
+    pal[i] = i ? ((r | r >> 5) << 16 | (g | g >> 5) << 8 | (b | b >> 5) | 0x01000000u) : 0;
+  }
+  for (int row = 0; row < HEAD_ROWS; row++) {
+    uint32_t tiles = kSuitors[who].face - 0x200 + (uint32_t)(row / 8) * 0x200;
+    for (int tx = 0; tx < 2; tx++) {
+      const uint8_t *t = g_rom + tiles + tx * 0x20;
+      int y = row % 8;
+      for (int x = 0; x < 8; x++) {
+        int bit = 7 - x;
+        int c = ((t[y * 2] >> bit) & 1) | (((t[y * 2 + 1] >> bit) & 1) << 1) |
+                (((t[16 + y * 2] >> bit) & 1) << 2) | (((t[16 + y * 2 + 1] >> bit) & 1) << 3);
+        s_head[row * 16 + tx * 8 + x] = pal[c];
+      }
+    }
+  }
+}
+static uint32_t pixel(const uint8_t *px, int w, int x, int y)
+{
+  if (x < 0 || y < 0 || x >= w || y >= 224) return 0xFFFFFFFFu;
+  const uint8_t *p = px + 4 * (y * w + x);
+  return (uint32_t)p[2] << 16 | (uint32_t)p[1] << 8 | p[0];
+}
+void suitors_draw_over(uint8_t *px, int w)
+{
+  if (!g_cfg.male_suitors || !married_to_him() || !in_house()) return;
+  uint32_t at = SLOT_AT(HUSBAND_SLOT);
+  int sprite = slot16(at, SLOT_SPRITE);
+  if (!g_ram[at] || (sprite != 0x2F0 && sprite != 0x2F1) || (hm_rd16(g_ram, HM_FLAGS_5A) & 0x4000)) return;
+  int x = slot16(at, SLOT_X), y = slot16(at, SLOT_Y);
+  load_head(husband());
+  int ox = x - hm_rd16(g_ram, HM_CAMERA_X) + (w - 256) / 2 + BED_HEAD_DX;
+  int oy = y - hm_rd16(g_ram, HM_CAMERA_Y) + BED_HEAD_DY;
+  if (ox < 2 || oy < 2 || ox + 18 >= w || oy + BED_HEAD_H + 2 >= 224) return;
+  /* the colours around her head (the pillow, the bed, the blanket): a ring two pixels out */
+  uint32_t around[64]; int n = 0;
+  for (int j = -2; j <= BED_HEAD_H + 1; j++)
+    for (int i = -2; i <= 17; i++) {
+      if (j >= 0 && j < BED_HEAD_H && i >= 0 && i < 16) continue;
+      uint32_t c = pixel(px, w, ox + i, oy + j);
+      int k; for (k = 0; k < n && around[k] != c; k++) ;
+      if (k == n && n < 64) around[n++] = c;
+    }
+  uint32_t pillow = pixel(px, w, ox - 2, oy + 7);
+  for (int j = 0; j < BED_HEAD_H; j++)
+    for (int i = 0; i < 16; i++) {
+      uint8_t *p = px + 4 * ((oy + j) * w + ox + i);
+      uint32_t c = (uint32_t)p[2] << 16 | (uint32_t)p[1] << 8 | p[0], put = c;
+      int k; for (k = 0; k < n && around[k] != c; k++) ;
+      if (k == n) put = pillow;                       /* hers: gone */
+      uint32_t h = j < HEAD_ROWS ? s_head[j * 16 + i] : 0;
+      if (h) put = h & 0xFFFFFF;                      /* his */
+      p[0] = (uint8_t)put; p[1] = (uint8_t)(put >> 8); p[2] = (uint8_t)(put >> 16);
+    }
+}
+
 /* ── For the pause menu ───────────────────────────────────────────────── */
 int suitors_count(void) { return HM_SUITORS; }
 const char *suitors_name(int who) { return kSuitors[who].name; }
