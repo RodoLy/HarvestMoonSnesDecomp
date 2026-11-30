@@ -806,7 +806,12 @@ enum { FLOWER_FESTIVAL = 0x08, HARVEST_FESTIVAL = 0x09, DANCING = 2, PARTNER_SLO
 /* where the men the game does not bring stand: away from the mayor and his
  * wife (left, (88, 232) and (120, 248)) and the ways to them: the open
  * right side and the front of the square, 64 pixels apart */
-static const int kGuestSpots[HM_SUITORS][2] = { { 200, 376 }, { 376, 280 }, { 328, 376 }, { 376, 328 }, { 264, 376 } };
+static const int kGuestSpots[2][HM_SUITORS][2] = {
+  /* the Flower Festival: Eve's fan not at (200, 376), in the flowers along the wall (hidden, out of reach) */
+  { { 232, 328 }, { 376, 280 }, { 328, 376 }, { 376, 328 }, { 264, 376 } },
+  /* the Harvest Festival */
+  { { 200, 376 }, { 376, 280 }, { 328, 376 }, { 376, 328 }, { 264, 376 } },
+};
 static int s_danced_day = -1;
 static struct { int who; bool asked, on; uint16_t girls[5]; int left_out; } P = { -1 };   /* on: from the change of map to the end */
 static bool festival_map(void) { int m = g_ram[HM_MAP_ID]; return m == FLOWER_FESTIVAL || m == HARVEST_FESTIVAL; }
@@ -836,7 +841,8 @@ static void festival_tick(void)
     int n = GUEST_SLOT + who;
     if (ours(SLOT_AT(n)) || g_ram[SLOT_AT(n)]) continue;
     if (present(who)) continue;
-    put(n, kSuitors[who].front, false, kGuestSpots[who][0], kGuestSpots[who][1]);
+    const int *at = kGuestSpots[map == HARVEST_FESTIVAL][who];
+    put(n, kSuitors[who].front, false, at[0], at[1]);
   }
 }
 /* he is chosen: once his word is heard, the dance starts as the girls' scripts start it */

@@ -499,10 +499,14 @@ static void draw_suitors(int x, int y)
     if (s_faces_ok)
       for (int j = 0; j < 16; j++)
         for (int k = 0; k < 16; k++) ui_px(x + 1 + k, ry + 1 + j, s_face[GIRL_FACES + i][j * 16 + k]);
-    ui_text(UI_BODY, x + 24, ry + 13, T(suitors_name(i)), suitors_is_husband(i) ? C_RED : C_INK);
+    const char *name = T(suitors_name(i));
+    ui_text(UI_BODY, x + 24, ry + 13, name, suitors_is_husband(i) ? C_RED : C_INK);
     unsigned full = (v + 50) / 100;
     uint32_t col = heart_colour(v);
-    for (int h = 0; h < 10; h++) ui_heart(x + 76 + h * 9, ry + 6, col, (unsigned)h < full);
+    int hx = 24 + ui_text_w(UI_BODY, name) + 5;      /* the hearts after the name (long ones: "Papá de Ann") */
+    if (hx < 76) hx = 76;
+    if (hx > 120) hx = 120;
+    for (int h = 0; h < 10; h++) ui_heart(x + hx + h * 9, ry + 6, col, (unsigned)h < full);
     char num[8]; snprintf(num, sizeof num, "%u", v);
     ui_text_r(UI_SMALL, x + 236, ry + 12, num, C_INK_SOFT);
     if (i < rows - 1) ui_hline(x + 22, ry + step - 1, 214, C_PAPER_LINE);
