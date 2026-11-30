@@ -1169,17 +1169,84 @@ static void suitors_night(uint8_t *ram, bool done)
  * husband says what he has been thinking, as a wife tells her news. */
 enum { HOP = 8, ROOM = 40, CRIB_X = 390, CRIB_Y = 152, BABY_IN_CRIB = 0x301, NAME_FIRST_CHILD = 5 };
 static struct { int stage; unsigned frames; int x, y, tx, ty, panned; bool camera_along; } A;
+/* their way round the walls (find_way): not kept in a save state */
+enum { PATH_MAX = 48, GRID = 8, GRID_W = 128, GRID_H = 128 };
+static struct { int n, at, tx, ty; int pt[PATH_MAX][2]; } W;
 /* the two of them (and the baby they carry) a step towards (A.tx, A.ty): true once there */
+static int spread(void);
+static void find_way(int fx, int fy, int tx, int ty);
+/* a place to stop on free ground, the nearest to (x, y) (not on furniture) */
+static void free_spot(int *x, int *y)
+{
+  for (int r = 0; r <= 48; r += 4)
+    for (int dy = -r; dy <= r; dy += 4)
+      for (int dx = -r; dx <= r; dx += 4)
+        if ((abs(dx) == r || abs(dy) == r) && free_ground(*x + dx, *y + dy)) { *x += dx; *y += dy; return; }
+}
 static bool hop_on(bool carrying)
 {
   A.frames++;
-  if (A.x != A.tx) A.x += A.x < A.tx ? 1 : -1;
-  if (A.y != A.ty) A.y += A.y < A.ty ? 1 : -1;
-  int hop = (A.frames / HOP) % 2 ? -2 : 0;
-  set16(SLOT_AT(VISITOR_SLOT), SLOT_X, A.x - 14); set16(SLOT_AT(VISITOR_SLOT), SLOT_Y, A.y + hop);
-  set16(SLOT_AT(HELPER_SLOT), SLOT_X, A.x + 14);  set16(SLOT_AT(HELPER_SLOT), SLOT_Y, A.y - hop - 2);
+  if (W.n == 0 || W.tx != A.tx || W.ty != A.ty) find_way(A.x, A.y, A.tx, A.ty);   /* a new goal: its way */
+  int wx = W.pt[W.at][0], wy = W.pt[W.at][1];
+  if (A.x != wx) A.x += A.x < wx ? 1 : -1;         /* one stretch at a time: straight, round the walls */
+  else if (A.y != wy) A.y += A.y < wy ? 1 : -1;
+  if (A.x == wx && A.y == wy && W.at < W.n - 1) W.at++;
+  int hop = (A.frames / HOP) % 2 ? -2 : 0, off = spread(), behind = 0;
+  if (off < 7 && free_ground(A.x, A.y + 14)) { off = 0; behind = 14; }   /* too narrow side by side: one behind the other */
+  set16(SLOT_AT(VISITOR_SLOT), SLOT_X, A.x - off); set16(SLOT_AT(VISITOR_SLOT), SLOT_Y, A.y + hop);
+  set16(SLOT_AT(HELPER_SLOT), SLOT_X, A.x + off);  set16(SLOT_AT(HELPER_SLOT), SLOT_Y, A.y + behind - hop - 2);
   if (carrying) { set16(SLOT_AT(BABY_SLOT), SLOT_X, A.x); set16(SLOT_AT(BABY_SLOT), SLOT_Y, A.y - 4); }
   return A.x == A.tx && A.y == A.ty;
+}
+/* Their way: round the walls, as anybody walks (the house extended twice has
+ * a wall between the kitchen and the bedroom, open only along the bottom):
+ * a way found on the free ground, 8 pixels a step, from where they are to
+ * (A.tx, A.ty), as a few straight stretches. Not kept in a save state: it is
+ * found again from where they are. */
+static void find_way(int fx, int fy, int tx, int ty)
+{
+  static int16_t from[GRID_W * GRID_H];
+  static int q[GRID_W * GRID_H];
+  int ox = ((tx % GRID) + GRID) % GRID, oy = ((ty % GRID) + GRID) % GRID;
+  int sx = (fx - ox + GRID / 2) / GRID, sy = (fy - oy + GRID / 2) / GRID, gx = (tx - ox) / GRID, gy = (ty - oy) / GRID;
+  W.n = 0; W.at = 0; W.tx = tx; W.ty = ty;
+  if (sx < 0 || sy < 0 || gx < 0 || gy < 0 || sx >= GRID_W || sy >= GRID_H || gx >= GRID_W || gy >= GRID_H) goto straight;
+  for (int i = 0; i < GRID_W * GRID_H; i++) from[i] = -1;
+  int head = 0, tail = 0, start = sy * GRID_W + sx, goal = gy * GRID_W + gx;
+  from[start] = (int16_t)start; q[tail++] = start;
+  while (head < tail && from[goal] < 0) {
+    int c = q[head++], cx = c % GRID_W, cy = c / GRID_W;
+    static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    for (int k = 0; k < 4; k++) {
+      int nx = cx + D[k][0], ny = cy + D[k][1];
+      if (nx < 0 || ny < 0 || nx >= GRID_W || ny >= GRID_H) continue;
+      int nc = ny * GRID_W + nx;
+      if (from[nc] >= 0) continue;
+      if (nc != goal && !free_ground(nx * GRID + ox, ny * GRID + oy)) continue;   /* the door's tiles are not free: */
+      from[nc] = (int16_t)c; q[tail++] = nc;                                     /* only where they start or end */
+    }
+  }
+  if (from[goal] < 0) goto straight;
+  {
+    int cells[GRID_W * 2], n = 0;                     /* back from the goal: the corners only */
+    for (int c = goal; c != start && n < GRID_W * 2; c = from[c]) cells[n++] = c;
+    int dir_was = -1;
+    for (int i = n - 1; i >= 0 && W.n < PATH_MAX - 1; i--) {
+      int c = cells[i], prev = i == n - 1 ? start : cells[i + 1];
+      int dir = c - prev;
+      if (dir != dir_was && i != n - 1) { W.pt[W.n][0] = (prev % GRID_W) * GRID + ox; W.pt[W.n][1] = (prev / GRID_W) * GRID + oy; W.n++; }
+      dir_was = dir;
+    }
+  }
+straight:
+  W.pt[W.n][0] = tx; W.pt[W.n][1] = ty; W.n++;
+}
+/* how far apart the two of them walk: side by side, closer in a narrow way */
+static int spread(void)
+{
+  for (int off = 14; off > 0; off -= 7)
+    if (free_ground(A.x - off, A.y) && free_ground(A.x + off, A.y)) return off;
+  return 0;
 }
 /* the camera moving by itself, a pixel a frame, as Event_MapScrolling has
  * it ($087C, $087E, $0880; AutoMapScrolling): by `by` pixels (within the
@@ -1226,7 +1293,7 @@ static void adoption_tick(void)
     put(VISITOR_SLOT, ELF_FRONT, false, A.x - 14, A.y);
     put(HELPER_SLOT, ELF_FRONT, true, A.x + 14, A.y);
     put(BABY_SLOT, BABY_SPRITE, false, A.x, A.y - 4);
-    A.tx = A.x; A.ty = A.y - ROOM;
+    A.tx = A.x; A.ty = A.y - ROOM; free_spot(&A.tx, &A.ty);
     hold_player();                                 /* the player waits, as in the game's scenes */
     A.stage = 1;
     return;
@@ -1235,7 +1302,7 @@ static void adoption_tick(void)
     if (!hop_on(true)) return;
     say("Knock, knock! The Harvest Sprites come in, holding something wrapped in leaves.");
     say("\"We heard there's a farm here with a lot of love and no baby. This little one has no family. Will you take care of it?\"");
-    A.tx = CRIB_X; A.ty = CRIB_Y + 24;
+    A.tx = CRIB_X; A.ty = CRIB_Y + 24; free_spot(&A.tx, &A.ty);
     A.stage = 2;
     return;
   case 2:                                            /* on to the crib, the camera along */
@@ -1249,7 +1316,7 @@ static void adoption_tick(void)
     say(kSuitors[who].name[0] == 'V' ? "Your husband leans over the crib. \"...I'll write this little one a song every day.\""
                                      : "Your husband leans over the crib. \"Hello, little one. Welcome home.\"");
     say("The Harvest Sprites wave goodbye.");
-    A.tx = house_door().x; A.ty = house_door().y - ROOM;
+    A.tx = house_door().x; A.ty = house_door().y - ROOM; free_spot(&A.tx, &A.ty);
     A.stage = 3;
     return;
   case 3:                                            /* back to the door, the camera back on the player... */
@@ -1515,6 +1582,7 @@ void suitors_saveload(SaveLoadInfo *i)
 #undef KEEP
 void suitors_state_loaded(bool kept)
 {
+  W.n = 0;                                           /* the Sprites' way: found again from where they are */
   s_said_pages = 0;
   memset(s_said, 0, sizeof s_said);
   memset(&Q, 0, sizeof Q);

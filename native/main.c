@@ -370,6 +370,7 @@ static uint16_t script_tick(void)
           return side_dir;
         }
       }
+      if (e->waited <= 1) memset(s_goto_blocked, 0, sizeof s_goto_blocked);   /* a new walk: what was learned may be people since gone */
       uint16_t m = goto_pad(px, py, (int)e->addr, (int)e->value);
       if (getenv("HM_GOTO_DEBUG") && *getenv("HM_GOTO_DEBUG") && e->waited % 20 == 0) fprintf(stderr, "goto %u %u at %d %d pad %04X\n", (unsigned)e->addr, (unsigned)e->value, px, py, m);
       return m ? m : (abs(dx) > abs(dy) ? (dx > 0 ? B_RIGHT : B_LEFT) : (dy > 0 ? B_DOWN : B_UP));
