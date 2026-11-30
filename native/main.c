@@ -108,7 +108,7 @@ static void sram_save(void)
  *   bag [frames]: the crop bag's key ─────────── */
 static void state_save_file(int slot);
 typedef struct {
-  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG, S_SAVE } kind;
+  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG, S_SAVE, S_LOAD } kind;
   uint16_t mask; int hold, wait;
   uint32_t addr; uint8_t bytes[64]; int nbytes;
   bool ne; uint16_t value; int width, timeout, waited;
@@ -146,6 +146,7 @@ static void script_load(const char *path)
     else if (!strcmp(cmd, "quit")) e->kind = S_QUIT;
     else if (!strcmp(cmd, "bag")) { e->kind = S_BAG; e->value = (uint16_t)(n >= 2 ? atoi(a1) : 3); }
     else if (!strcmp(cmd, "save")) { e->kind = S_SAVE; e->value = (uint16_t)atoi(a1); }
+    else if (!strcmp(cmd, "load")) { e->kind = S_LOAD; e->value = (uint16_t)atoi(a1); }
     else if (!strcmp(cmd, "mouse")) {
       e->kind = S_MOUSE; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
       e->width = !strcmp(a3, "left") ? 1 : !strcmp(a3, "right") ? 2 : !strcmp(a3, "up") ? -1 : 0;
@@ -199,7 +200,7 @@ static uint16_t script_tick(void)
       if (s_count > 0) { s_count--; return 0; }
       s_phase = 0; s_count = e->hold;
     }
-    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG || e->kind == S_SAVE) {
+    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG || e->kind == S_SAVE || e->kind == S_LOAD) {
       if (e->kind == S_UNTIL) {
         uint16_t v = g_ram[e->addr];
         if (e->width == 2) v |= (uint16_t)(g_ram[e->addr + 1] << 8);
@@ -211,6 +212,7 @@ static uint16_t script_tick(void)
       if (e->kind == S_DUMP) dump(e->tag);
       if (e->kind == S_BAG) s_script_bag = e->value;
       if (e->kind == S_SAVE) state_save_file((int)e->value);
+      if (e->kind == S_LOAD) s_load_slot = (int)e->value;   /* loaded at the frame's end, as the menu's Load */
       if (e->kind == S_MOUSE) {
         if (e->width < 0) mods_mouse((int)e->addr, e->value, 1, false);
         else mods_mouse((int)e->addr, e->value, e->width, e->width != 0);
@@ -1230,6 +1232,11 @@ static void end_of_frame(uint8_t *ram)
       s_load_len = s_keep_cap; s_load_regs = s_keep_regs;
       JUMP(J_ENDLESS);
     }
+  }
+  if (s_headless && s_load_slot) {                  /* the tests' "load" (the player's is the menu's, below) */
+    int slot = s_load_slot;
+    s_load_slot = 0;
+    if (state_read_file(slot)) { fprintf(stderr, "state %d loaded\n", slot); JUMP(J_STATE); }
   }
   if (s_headless) return;
 
