@@ -160,7 +160,11 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    to), then his, and his love goes up as the girl's of the place does.
 6. **Proposal.** Ten hearts (1000), the house extended once, nobody else:
    use the Blue Feather in front of him. The wedding is a week later, the
-   next time you step onto the farm.
+   next time you step onto the farm: the game's scene, him in white (his
+   clothes in a palette of their own, 7, which nobody in the scene uses) and
+   his people among the guests: Eve for her fan, his two brothers for the
+   carpenter, each shipper the other; Ann's father is one of the game's
+   guests, so at his own wedding that place is Ann's.
 7. **Married life.** He keeps the wife's own days, run by the game's own
    scripts: at home in the morning, out from 11:00 to 15:00, in bed from
    18:00 (as she is: his head in profile on the pillow, the blanket over him), on the farm at work at 11:00, 13:00 and 20:00; he appears in his

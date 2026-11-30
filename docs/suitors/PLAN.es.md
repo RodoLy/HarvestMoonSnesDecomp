@@ -167,7 +167,11 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    de ahí), luego la suya, y su cariño sube como el de la chica del lugar.
 6. **Propuesta.** Diez corazones (1000), la casa ampliada una vez y nadie
    más: usa la Pluma Azul frente a él. La boda es una semana después, la
-   próxima vez que pises la granja.
+   próxima vez que pises la granja: la escena del juego, él de blanco (su
+   ropa con una paleta propia, la 7, que nadie usa en la escena) y su gente
+   entre los invitados: Eve para su fan, sus dos hermanos para el
+   carpintero, cada repartidor el otro; el papá de Ann es uno de los
+   invitados del juego, así que en su propia boda ese lugar es de Ann.
 7. **Vida de casados.** Lleva los mismos días que la esposa, con los
    propios scripts del juego: en casa en la mañana, fuera de 11:00 a 15:00,
    acostado desde las 18:00 (como ella:
