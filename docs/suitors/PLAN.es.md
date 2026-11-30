@@ -183,7 +183,10 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    Y como su papá vive en la granja, Ann atiende la tienda de la familia
    (la puerta en (408, 856) del pueblo): está en el mostrador, en el lugar
    de su papá (la venta es la del juego), y de lunes a sábado de 9:00 a
-   17:00 no está en el pueblo ni en su casa.
+   17:00 no está en el pueblo ni en su casa. De frente al mostrador dice
+   lo de la tienda; su frase, solo de cerca. Los miércoles y sábados su
+   papá atiende la tienda de 11:00 a 17:00 (no está en casa ni en la
+   granja) y Ann hace su día normal (atiende ella hasta que él llega).
 8. **El bebé.** Como en el juego: su cariño (450), 20 días de casados y la
    casa ampliada dos veces. La mañana después de la noche en que el juego
    cuenta un hijo en camino, él habla de adoptar; 60 días después, al
