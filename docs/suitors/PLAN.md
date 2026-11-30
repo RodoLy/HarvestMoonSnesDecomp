@@ -141,8 +141,10 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    page shows theirs with Up / Down.
 3. **Heart event.** At five hearts (500), on a visitor day (2-7, 13-17,
    25-28, as the girls' in the game) of good weather and no festival, the
-   first time you step out of the house (6:00): you stay at the door and
-   someone walks up the path to you. Go where they say, walk up to him:
+   first time you step out of the house (6:00): you stay at the door,
+   someone walks up the path to you from off the screen, speaks, and
+   walks back down it and off the farm; only then can you move (the same
+   for whoever comes the next morning). Go where they say, walk up to him:
    his scene, a choice, and the day ends. The
    next morning there is something on the farm. For Ann's father, carry a
    Flower.
