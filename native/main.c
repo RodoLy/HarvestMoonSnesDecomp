@@ -1441,6 +1441,16 @@ static void end_of_frame(uint8_t *ram)
   { static long d0 = -1, d1 = -1;                     /* HM_DUMP_FRAMES=a:b: every frame's picture and WRAM */
     if (d0 < 0) { const char *e = getenv("HM_DUMP_FRAMES"); d0 = 0; if (e) sscanf(e, "%ld:%ld", &d0, &d1); }
     if ((long)s_frame >= d0 && (long)s_frame <= d1) { char t[32]; snprintf(t, sizeof t, "fr%06ld", (long)s_frame); dump(t); } }
+  { static int ws = -2; static uint32_t last; if (ws == -2) ws = getenv("HM_WATCH_SLOT") ? atoi(getenv("HM_WATCH_SLOT")) : -1;
+    if (ws >= 0) {                                   /* tests: a slot's picture and place, when they change */
+      uint32_t at = 0xB586 + 0x40 * (uint32_t)ws;
+      int obj = g_ram[at + 0x12] | g_ram[at + 0x13] << 8;
+      uint32_t now = (uint32_t)(g_ram[at + 0x16] | g_ram[at + 0x17] << 8) << 20 ^ (uint32_t)(g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8) << 10 ^ (g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8);
+      if (g_ram[at] && now != last)
+        fprintf(stderr, "SLOT f=%llu sprite %03X shown %03X xy %d %d\n", (unsigned long long)s_frame, g_ram[at + 0x16] | g_ram[at + 0x17] << 8,
+                obj < 40 ? g_ram[0x19C + obj * 0x24 + 2] | g_ram[0x19C + obj * 0x24 + 3] << 8 : -1, g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8, g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8);
+      last = now;
+    } }
   static int watch_wife = -1;
   if (watch_wife < 0) watch_wife = getenv("HM_WATCH_WIFE") != NULL;
   if (watch_wife) {                                 /* tests: the wife's slot ($13) showing a picture of hers */
