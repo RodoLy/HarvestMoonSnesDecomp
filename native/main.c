@@ -62,6 +62,10 @@ static uint8_t *s_rom; static uint32_t s_rom_size, s_rom_crc;
 static bool s_headless, s_fast, s_quit, s_booted, s_mods = true;
 static bool s_bag_key;        /* the crop bag's key (Q, left trigger, middle button) */
 static int s_script_bag;      /* script: "bag" holds it a few frames */
+static bool s_script_menus;   /* tests (--script-menus): the host's dialogs open in --headless, the script's presses drive them */
+static bool s_script_pause;   /* the script's "pause" */
+static FILE *s_video;         /* tests (HM_VIDEO=file.mp4): every frame to ffmpeg */
+static void video_frame(const uint8_t *px);
 static uint64_t s_frame;
 static double s_apu_target;
 static SDL_Window *s_window;
@@ -108,7 +112,7 @@ static void sram_save(void)
  *   bag [frames]: the crop bag's key ─────────── */
 static void state_save_file(int slot);
 typedef struct {
-  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG, S_SAVE, S_LOAD } kind;
+  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG, S_SAVE, S_LOAD, S_PAUSE } kind;
   uint16_t mask; int hold, wait;
   uint32_t addr; uint8_t bytes[64]; int nbytes;
   bool ne; uint16_t value; int width, timeout, waited;
@@ -147,6 +151,7 @@ static void script_load(const char *path)
     else if (!strcmp(cmd, "bag")) { e->kind = S_BAG; e->value = (uint16_t)(n >= 2 ? atoi(a1) : 3); }
     else if (!strcmp(cmd, "save")) { e->kind = S_SAVE; e->value = (uint16_t)atoi(a1); }
     else if (!strcmp(cmd, "load")) { e->kind = S_LOAD; e->value = (uint16_t)atoi(a1); }
+    else if (!strcmp(cmd, "pause")) e->kind = S_PAUSE;          /* --script-menus: the pause menu, as M opens it */
     else if (!strcmp(cmd, "mouse")) {
       e->kind = S_MOUSE; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
       e->width = !strcmp(a3, "left") ? 1 : !strcmp(a3, "right") ? 2 : !strcmp(a3, "up") ? -1 : 0;
@@ -169,18 +174,20 @@ static void script_load(const char *path)
   fclose(f);
   s_step = 0; s_phase = 1; s_count = s_nsteps ? s_steps[0].wait : 0;
 }
+static const uint8_t *s_script_menu_px;
 static void dump(const char *tag)
 {
   char path[1200];
+  const uint8_t *px = s_script_menu_px ? s_script_menu_px : s_pixels;   /* a menu up (--script-menus): its picture */
   snprintf(path, sizeof path, "%s%s%s.fb.bgrx", s_dump_dir, *s_dump_dir ? "/" : "", tag);
-  FILE *f = fopen(path, "wb"); if (f) { fwrite(s_pixels, 1, (size_t)s_fw * H * 4, f); fclose(f); }
+  FILE *f = fopen(path, "wb"); if (f) { fwrite(px, 1, (size_t)s_fw * H * 4, f); fclose(f); }
   snprintf(path, sizeof path, "%s%s%s.wram", s_dump_dir, *s_dump_dir ? "/" : "", tag);
   f = fopen(path, "wb"); if (f) { fwrite(g_ram, 1, sizeof g_ram, f); fclose(f); }
   snprintf(path, sizeof path, "%s%s%s.fb.ppm", s_dump_dir, *s_dump_dir ? "/" : "", tag);
   f = fopen(path, "wb");
   if (f) {
     fprintf(f, "P6\n%d %d\n255\n", s_fw, H);
-    for (int i = 0; i < s_fw * H; i++) { uint8_t rgb[3] = { s_pixels[4 * i + 2], s_pixels[4 * i + 1], s_pixels[4 * i] }; fwrite(rgb, 1, 3, f); }
+    for (int i = 0; i < s_fw * H; i++) { uint8_t rgb[3] = { px[4 * i + 2], px[4 * i + 1], px[4 * i] }; fwrite(rgb, 1, 3, f); }
     fclose(f);
   }
   if (getenv("HM_DUMP_VRAM")) {                    /* tests: the picture chip's memories */
@@ -200,7 +207,7 @@ static uint16_t script_tick(void)
       if (s_count > 0) { s_count--; return 0; }
       s_phase = 0; s_count = e->hold;
     }
-    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG || e->kind == S_SAVE || e->kind == S_LOAD) {
+    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG || e->kind == S_SAVE || e->kind == S_LOAD || e->kind == S_PAUSE) {
       if (e->kind == S_UNTIL) {
         uint16_t v = g_ram[e->addr];
         if (e->width == 2) v |= (uint16_t)(g_ram[e->addr + 1] << 8);
@@ -213,6 +220,7 @@ static uint16_t script_tick(void)
       if (e->kind == S_BAG) s_script_bag = e->value;
       if (e->kind == S_SAVE) state_save_file((int)e->value);
       if (e->kind == S_LOAD) s_load_slot = (int)e->value;   /* loaded at the frame's end, as the menu's Load */
+      if (e->kind == S_PAUSE) s_script_pause = true;
       if (e->kind == S_MOUSE) {
         if (e->width < 0) mods_mouse((int)e->addr, e->value, 1, false);
         else mods_mouse((int)e->addr, e->value, e->width, e->width != 0);
@@ -875,6 +883,7 @@ static void quit_now(void)
     }
   }
   if (s_wav) fclose(s_wav);
+  if (s_video) { pclose(s_video); s_video = NULL; }
   if (s_audio) SDL_DestroyAudioStream(s_audio);
   SDL_Quit();
   exit(0);
@@ -1176,6 +1185,78 @@ static void launcher_in_game(void)
   }
 }
 
+/* tests (--headless --script-menus): a host dialog, the script's presses in
+ * place of the keys; the game stands still as in run_menu; "dump" and
+ * HM_VIDEO take the dialog's picture */
+static void video_frame(const uint8_t *px)
+{
+  static bool tried;
+  if (!tried) {
+    tried = true;
+    const char *out = getenv("HM_VIDEO");
+    if (out && *out) {
+      char cmd[1400];
+      snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgr0 -s %dx%d -r 60 -i - "
+               "-vf scale=iw*2:ih*2:flags=neighbor -c:v libx264 -pix_fmt yuv420p -crf 20 '%s'", s_fw, H, out);
+      s_video = popen(cmd, "w");
+    }
+  }
+  if (s_video) fwrite(px, 1, (size_t)s_fw * H * 4, s_video);
+}
+static void script_menu(int kind)
+{
+  if (kind == MENU_WIFE) wife_dialog_open();
+  else if (kind == MENU_SUITOR) suitors_dialog_open();
+  else pause_open();
+  memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw;
+  s_in_menu = true;
+  s_script_menu_px = (const uint8_t *)s_ui;
+  memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+  uint16_t prev = 0;
+  fprintf(stderr, "script f=%llu menu %s opened\n", (unsigned long long)s_frame,
+          kind == MENU_WIFE ? "wife" : kind == MENU_SUITOR ? "suitor" : "pause");
+  for (int guard = 0; guard < 36000; guard++) {
+    uint16_t held = s_nsteps ? script_tick() : 0;
+    if (s_quit) quit_now();
+    UiInput in; memset(&in, 0, sizeof in);
+    in.key = SDL_SCANCODE_UNKNOWN; in.pad_button = -1; in.mouse_x = in.mouse_y = -1;
+    uint16_t pressed = held & (uint16_t)~prev; prev = held;
+    in.held = held; in.pressed = pressed;
+    if (pressed & (B_A | B_START)) in.accept = true;
+    if (pressed & B_B) in.back = true;
+    bool done;
+    if (kind == MENU_WIFE) done = wife_dialog_update(&in);
+    else if (kind == MENU_SUITOR) done = suitors_dialog_update(&in);
+    else {
+      if (in.back) pause_action('B');
+      else {
+        if (in.accept) pause_action('A');
+        if (pressed & B_X) pause_action('X');
+        if (pressed & B_Y) pause_action('Y');
+        if (pressed & B_L) pause_action('L');
+        if (pressed & B_R) pause_action('R');
+        if (pressed & B_UP) pause_action('u');
+        if (pressed & B_DOWN) pause_action('d');
+        if (pressed & B_LEFT) pause_action('l');
+        if (pressed & B_RIGHT) pause_action('r');
+      }
+      done = !pause_is_open();
+    }
+    memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+    if (!done) {
+      if (kind == MENU_WIFE) wife_dialog_draw(s_ui, s_fw);
+      else if (kind == MENU_SUITOR) suitors_dialog_draw(s_ui, s_fw);
+      else pause_draw(s_ui, s_fw);
+    }
+    video_frame((const uint8_t *)s_ui);
+    s_frame++;
+    if (done) break;
+  }
+  s_script_menu_px = NULL;
+  s_in_menu = false;
+  fprintf(stderr, "script f=%llu menu closed\n", (unsigned long long)s_frame);
+}
+
 /* ── The end of a frame (every NMI) ───────────────────────────────────── */
 static void end_of_frame(uint8_t *ram)
 {
@@ -1183,6 +1264,7 @@ static void end_of_frame(uint8_t *ram)
   int ml = 0, mr = 0;
   if (s_mods) mods_ws_margins(&ml, &mr);
   native_draw_frame(s_pixels, s_fw, ml, mr);
+  if (s_headless) video_frame(s_pixels);
   s_frame++;
   run_sound();
 
@@ -1237,6 +1319,15 @@ static void end_of_frame(uint8_t *ram)
     int slot = s_load_slot;
     s_load_slot = 0;
     if (state_read_file(slot)) { fprintf(stderr, "state %d loaded\n", slot); JUMP(J_STATE); }
+  }
+  if (s_headless && s_script_menus) {               /* tests: the host's dialogs, driven by the script */
+    if (s_mods && wife_dialog_wanted()) { script_menu(MENU_WIFE); native_set_pads(0, 0); }
+    if (s_mods && suitors_dialog_wanted()) { script_menu(MENU_SUITOR); native_set_pads(0, 0); }
+    if (s_script_pause) {
+      s_script_pause = false;
+      if (pause_can_open()) { script_menu(MENU_PAUSE); native_set_pads(0, 0); }
+      else fprintf(stderr, "script f=%llu pause: cannot open here\n", (unsigned long long)s_frame);
+    }
   }
   if (s_headless) return;
 
@@ -1496,6 +1587,7 @@ int main(int argc, char **argv)
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--script") && i + 1 < argc) script = argv[++i];
     else if (!strcmp(argv[i], "--headless")) s_headless = true;
+    else if (!strcmp(argv[i], "--script-menus")) s_script_menus = true;   /* tests: see script_menu */
     else if (!strcmp(argv[i], "--dump-dir") && i + 1 < argc) s_dump_dir = argv[++i];
     else if (!strcmp(argv[i], "--scale") && i + 1 < argc) cli_scale = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--fullscreen")) cli_full = true;
