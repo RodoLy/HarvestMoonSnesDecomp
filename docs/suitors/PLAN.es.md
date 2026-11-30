@@ -175,6 +175,11 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    20:00; aparece en su lugar como ella, y solo camina cuando "La esposa
    ayuda" lo pone a hacer una tarea. Su cariño lo mantiene en casa (la
    esposa se va con menos de 200; el de él nunca se presta más bajo).
+   Lo que dice cambia con la familia: recién casados, un hijo en camino
+   (esperando a los Duendes), un hijo, dos hijos. Si es el papá de Ann,
+   habla de Ann; y Ann, la primera vez que le hablas cada día, habla de la
+   boda de su papá y de sus hermanitos (en los días del pueblo, después de
+   su frase del juego); luego dice las suyas del juego.
 8. **El bebé.** Como en el juego: su cariño (450), 20 días de casados y la
    casa ampliada dos veces. La mañana después de la noche en que el juego
    cuenta un hijo en camino, él habla de adoptar; 60 días después, al
