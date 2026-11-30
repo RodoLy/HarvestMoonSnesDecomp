@@ -167,6 +167,11 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    place as she does, and only walks when "Wife helps" has him doing a
    chore. His love keeps him at home (the wife's leaves below 200; his is
    never lent lower).
+   What he says follows the family: newly married, a child on its way
+   (the Harvest Sprites still to come), one child, two. Ann's father
+   speaks of Ann; and Ann, the first time you talk to her each day, speaks
+   of her father's wedding and of her little brothers or sisters (on the
+   town's days, after her own line); then her own lines, the game's.
 8. **The baby.** As the game's own: his love (450), 20 days married and the
    house extended twice. The morning after the night the game counts a
    child on its way, he talks of adopting; 60 days later, when you wake up,

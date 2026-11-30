@@ -102,7 +102,6 @@ typedef struct {
   uint8_t favourites[4], disliked[6];  /* item numbers, 0 ends the list */
   const char *talk[4][2];              /* by how much he likes the player: two lines each */
   const char *gift[4][4];              /* by how much he likes the player, and the thing */
-  const char *home[2];                 /* married: his words at home and on the farm */
   HeartEvent event;
 } Suitor;
 
@@ -123,8 +122,6 @@ static const Suitor kSuitors[HM_SUITORS] = {
       { "...You know I don't like that.", "Thanks. I'll take it home.", "You always bring something good.", "My favourite! You remembered!" },
       { "That hurts, coming from you.", "Thanks. It's the thought that counts.", "I'll keep it. Not because of what it is, because of who.", "You know me better than anyone in this town." },
       { "I'll pretend you didn't give me that.", "Anything from you makes my night.", "You spoil me, you know that?", "This... I think I love you." } },
-    { "I wrote another verse today. It's about you, again.",
-      "I don't miss the bar at all. The best song is right here." },
     { 0x244,
       "Excuse me! My regular fan didn't come to the bar last night, and he never misses a night. Could you look for him? I'm worried.",
       0x10, 0x13, 648, 432, 1,
@@ -150,8 +147,6 @@ static const Suitor kSuitors[HM_SUITORS] = {
       { "Hm. Not my kind of thing.", "Thanks, I'll share it with my brothers.", "You've got a good eye.", "You remembered! Thanks a lot." },
       { "I'll take it... because it's from you.", "Anything from your hands is good enough for me.", "You always know what I need.", "You make a tired man very happy." },
       { "Even that looks nice when you hold it.", "I'll keep it on the workbench, where I can see it.", "You spoil me, farmer.", "I don't need gifts. I only need you. But thanks!" } },
-    { "I fixed the squeaky step today. You didn't notice? Good. That's the idea.",
-      "This farm is the best thing I ever helped build." },
     { 0x25A,
       "Hey, farmer! My brother went up to cut wood this morning and hasn't come down. Could you go look in the woods? I have to stay with the job.",
       0x10, 0x13, 100, 172, 0,
@@ -177,8 +172,6 @@ static const Suitor kSuitors[HM_SUITORS] = {
       { "Hm. Let's not do that again.", "Thanks. Ann and I will have it for supper.", "That's very thoughtful of you.", "Ha! You know me well." },
       { "From you I'll take even that.", "It's not the gift. It's that you thought of me.", "You make this old shop feel brighter.", "My wife used to bring me these. You remind me of happy days." },
       { "I'll smile anyway, because it's you.", "Everything you bring, I keep.", "You're too good to me.", "You've given me more than this. You've given me a reason." } },
-    { "Ann came by with a cake. She says the shop runs better without me. Hmph.",
-      "I sharpened all your tools. Don't tell anyone, they'll all want it free." },
     { 0x226,
       "Have you seen my dad? He went out this morning and hasn't come back. That's not like him at all...",
       0x04, 0x07, 432, 172, 1,
@@ -205,8 +198,6 @@ static const Suitor kSuitors[HM_SUITORS] = {
       { "Uh... I'll pass that on to someone else.", "Thanks. I'll have it on my break.", "You always pick the good ones.", "You remembered! I'm so happy!" },
       { "Ha, even that, if it's from you.", "From you? I'll treasure it.", "Careful, I could get used to this.", "You're the best thing on my whole route." },
       { "I'll take it. I'd take anything you gave me.", "I'll keep it in my bag, close by.", "You make every day feel like a festival.", "I love it. And... I love you." } },
-    { "The truck can wait. I'd rather watch you work.",
-      "Five o'clock is still my favourite hour. Now I don't have to leave." },
     { 0x276,
       "Help! My boss lost the bag with the day's payments, and if it doesn't turn up he's in big trouble! He's looking in town. Please!",
       0x04, 0x07, 488, 282, 0,
@@ -230,8 +221,6 @@ static const Suitor kSuitors[HM_SUITORS] = {
       { "Hm... no thanks.", "Thanks a lot!", "This is a good one, I can tell!", "You remembered! Never giving up... on you!" },
       { "From you? Okay... I guess.", "I'll eat it on the truck, thinking of you.", "You always know!", "I'm the luckiest trainee in the world." },
       { "Even this makes me smile. Weird.", "Everything you give me goes in my lucky bag.", "I don't deserve you.", "I love it. I love you. There, I said it!" } },
-    { "I finished my training! Now I'm a shipper... and a husband. Never give up!",
-      "I'll carry the heavy things. That's what I'm good at!" },
     { 0x270,
       "Excuse me, rancher! My trainee went to deliver to the mountain this morning and never came back. Could you check on him?",
       0x10, 0x13, 480, 616, 0,
@@ -287,6 +276,84 @@ static const struct { const char *tomorrow; const char *tonight[3]; } kStarNight
 /* The next morning: who comes up the path to say it (as the day before),
  * or 0 when it is something left at the door (said as it is found). */
 static const int kNextMorningBy[HM_SUITORS] = { 0, 0, 0x226 /* Ann */, 0, 0 };
+
+/* Married: what he says, by what the house has come to (no child yet; a
+ * child on its way, the Harvest Sprites still to come; one child; two),
+ * at home and on the farm (the first talk of a day; the second is the
+ * wife's help, wife.c). Ann's father speaks of Ann: she is family now. */
+enum { NO_CHILD, CHILD_COMING, ONE_CHILD, TWO_CHILDREN };
+static const char *const kMarried[HM_SUITORS][4][2] = {
+  { { "I wrote another verse today. It's about you, again.",
+      "I don't miss the bar at all. The best song is right here." },
+    { "I've started a lullaby for the little one the Sprites will bring. Only the first line so far.",
+      "Every evening I look down the path. Maybe today the Sprites come knocking." },
+    { "The baby fell asleep while I sang. My first fan who doesn't clap... and my favourite.",
+      "Go on, I'll watch the little one. We're working on a duet." },
+    { "Two little voices in this house now. Eve should hear them: they'd steal her stage.",
+      "The children wanted to come to the field. I said only if they sing while you work." } },
+  { { "I fixed the squeaky step today. You didn't notice? Good. That's the idea.",
+      "This farm is the best thing I ever helped build." },
+    { "I built a crib. Then a better one. Then I sanded the first one again, in case the Sprites come early.",
+      "My brothers keep asking when the little one comes. I told them: when the crib is perfect." },
+    { "The baby grabbed my thumb and wouldn't let go. Strongest grip in the valley. Takes after you.",
+      "I'm making a little toolbox for the baby. Small hammer, no nails. Just in case." },
+    { "Two cribs in this house, both built by me. Best work I ever did.",
+      "The kids are at my brothers'. They'll come back knowing how to saw. A toy saw, don't worry." } },
+  { { "Ann brought us a cake. She still doesn't know what to call you. 'The farmer who stole my dad' made her laugh for an hour.",
+      "Ann keeps the shop with me now. She says I hum too much to sell anything since the wedding. I'd rather hum here, with you." },
+    { "Ann asked if the little one will call her sister or aunt. I said 'Ann' will do.",
+      "I raised Ann on my own. This time there are two of us. I'm glad it's you." },
+    { "Ann came to hold the baby and cried a little. She says the house sounds like when she was small.",
+      "Leave the baby with me. I can rock a crib with one foot and fix a hoe with both hands." },
+    { "Ann says we've turned the farm into a nursery. She's here every evening anyway.",
+      "Ann wants to teach the children the name of every tool. I told her to start with 'Dad'." } },
+  { { "The truck can wait. I'd rather watch you work.",
+      "Five o'clock is still my favourite hour. Now I don't have to leave." },
+    { "I keep checking the shipping box for the Sprites. Silly, I know. They'll come by the door.",
+      "My trainee says he'll be the uncle. I said only if he learns to whistle a lullaby." },
+    { "Shipped today: one bottle, one blanket, one very sleepy baby. All delivered with care.",
+      "The baby laughs every time the truck honks. A shipper's kid, through and through." },
+    { "Two little ones! Double the load, double the fun. I count them like crates at night.",
+      "I promised the kids a ride on the truck. Slowly. Very slowly." } },
+  { { "I finished my training! Now I'm a shipper... and a husband. Never give up!",
+      "I'll carry the heavy things. That's what I'm good at!" },
+    { "I'm training to be a dad! Every night I practise holding a sack of flour. Never give up!",
+      "When the little one comes, I'll carry the crib, the toys, everything. That's what I'm good at!" },
+    { "I changed the baby all by myself! It took three tries. Never give up!",
+      "The baby's asleep. I tiptoed all the way out. I'm getting really good at tiptoeing." },
+    { "Two kids! My boss says now I'm a real shipper: always carrying something.",
+      "I'll take the kids for a walk to the mountain. A short walk! I'll stay on the path!" } },
+};
+/* his yes to the Blue Feather, and his word over the crib when the Sprites have brought the baby */
+static const char *const kYes[HM_SUITORS] = {
+  "A Blue Feather... for me? Yes. Yes! I'll marry you! In a week, at the church. I'll write the wedding song myself.",
+  "A Blue Feather... for me? Yes! I'll marry you! In a week, at the church. My brothers will build the benches.",
+  "A Blue Feather... for me? ...Yes. I'll marry you. In a week, at the church. I have to tell Ann. She'll say she knew it all along.",
+  "A Blue Feather... for me? Yes. Yes! I'll marry you! In a week, at the church. Best delivery I ever got.",
+  "A Blue Feather... for me? Yes! I'll marry you! In a week, at the church. Never give up... and I didn't!",
+};
+static const char *const kCrib[HM_SUITORS] = {
+  "Your husband leans over the crib. \"...I'll write this little one a song every day.\"",
+  "Your husband leans over the crib. \"Hello, little one. I made this crib for you.\"",
+  "Your husband leans over the crib. \"Hello, little one. Wait until your big sister Ann meets you.\"",
+  "Your husband leans over the crib. \"Welcome home, little one. Handle with care.\"",
+  "Your husband leans over the crib. \"Hi! I'm your dad! ...Wow. I'm a dad.\"",
+};
+
+/* Ann, once the player has married her father: what she says to the player
+ * (the first talk of a day; then her own lines, the game's), by what the
+ * house has come to, two a state, one a day. */
+static const char *const kAnn[4][2] = {
+  { "Hi! ...It's still strange. You married my dad! He hums all day now. I'm happy for you two, really.",
+    "Dad says the farm is the best place he's ever lived. Don't tell him I said it, but I think he means you." },
+  { "Dad told me! The Harvest Sprites are bringing a baby. I'm going to be a big sister. At my age!",
+    "I'm knitting a little hat for the baby. It's a bit big... the baby will grow into it." },
+  { "How's my little brother or sister? Dad sings to the baby every night. Badly. Don't tell him.",
+    "Can I come over tonight and hold the baby? I just can't stay away." },
+  { "Two little ones! When I come over they both pull my ponytail. I love being a big sister.",
+    "Dad says the house is too noisy now. Then he smiles. He's never been this happy." },
+};
+enum { ANN_FROM = 0x226, ANN_TO = 0x22D };            /* her pictures (the festivals' slot of hers) */
 
 /* ── What they say ──────────────────────────────────────────────────────
  * Wrapped to the box's width, a page each say(); the box opens at the end
@@ -521,10 +588,11 @@ static bool take_from_hands(uint8_t it)
   return false;
 }
 
+static int children(void);
 static void talk(int who)
 {
   const Suitor *s = &kSuitors[who];
-  if (who == husband()) { say(s->home[on_farm() ? 1 : 0]); wife_talked_to(); return; }
+  if (who == husband()) { say(kMarried[who][children()][on_farm() ? 1 : 0]); wife_talked_to(); return; }
   if (star_night_eve() && !(g_hm_suitor[who] & TALKED) && love(who) >= STAR_HINT_LOVE) say(kStarNight[who].tomorrow);
   else say(s->talk[tier(who)][(g_hm_suitor[who] & TALKED) ? 1 : 0]);   /* the second line once talked to today */
   if (!(g_hm_suitor[who] & TALKED)) { g_hm_suitor[who] |= TALKED; add_love(who, TALK_LOVE); }
@@ -951,7 +1019,7 @@ static void propose(int who)
   if (love(who) < MOST_LOVE) { say("A feather...? It's pretty. But we hardly know each other yet."); return; }
   if (!(hm_rd16(g_ram, HM_FLAGS_64) & 0x0040)) { say("A Blue Feather... for me? Oh... but where would we live? Your house is so small."); return; }
   g_hm_suitor_wed = (uint8_t)((who + 1) | WED_ENGAGED | 7 << WED_NIGHTS_SHIFT);
-  say("A Blue Feather... for me? Yes. Yes! I'll marry you! In a week, at the church.");
+  say(kYes[who]);
 }
 
 /* ── 6. The wedding ─────────────────────────────────────────────────────
@@ -1135,6 +1203,18 @@ static bool s_lent_for_night;
 static uint16_t s_marias_love, s_children_before;
 static bool s_adoption_due;
 static bool s_talk_of_child;                         /* a child on its way: he talks of it (adoption_tick) */
+/* what the house has come to, for what he says (kMarried): the children
+ * home (born for the game, and brought by the Sprites), or one on its way */
+static int children(void)
+{
+  uint16_t kids = hm_rd16(g_ram, HM_FLAGS_6E);
+  int home = 0;
+  bool coming = s_adoption_due || (kids & BIRTH_DAYS);
+  if (kids & FIRST_CHILD) { if (hm_rd16(g_ram, HM_KID1_AGE) >= BORN_AT) home++; else coming = true; }
+  if (kids & SECOND_CHILD) { if (hm_rd16(g_ram, HM_KID2_AGE) >= BORN_AT) home++; else coming = true; }
+  if ((kids & BIRTH_DAYS) && home) home--;           /* born, for the game: not here before the Sprites */
+  return home >= 2 ? TWO_CHILDREN : home ? ONE_CHILD : coming ? CHILD_COMING : NO_CHILD;
+}
 static void suitors_night(uint8_t *ram, bool done)
 {
   if (s_prev_night) s_prev_night(ram, done);
@@ -1321,8 +1401,7 @@ static void adoption_tick(void)
     put(BABY_SLOT, BABY_IN_CRIB, false, CRIB_X, CRIB_Y);   /* in the crib, as the game shows its child */
     set16(SLOT_AT(BABY_SLOT), SLOT_X, CRIB_X); set16(SLOT_AT(BABY_SLOT), SLOT_Y, CRIB_Y);   /* (put keeps people off furniture) */
     say("The Harvest Sprites lay the little one in the crib, very gently.");
-    say(kSuitors[who].name[0] == 'V' ? "Your husband leans over the crib. \"...I'll write this little one a song every day.\""
-                                     : "Your husband leans over the crib. \"Hello, little one. Welcome home.\"");
+    say(kCrib[who]);
     say("The Harvest Sprites wave goodbye.");
     A.tx = house_door().x; A.ty = house_door().y - ROOM; free_spot(&A.tx, &A.ty);
     A.stage = 3;
@@ -1424,6 +1503,31 @@ static void game_turn_tick(void)
   g_hm_suitor[s_game_turn.who] &= (uint16_t)~GAME_HEARD;
   s_game_turn.who = -1;
 }
+/* Ann in front of the player, married to her father: her word of the day
+ * (kAnn). On the town's own days the game's line first (its scenes count
+ * the talks), ours with the next A; with something in the hands, the game's
+ * (a gift). True: said. */
+static int s_ann_day = -1, s_ann_heard_day = -1;
+static bool ann_talk(int *slot)
+{
+  if (husband() != 2 || a_wife() || (hm_rd16(g_ram, HM_GAME_STATE) & 0x0002)) return false;
+  if (s_ann_day == today()) return false;            /* said today: hers from now on */
+  int fx, fy;
+  player_ahead(&fx, &fy);
+  for (int n = 0; n < SLOT_COUNT; n++) {
+    uint32_t at = SLOT_AT(n);
+    int sprite = slot16(at, SLOT_SPRITE);
+    if (!g_ram[at] || ours(at) || sprite < ANN_FROM || sprite > ANN_TO) continue;
+    int dx = slot16(at, SLOT_X) - fx, dy = slot16(at, SLOT_Y) - fy;
+    if (dx < -12 || dx > 12 || dy < -12 || dy > 12) continue;
+    if (town_day() && s_ann_heard_day != today()) { s_ann_heard_day = today(); return false; }   /* the game's first */
+    s_ann_day = today();
+    *slot = n;
+    say(kAnn[children()][today() & 1]);
+    return true;
+  }
+  return false;
+}
 uint16_t suitors_pad(uint16_t pad)
 {
   if (player_held()) return 0;                       /* someone is coming: the player waits (as the game holds him) */
@@ -1435,6 +1539,7 @@ uint16_t suitors_pad(uint16_t pad)
   if (!pressed || !g_cfg.male_suitors || !player_free(true)) return pad;
   if (today() == 1) return pad;                      /* the first day: the shipper's own lesson, as the game has it */
   int slot = -1;
+  if (ann_talk(&slot)) { hold = true; return (uint16_t)(pad & ~B_A); }
   int who = suitor_in_front(&slot);
   if (who < 0) return pad;
   bool holding = hm_rd16(g_ram, HM_GAME_STATE) & 0x0002;
