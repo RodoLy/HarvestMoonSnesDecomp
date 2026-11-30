@@ -149,7 +149,10 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
 3. **Evento de corazón.** Con cinco corazones (500), en un día de visitas
    (2-7, 13-17, 25-28, como las de las chicas en el juego) de buen clima y
    sin festival, la primera vez que sales de la casa (6:00): te quedas en
-   la puerta y alguien sube por el camino hacia ti. Ve a donde te dice y
+   la puerta, alguien sube por el camino hacia ti desde fuera de la
+   pantalla, te habla, y baja por el camino hasta salir de la granja; solo
+   entonces puedes moverte (igual con quien viene a la mañana siguiente).
+   Ve a donde te dice y
    acércate a él: su escena, una pregunta, y el día termina. A la mañana siguiente hay algo en la granja. Para el papá de
    Ann, lleva una flor.
 4. **Baile.** En el Festival de las Flores (primavera 23) o en el de la
