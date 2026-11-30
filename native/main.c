@@ -323,7 +323,7 @@ static uint16_t script_tick(void)
     if (e->kind == S_TALK) {                       /* a box up (the game's, or a dialog of the host's): A every 12 frames */
       bool box = s_script_menu_px || (g_ram[0x11F5B] & 0x40) || g_ram[0x19A] != 1;
       if (box) e->width = 0; else e->width++;
-      if (e->width > 45 || ++e->waited > e->timeout) {
+      if (e->width > 150 || ++e->waited > e->timeout) {   /* (a scene may wait a while between boxes) */
         if (e->waited > e->timeout) fprintf(stderr, "script f=%llu talk: timed out\n", (unsigned long long)s_frame);
         if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; }
         return 0;
