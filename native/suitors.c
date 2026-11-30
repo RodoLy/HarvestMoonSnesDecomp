@@ -1546,7 +1546,8 @@ static void dressed(uint8_t *ram, uint32_t at)
   if (who < 0 || who >= HM_SUITORS) return;
   const Suitor *s = &kSuitors[who];
   int sprite = slot16(at, SLOT_SPRITE), to = -1;
-  if (sprite >= BRIDE_SPRITES && sprite < BRIDE_SPRITES + 4) to = s->front + (sprite >= BRIDE_SPRITES + 2);
+  /* the bride's: standing, walking (animated), then turned to the groom (two side poses) */
+  if (sprite >= BRIDE_SPRITES && sprite < BRIDE_SPRITES + 4) to = sprite == BRIDE_SPRITES ? s->front : sprite == BRIDE_SPRITES + 1 ? s->front + 1 : s->side;
   else if (s_lent_for_ending) to = wife_picture(s, sprite);   /* the wife of the ending's scenes */
   if (to < 0) return;
   g_ram[at + SLOT_SPRITE] = (uint8_t)to; g_ram[at + SLOT_SPRITE + 1] = (uint8_t)(to >> 8);
@@ -1728,15 +1729,24 @@ static const int kWeddingGuests[HM_SUITORS][2] = {   /* their side pictures (loo
 };
 /* on the right of the path looking left at it; on the left, looking right */
 static const int kWeddingSpots[2][3] = { { 432, 224, 0 }, { 312, 172, 1 } };
+static int s_guest_y[2];
 static void wedding_guests(void)
 {
   int who = (g_hm_suitor_wed & WED_WHO) - 1, map = g_ram[HM_MAP_ID];
   bool on = s_wedding == WEDDING_ON && map >= 4 && map <= 7 && who >= 0 && who < HM_SUITORS;
   for (int k = 0; k < 2; k++) {
     int n = GUEST_SLOT + k;
+    uint32_t at = SLOT_AT(n);
     if (!on || !kWeddingGuests[who][k]) { take_away(n); continue; }
-    if (ours(SLOT_AT(n)) || g_ram[SLOT_AT(n)]) continue;
-    put(n, kWeddingGuests[who][k], kWeddingSpots[k][2], kWeddingSpots[k][0], kWeddingSpots[k][1]);
+    if (!ours(at)) {
+      if (g_ram[at]) continue;
+      put(n, kWeddingGuests[who][k], kWeddingSpots[k][2], kWeddingSpots[k][0], kWeddingSpots[k][1]);
+      s_guest_y[k] = slot16(at, SLOT_Y);
+      continue;
+    }
+    /* glad, as the game's guests: a little hop now and then, each at his own time */
+    unsigned t = s_wedding_frames + (unsigned)k * 23u;
+    set16(at, SLOT_Y, s_guest_y[k] - ((t / 12u) % 3u == 0 ? 3 : 0));
   }
 }
 /* (from the picture hook) Ann's father among the guests of his own wedding: Ann */
@@ -1766,6 +1776,32 @@ static const uint16_t kSuit[HM_SUITORS] = {             /* the colours of his cl
   1 << 5 | 1 << 6 | 1 << 7 | 1 << 8,                   /* the trousers, the vest, the shirt */
   1 << 5 | 1 << 6 | 1 << 7,                            /* the trousers, the shirt */
 };
+/* A colour of his clothes that is also his chin's (the top rows of the body's
+ * piece): there, in the piece's graphics as loaded, it is made an unused one
+ * of the palette, which keeps the colour (Ann's father's shirt, the shipper's
+ * vest are their chins' shade). {the colour, the unused one}; 0: none. */
+static const uint8_t kChin[HM_SUITORS][2] = { { 0, 0 }, { 0, 0 }, { 12, 4 }, { 8, 4 }, { 0, 0 } };
+enum { CHIN_ROWS = 3 };
+static void chin_kept(uint16_t attr, int from, int to)
+{
+  int tile = attr & 0xFF, name = (attr >> 8) & 1;
+  uint32_t base = name ? PPU_objTileAdr2(g_ppu) : PPU_objTileAdr1(g_ppu);
+  for (int t = 0; t < 2; t++) {                      /* the two tiles of the piece's top row */
+    uint32_t a = (base + (uint32_t)((tile & 0xF0) | ((tile + t) & 0x0F)) * 16) & 0x7FFF;
+    for (int y = 0; y < CHIN_ROWS; y++) {
+      uint16_t lo = g_ppu->vram[(a + y) & 0x7FFF], hi = g_ppu->vram[(a + 8 + y) & 0x7FFF];
+      for (int x = 0; x < 8; x++) {
+        int b = 7 - x;
+        int c = (lo >> b & 1) | (lo >> (8 + b) & 1) << 1 | (hi >> b & 1) << 2 | (hi >> (8 + b) & 1) << 3;
+        if (c != from) continue;
+        uint16_t m0 = (uint16_t)(1u << b), m1 = (uint16_t)(1u << (8 + b));
+        lo = (uint16_t)((lo & ~(m0 | m1)) | ((to & 1) ? m0 : 0) | ((to & 2) ? m1 : 0));
+        hi = (uint16_t)((hi & ~(m0 | m1)) | ((to & 4) ? m0 : 0) | ((to & 8) ? m1 : 0));
+      }
+      g_ppu->vram[(a + y) & 0x7FFF] = lo; g_ppu->vram[(a + 8 + y) & 0x7FFF] = hi;
+    }
+  }
+}
 static int sprite_pieces(int sprite, int dy[4])       /* the game's tables (src/objects.c): the pieces' offsets down */
 {
   uint32_t bank = sprite >= 0x262 ? 0x87 : 0x86;
@@ -1785,7 +1821,7 @@ static void wedding_suit(void)
   const Suitor *s = &kSuitors[who];
   uint32_t at = SLOT_AT(SLOT_BRIDE);
   int sprite = slot16(at, SLOT_SPRITE);
-  if (!g_ram[at] || sprite < s->front || sprite > s->front + 1) return;
+  if (!g_ram[at] || !(sprite == s->front || sprite == s->front + 1 || sprite == s->side)) return;
   for (int i = 0; i < 16; i++) {
     uint16_t c = (uint16_t)(g_rom[TOWNSFOLK_COLOURS + 2 * i] | g_rom[TOWNSFOLK_COLOURS + 2 * i + 1] << 8);
     if (kSuit[who] & (1u << i)) {
@@ -1795,6 +1831,9 @@ static void wedding_suit(void)
     }
     g_ppu->cgram[0x80 + 16 * SUIT_PALETTE + i] = c;
   }
+  if (kChin[who][0])                                  /* the chin's colour, kept (see below) */
+    g_ppu->cgram[0x80 + 16 * SUIT_PALETTE + kChin[who][1]] =
+      (uint16_t)(g_rom[TOWNSFOLK_COLOURS + 2 * kChin[who][0]] | g_rom[TOWNSFOLK_COLOURS + 2 * kChin[who][0] + 1] << 8);
   int dy[4], n = sprite_pieces(sprite, dy), body = 0;
   for (int k = 1; k < n; k++) if (dy[k] > dy[body]) body = k;
   int sx = slot16(at, SLOT_X) - hm_rd16(g_ram, HM_CAMERA_X), sy = slot16(at, SLOT_Y) - hm_rd16(g_ram, HM_CAMERA_Y);
@@ -1804,6 +1843,7 @@ static void wedding_suit(void)
     if (((attr >> 9) & 7) != TOWNSFOLK_PALETTE) continue;
     if (abs((int8_t)(uint8_t)(x - (sx - 8))) > 2 || abs((int8_t)(uint8_t)(y - (sy + dy[body]))) > 2) continue;
     g_ppu->oam[2 * i + 1] = (uint16_t)((attr & ~(7u << 9)) | SUIT_PALETTE << 9);
+    if (kChin[who][0]) chin_kept(attr, kChin[who][0], kChin[who][1]);
   }
 }
 
