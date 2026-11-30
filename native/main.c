@@ -1442,6 +1442,18 @@ static void end_of_frame(uint8_t *ram)
   { static long d0 = -1, d1 = -1;                     /* HM_DUMP_FRAMES=a:b: every frame's picture and WRAM */
     if (d0 < 0) { const char *e = getenv("HM_DUMP_FRAMES"); d0 = 0; if (e) sscanf(e, "%ld:%ld", &d0, &d1); }
     if ((long)s_frame >= d0 && (long)s_frame <= d1) { char t[32]; snprintf(t, sizeof t, "fr%06ld", (long)s_frame); dump(t); } }
+  static int watch_wife = -1;
+  if (watch_wife < 0) watch_wife = getenv("HM_WATCH_WIFE") != NULL;
+  if (watch_wife) {                                 /* tests: the wife's slot ($13) showing a picture of hers */
+    uint32_t at = 0xB586 + 0x40 * 0x13;
+    if (g_ram[at]) {
+      int obj = g_ram[at + 0x12] | g_ram[at + 0x13] << 8;
+      int shown = obj < 40 ? (g_ram[0x19C + obj * 0x24 + 2] | g_ram[0x19C + obj * 0x24 + 3] << 8) : -1;
+      if ((shown >= 0x2E2 && shown <= 0x2F7) || (shown >= 0x21E && shown <= 0x225))
+        fprintf(stderr, "WIFE f=%llu map %02X shown %03X slot %03X\n", (unsigned long long)s_frame, g_ram[HM_MAP_ID], shown,
+                g_ram[at + 0x16] | g_ram[at + 0x17] << 8);
+    }
+  }
   if (s_nsteps) pad |= script_tick();
   if (s_mods) { bool open = false; pad = mods_pad(pad, &open); if (open) s_want_launcher = true; }
   if (s_mods) pad = mods_mouse_pad(pad);
