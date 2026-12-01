@@ -157,6 +157,10 @@ static void script_load(const char *path)
       e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2); e->width = -1;
       e->timeout = 1200; e->nbytes = n >= 4 ? atoi(a3) : 20;   /* how far from him (across a counter: more) */
     }
+    else if (!strcmp(cmd, "approachsp")) {         /* tests: approachsp <sprite from> <to> [dist] (hex): to whoever shows one of those, where he is now */
+      e->kind = S_GOTO; e->addr = (uint32_t)strtoul(a1, NULL, 16); e->value = (uint16_t)strtoul(a2, NULL, 16); e->width = -2;
+      e->timeout = 1200; e->nbytes = n >= 4 ? atoi(a3) : 20;
+    }
     else if (!strcmp(cmd, "goto")) {               /* tests: goto <x> <y> [timeout]: walk there (the map's pixels) */
       e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
       e->timeout = n >= 4 ? atoi(a3) : 1200;
@@ -334,6 +338,18 @@ static uint16_t script_tick(void)
     if (e->kind == S_GOTO) {                       /* x first, then y; stuck a while: the other way round */
       if (s_script_menu_px) { if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; } return 0; }   /* a dialog came up on the way: the walk is over */
       int px = g_ram[0xD6] | g_ram[0xD7] << 8, py = g_ram[0xD8] | g_ram[0xD9] << 8;
+      if (e->width == -2) {                        /* approachsp: the one showing that picture, where he is */
+        int found = 0;
+        for (int n = 0; n < 0x20 && !found; n++) {
+          uint32_t at = 0xB586 + 0x40u * (uint32_t)n;
+          int sp = g_ram[at + 0x16] | g_ram[at + 0x17] << 8;
+          if (g_ram[at] && sp >= (int)e->addr && sp <= (int)e->value) {
+            e->addr = (uint32_t)(g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8); e->value = (uint16_t)(g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8);
+            e->width = -1; found = 1;
+          }
+        }
+        if (!found) { fprintf(stderr, "script f=%llu approachsp: nobody\n", (unsigned long long)s_frame); if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; } return 0; }
+      }
       if (e->width == -1) {                        /* approach: the side to stand on, the nearest free one */
         int r = e->nbytes;
         const int side[4][3] = { { 0, r, B_UP }, { 0, -r, B_DOWN }, { -r, 0, B_RIGHT }, { r, 0, B_LEFT } };
