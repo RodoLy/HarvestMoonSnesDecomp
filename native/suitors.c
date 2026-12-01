@@ -1924,27 +1924,38 @@ static const uint16_t kSuit[HM_SUITORS] = {             /* the colours of his cl
 /* A colour of his clothes that is also his chin's (the top rows of the body's
  * piece): there, in the piece's graphics as loaded, it is made an unused one
  * of the palette, which keeps the colour (Ann's father's shirt, the shipper's
- * vest are their chins' shade). {the colour, the unused one, the rows}; 0:
- * none. Ann's father's: down to his overalls, his shirt's collar under the
- * chin (white, it looked like a white chin). */
-static const uint8_t kChin[HM_SUITORS][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 12, 4, 6 }, { 8, 4, 3 }, { 0, 0, 0 } };
-static void chin_kept(uint16_t attr, int from, int to, int rows)
+ * vest are their chins' shade). {the colour, the unused one, the rows, the
+ * skin's colour}; 0: none. In the first three rows (the jaw) always; below,
+ * down to the given row, only next to his skin (Ann's father's neck: its
+ * shade stays, his shirt's collar around it goes white with the suit). */
+enum { JAW_ROWS = 3 };
+static const uint8_t kChin[HM_SUITORS][4] = { { 0 }, { 0 }, { 12, 4, 4, 11 }, { 8, 4, 3, 0 }, { 0 } };
+static void chin_kept(uint16_t attr, const uint8_t chin[4])
 {
   int tile = attr & 0xFF, name = (attr >> 8) & 1;
   uint32_t base = name ? PPU_objTileAdr2(g_ppu) : PPU_objTileAdr1(g_ppu);
-  for (int t = 0; t < 2; t++) {                      /* the two tiles of the piece's top row */
-    uint32_t a = (base + (uint32_t)((tile & 0xF0) | ((tile + t) & 0x0F)) * 16) & 0x7FFF;
-    for (int y = 0; y < rows; y++) {
-      uint16_t lo = g_ppu->vram[(a + y) & 0x7FFF], hi = g_ppu->vram[(a + 8 + y) & 0x7FFF];
+  uint32_t a[2];
+  for (int t = 0; t < 2; t++)                        /* the two tiles of the piece's top row */
+    a[t] = (base + (uint32_t)((tile & 0xF0) | ((tile + t) & 0x0F)) * 16) & 0x7FFF;
+  for (int y = 0; y < chin[2]; y++) {
+    int px[16];
+    for (int t = 0; t < 2; t++) {
+      uint16_t lo = g_ppu->vram[(a[t] + y) & 0x7FFF], hi = g_ppu->vram[(a[t] + 8 + y) & 0x7FFF];
       for (int x = 0; x < 8; x++) {
         int b = 7 - x;
-        int c = (lo >> b & 1) | (lo >> (8 + b) & 1) << 1 | (hi >> b & 1) << 2 | (hi >> (8 + b) & 1) << 3;
-        if (c != from) continue;
-        uint16_t m0 = (uint16_t)(1u << b), m1 = (uint16_t)(1u << (8 + b));
-        lo = (uint16_t)((lo & ~(m0 | m1)) | ((to & 1) ? m0 : 0) | ((to & 2) ? m1 : 0));
-        hi = (uint16_t)((hi & ~(m0 | m1)) | ((to & 4) ? m0 : 0) | ((to & 8) ? m1 : 0));
+        px[8 * t + x] = (lo >> b & 1) | (lo >> (8 + b) & 1) << 1 | (hi >> b & 1) << 2 | (hi >> (8 + b) & 1) << 3;
       }
-      g_ppu->vram[(a + y) & 0x7FFF] = lo; g_ppu->vram[(a + 8 + y) & 0x7FFF] = hi;
+    }
+    for (int x = 0; x < 16; x++) {
+      if (px[x] != chin[0]) continue;
+      bool by_skin = chin[3] && ((x > 0 && px[x - 1] == chin[3]) || (x < 15 && px[x + 1] == chin[3]));
+      if (y >= JAW_ROWS && !by_skin) continue;
+      int t = x / 8, b = 7 - x % 8, to = chin[1];
+      uint16_t lo = g_ppu->vram[(a[t] + y) & 0x7FFF], hi = g_ppu->vram[(a[t] + 8 + y) & 0x7FFF];
+      uint16_t m0 = (uint16_t)(1u << b), m1 = (uint16_t)(1u << (8 + b));
+      lo = (uint16_t)((lo & ~(m0 | m1)) | ((to & 1) ? m0 : 0) | ((to & 2) ? m1 : 0));
+      hi = (uint16_t)((hi & ~(m0 | m1)) | ((to & 4) ? m0 : 0) | ((to & 8) ? m1 : 0));
+      g_ppu->vram[(a[t] + y) & 0x7FFF] = lo; g_ppu->vram[(a[t] + 8 + y) & 0x7FFF] = hi;
     }
   }
 }
@@ -1989,7 +2000,7 @@ static void wedding_suit(void)
     if (((attr >> 9) & 7) != TOWNSFOLK_PALETTE) continue;
     if (abs((int8_t)(uint8_t)(x - (sx - 8))) > 2 || abs((int8_t)(uint8_t)(y - (sy + dy[body]))) > 2) continue;
     g_ppu->oam[2 * i + 1] = (uint16_t)((attr & ~(7u << 9)) | SUIT_PALETTE << 9);
-    if (kChin[who][0]) chin_kept(attr, kChin[who][0], kChin[who][1], kChin[who][2]);
+    if (kChin[who][0]) chin_kept(attr, kChin[who]);
   }
 }
 
