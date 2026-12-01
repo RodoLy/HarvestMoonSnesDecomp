@@ -1133,18 +1133,7 @@ static void wedding_tick(void)
     }
     return;
   }
-  if (!town && player_free(false)) {                 /* the scene is over: the next morning at home, the house in sight */
-    static const char *const kMorningAfter[HM_SUITORS] = {
-      "Good morning... husband. I woke up humming our wedding song. I think it's the best thing I ever wrote.",
-      "Morning, husband. I already checked every beam in this house. It'll hold the two of us for a lifetime.",
-      "Good morning... husband. Ann came by at dawn to ask if I'd made you breakfast. I have. Twice. I was nervous.",
-      "Good morning, husband! First day of my new route: this farm, and you. No more five o'clock goodbyes.",
-      "Good morning, husband! ...Husband! I practised saying it all night. Never give up!",
-    };
-    int who = (g_hm_suitor_wed & WED_WHO) - 1;
-    s_wedding = NO_WEDDING;
-    if (who >= 0 && who < HM_SUITORS) say(kMorningAfter[who]);
-  }
+  if (!town) s_wedding = NO_WEDDING;                 /* the scene is over (the next morning at home, as the game has it) */
 }
 
 /* ── 7. Married life ────────────────────────────────────────────────────
@@ -1935,16 +1924,17 @@ static const uint16_t kSuit[HM_SUITORS] = {             /* the colours of his cl
 /* A colour of his clothes that is also his chin's (the top rows of the body's
  * piece): there, in the piece's graphics as loaded, it is made an unused one
  * of the palette, which keeps the colour (Ann's father's shirt, the shipper's
- * vest are their chins' shade). {the colour, the unused one}; 0: none. */
-static const uint8_t kChin[HM_SUITORS][2] = { { 0, 0 }, { 0, 0 }, { 12, 4 }, { 8, 4 }, { 0, 0 } };
-enum { CHIN_ROWS = 3 };
-static void chin_kept(uint16_t attr, int from, int to)
+ * vest are their chins' shade). {the colour, the unused one, the rows}; 0:
+ * none. Ann's father's: down to his overalls, his shirt's collar under the
+ * chin (white, it looked like a white chin). */
+static const uint8_t kChin[HM_SUITORS][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 12, 4, 6 }, { 8, 4, 3 }, { 0, 0, 0 } };
+static void chin_kept(uint16_t attr, int from, int to, int rows)
 {
   int tile = attr & 0xFF, name = (attr >> 8) & 1;
   uint32_t base = name ? PPU_objTileAdr2(g_ppu) : PPU_objTileAdr1(g_ppu);
   for (int t = 0; t < 2; t++) {                      /* the two tiles of the piece's top row */
     uint32_t a = (base + (uint32_t)((tile & 0xF0) | ((tile + t) & 0x0F)) * 16) & 0x7FFF;
-    for (int y = 0; y < CHIN_ROWS; y++) {
+    for (int y = 0; y < rows; y++) {
       uint16_t lo = g_ppu->vram[(a + y) & 0x7FFF], hi = g_ppu->vram[(a + 8 + y) & 0x7FFF];
       for (int x = 0; x < 8; x++) {
         int b = 7 - x;
@@ -1999,7 +1989,7 @@ static void wedding_suit(void)
     if (((attr >> 9) & 7) != TOWNSFOLK_PALETTE) continue;
     if (abs((int8_t)(uint8_t)(x - (sx - 8))) > 2 || abs((int8_t)(uint8_t)(y - (sy + dy[body]))) > 2) continue;
     g_ppu->oam[2 * i + 1] = (uint16_t)((attr & ~(7u << 9)) | SUIT_PALETTE << 9);
-    if (kChin[who][0]) chin_kept(attr, kChin[who][0], kChin[who][1]);
+    if (kChin[who][0]) chin_kept(attr, kChin[who][0], kChin[who][1], kChin[who][2]);
   }
 }
 
