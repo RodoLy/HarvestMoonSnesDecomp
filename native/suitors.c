@@ -1107,9 +1107,17 @@ static void wedding_tick(void)
     }
     return;
   }
-  if (!town) {                                       /* the scene is over (the next morning at home) */
+  if (!town && player_free(false)) {                 /* the scene is over: the next morning at home, the house in sight */
+    static const char *const kMorningAfter[HM_SUITORS] = {
+      "Good morning... husband. I woke up humming our wedding song. I think it's the best thing I ever wrote.",
+      "Morning, husband. I already checked every beam in this house. It'll hold the two of us for a lifetime.",
+      "Good morning... husband. Ann came by at dawn to ask if I'd made you breakfast. I have. Twice. I was nervous.",
+      "Good morning, husband! First day of my new route: this farm, and you. No more five o'clock goodbyes.",
+      "Good morning, husband! ...Husband! I practised saying it all night. Never give up!",
+    };
+    int who = (g_hm_suitor_wed & WED_WHO) - 1;
     s_wedding = NO_WEDDING;
-    say("Good morning... husband. I still can't believe it. Let's make this farm a home.");
+    if (who >= 0 && who < HM_SUITORS) say(kMorningAfter[who]);
   }
 }
 
