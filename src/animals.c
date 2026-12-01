@@ -21,7 +21,7 @@
 #define DIVISOR            0x80      /* StartEnding: DivisionUnsigned's divisor */
 
 /* ROM tables */
-#define HEN_EGG_FLAGS      0x83CA78  /* ROM: dw 1 << n */
+#define HEN_EGG_FLAGS      HM_ROM(0x83CA78)  /* ROM: dw 1 << n */
 
 static void slot_pointer(uint8_t *ram, HmRegs *r, uint16_t base, unsigned shift)
 {

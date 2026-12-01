@@ -19,7 +19,7 @@
 #define SEED_TOSS      0x74
 #endif
 
-static uint32_t db_addr(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_addr(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static void push16(uint8_t *ram, HmRegs *r, uint16_t v)
 {
   hm_push8(ram, r, (uint8_t)(v >> 8));

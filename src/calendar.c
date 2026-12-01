@@ -21,9 +21,9 @@
  * The shared variables (HM_...) are named in hm_vars.h and hm_ram.h. */
 
 /* ROM tables of text codes */
-#define SEASON_NAMES    0x828AD9  /* 16 bytes per season */
-#define WEEKDAY_NAMES   0x828B19  /* 32 bytes per weekday */
-#define ORDINAL_NAMES   0x828BF9  /* 4 bytes per suffix: st, nd, rd, th */
+#define SEASON_NAMES    HM_ROM(0x828AD9)  /* 16 bytes per season */
+#define WEEKDAY_NAMES   HM_ROM(0x828B19)  /* 32 bytes per weekday */
+#define ORDINAL_NAMES   HM_ROM(0x828BF9)  /* 4 bytes per suffix: st, nd, rd, th */
 
 /* The text buffers (data bank WRAM) */
 #define WEEKDAY_TEXT    0x008BF   /* 9 x 16b */

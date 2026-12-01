@@ -728,7 +728,7 @@ static bool at_box(void)
          g_ram[HM_DAY] == s_bag.sday && g_ram[HM_MAP_ID] <= 3 && g_ram[HM_HOUR] < 0x11;
 }
 /* the box takes it: it has a price ($81:9FDE, 2 bytes per item, +1) */
-static bool sellable(uint8_t it) { return hm_bus_rd8(g_ram, 0x819FDE + 2u * it + 1) != 0; }
+static bool sellable(uint8_t it) { return hm_bus_rd8(g_ram, hm_rom_at(0x819FDE) + 2u * it + 1) != 0; }
 static bool bag_put(void)
 {
   uint8_t it = g_ram[HM_ITEM_ON_HAND];
@@ -869,7 +869,7 @@ bool mods_sprite(uint16_t sprite, bool flip, uint32_t *out, int w, int h)
     if (flip) ox = CW - 16 - (ox - 0);   /* the whole frame mirrored */
     uint16_t part = (uint16_t)((piece & 0xFFC0) >> 6), low = piece & 0x3F;
     uint32_t src = (uint32_t)(0x88 + (part >> 2)) << 16 |
-                   (uint16_t)((hm_bus_rd16(g_ram, 0x868000 + 2u * low) & 0xFF) * 32u + ((part & 3u) << 13) + 0x8000);
+                   (uint16_t)((hm_bus_rd16(g_ram, hm_rom_at(0x868000) + 2u * low) & 0xFF) * 32u + ((part & 3u) << 13) + 0x8000);
     const uint8_t *cg = &g_ram[HM_CGRAM_SHADOW + 256 + (attr & 7) * 32];
     for (int y = 0; y < 16; y++)
       for (int x = 0; x < 16; x++) {
@@ -898,7 +898,7 @@ bool mods_item_sprite(uint8_t it, int kase, uint32_t out[256])
 {
   memset(out, 0, 256 * sizeof *out);
   if (it == 0 || it > 0x5A) return false;
-  uint32_t list = hm_bus_rd16(g_ram, 0x8196AF + it * 3u) | (uint32_t)hm_bus_rd8(g_ram, 0x8196AF + it * 3u + 2) << 16;
+  uint32_t list = hm_bus_rd16(g_ram, hm_rom_at(0x8196AF) + it * 3u) | (uint32_t)hm_bus_rd8(g_ram, hm_rom_at(0x8196AF) + it * 3u + 2) << 16;
   uint16_t sprite = hm_bus_rd16(g_ram, list + 3u * kase);
   bool flip = hm_bus_rd8(g_ram, list + 3u * kase + 2) & 1;
   return sprite && mods_sprite(sprite, flip, out, 16, 16);

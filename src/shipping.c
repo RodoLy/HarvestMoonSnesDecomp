@@ -26,7 +26,7 @@
 #define SCENE_RUNNING   0x0400    /* HM_FLAGS_5A bit 10: the shipping scene is running */
 #define SCENE_DONE      0x0800    /* HM_FLAGS_5A bit 11: its script says to show the text */
 
-static uint32_t db_(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static void jsl(uint8_t *ram, HmRegs *r, uint16_t ret, uint8_t bank, void (*fn)(uint8_t *, HmRegs *))
 {
   hm_jsl(ram, r, ret, bank);

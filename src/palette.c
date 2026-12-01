@@ -24,10 +24,10 @@
 #include "hm_vars.h"
 #include "hm_regs.h"
 
-#define PALETTE_POINTERS   0x80B9FD   /* PalettePointerTable: 3 bytes per palette */
-#define TIME_PALETTES      0x80BB5C   /* 6 bytes per map */
-#define SPRITE_COLOURS     0x80BD9C   /* UNK_Table9: 3 colours per season / time */
-#define CHILD_COLOURS      0x80BDFC   /* UNK_Table10: 3 colours per baby stage */
+#define PALETTE_POINTERS   HM_ROM(0x80B9FD)   /* PalettePointerTable: 3 bytes per palette */
+#define TIME_PALETTES      HM_ROM(0x80BB5C)   /* 6 bytes per map */
+#define SPRITE_COLOURS     HM_ROM(0x80BD9C)   /* UNK_Table9: 3 colours per season / time */
+#define CHILD_COLOURS      HM_ROM(0x80BDFC)   /* UNK_Table10: 3 colours per baby stage */
 #define SPRITE_PALETTES    0xBE44     /* UNK_Table11 (read with the data bank) */
 
 #define PREPARED   0x7F0B00   /* a palette being prepared */
@@ -63,7 +63,7 @@
 #define TABLE_INDEX      0x80   /* CustomiseSpritePalette: the entry of the colour table */
 #define SEASON_INDEX     0x82   /* 16b: CustomiseSpritePalette: the season (or the map - 8) */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_addr(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint16_t dp16(uint8_t *ram, const HmRegs *r, unsigned a) { return hm_dp_r16(ram, r, a); }
 static void set16(uint8_t *ram, const HmRegs *r, unsigned a, uint16_t v) { hm_dp_w16(ram, r, a, v); }
 static uint8_t lda8(HmRegs *r, uint8_t v)

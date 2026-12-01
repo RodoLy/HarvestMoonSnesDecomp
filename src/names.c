@@ -38,7 +38,7 @@ typedef void Fn(uint8_t *ram, HmRegs *r);
 #define NAME_COLOURS_1  0x8C00   /* $A9:8C00, $100 bytes */
 #define NAME_COLOURS_2  0xDE00   /* $A9:DE00, $100 bytes */
 
-static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint8_t rd8(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd8(ram, db(r, a)); }
 static uint16_t rd16(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd16(ram, db(r, a)); }
 static void wr8(uint8_t *ram, const HmRegs *r, uint16_t a, uint8_t v) { hm_bus_wr8(ram, db(r, a), v); }
@@ -220,9 +220,10 @@ static void colours(uint8_t *ram, HmRegs *r, uint8_t channel, uint16_t to, uint1
   r->y = 0x0100;                                           /* REP #$20 */
   r->x = to;
   r->a = from;
-  hm_dp_w16(ram, r, DMA_SOURCE, from);
+  uint32_t from_at = hm_rom_at(0xA90000 | from);           /* as it is in the loaded ROM */
+  hm_dp_w16(ram, r, DMA_SOURCE, (uint16_t)from_at);
   set_a8(r, 0xA9);                                         /* SEP #$20 */
-  *hm_dp(ram, r, DMA_SOURCE_BANK) = 0xA9;
+  *hm_dp(ram, r, DMA_SOURCE_BANK) = (uint8_t)(from_at >> 16);
   jsl(ram, r, at, 0x80, hm_AddProgrammedDMA);
 }
 /* the four numbers of the cursor's sprite: to the direct page and kept */

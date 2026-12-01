@@ -1,0 +1,110 @@
+# the bytes the game read, by bank: equal / same / moved
+$80       1 read:      1 equal       0 same       0 moved
+$82     216 read:    108 equal     108 same       0 moved
+$88   10112 read:  10112 equal       0 same       0 moved
+$89   14208 read:  14208 equal       0 same       0 moved
+$8A    6528 read:   6528 equal       0 same       0 moved
+$8B    3456 read:   3456 equal       0 same       0 moved
+$8C    5504 read:   5504 equal       0 same       0 moved
+$8E    1792 read:   1792 equal       0 same       0 moved
+$8F    6016 read:   6016 equal       0 same       0 moved
+$90    3584 read:   3584 equal       0 same       0 moved
+$91    2304 read:   2304 equal       0 same       0 moved
+$94    1568 read:    368 equal     998 same     202 moved
+$9C    4096 read:   4096 equal       0 same       0 moved
+$A6      72 read:     72 equal       0 same       0 moved
+$A9    1792 read:   1728 equal      64 same       0 moved
+all   61249 read:  59877 equal (97.8%)    1170 same (1.9%)     202 moved (0.3%)
+
+# the stretches read that are not equal (USA, kind, bytes read, other)
+$82:E66A..$82:E67D  same      20  $82:E379
+$82:E68E..$82:E6A1  same      20  $82:E39D
+$82:E6D2..$82:E715  same      68  $82:E3E1
+$94:9871..$94:9872  same       2  $94:C471
+$94:9889..$94:9892  same      10  $94:C489
+$94:98A3..$94:98B2  same      16  $94:C4A3
+$94:98C3..$94:98D2  same      16  $94:C4C3
+$94:98E3..$94:98F2  same      16  $94:C4E3
+$94:9903..$94:9912  same      16  $94:C503
+$94:9923..$94:9932  same      16  $94:C523
+$94:9943..$94:9952  same      16  $94:C543
+$94:9963..$94:9970  same      14  $94:C563
+$94:9983..$94:9992  same      16  $94:C583
+$94:99A3..$94:99B2  same      16  $94:C5A3
+$94:99C3..$94:99D2  same      16  $94:C5C3
+$94:99E3..$94:99F2  same      16  $94:C5E3
+$94:9A03..$94:9A12  same      16  $94:C603
+$94:9A23..$94:9A32  same      16  $94:C623
+$94:9A43..$94:9A52  same      16  $94:C643
+$94:9A83..$94:9A92  same      16  $94:C683
+$94:9AA3..$94:9AB2  same      16  $94:C6A3
+$94:9AC9..$94:9AD2  same      10  $94:C6C9
+$94:9AEA..$94:9AF2  same       9  $94:C6EA
+$94:9B09..$94:9B12  same      10  $94:C709
+$94:9B29..$94:9B32  same      10  $94:C729
+$94:9B46..$94:9B52  same      13  $94:C746
+$94:9B83..$94:9B92  same      16  $94:C783
+$94:9BA3..$94:9BB2  same      16  $94:C7A3
+$94:9BC3..$94:9BD0  same      14  $94:C7C3
+$94:9BE3..$94:9BF0  same      14  $94:C7E3
+$94:9C03..$94:9C10  same      14  $94:C803
+$94:9C23..$94:9C32  same      16  $94:C823
+$94:9C69..$94:9C72  same      10  $94:C869
+$94:9C89..$94:9C92  same      10  $94:C889
+$94:9CA9..$94:9CB2  same      10  $94:C8A9
+$94:9CC9..$94:9CD2  same      10  $94:C8C9
+$94:9CE9..$94:9CF2  same      10  $94:C8E9
+$94:9D0A..$94:9D12  same       9  $94:C90A
+$94:9D23..$94:9D32  same      16  $94:C923
+$94:9D63..$94:9D70  same      14  $94:C963
+$94:9D83..$94:9D90  same      14  $94:C983
+$94:9DA3..$94:9DB0  same      14  $94:C9A3
+$94:9DC3..$94:9DD0  same      14  $94:C9C3
+$94:9DE3..$94:9DF0  same      14  $94:C9E3
+$94:9E03..$94:9E12  same      16  $94:CA03
+$94:9E23..$94:9E32  same      16  $94:CA23
+$94:9E43..$94:9E52  same      16  $94:CA43
+$94:9E83..$94:9E92  same      16  $94:CA83
+$94:9F2D..$94:9F32  same       6  $94:CB2D
+$94:9F43..$94:9F52  same      16  $94:CB43
+$94:9F83..$94:9F92  same      16  $94:CB83
+$94:A023..$94:A032  same      16  $94:CC23
+$94:A043..$94:A052  same      16  $94:CC43
+$94:A063..$94:A072  same      16  $94:CC63
+$94:A089..$94:A092  moved     10
+$94:A0E3..$94:A0F2  moved     16
+$94:A103..$94:A112  moved     16
+$94:A123..$94:A132  moved     16
+$94:A143..$94:A152  moved     16
+$94:A163..$94:A172  moved     16
+$94:A183..$94:A192  moved     16
+$94:A1E3..$94:A1F2  moved     16
+$94:A203..$94:A212  moved     16
+$94:A223..$94:A232  moved     16
+$94:A243..$94:A252  moved     16
+$94:A2C3..$94:A2D2  moved     16
+$94:A2E3..$94:A2F2  moved     16
+$94:A343..$94:A352  same      16  $94:A343
+$94:A3C3..$94:A3D2  same      16  $94:A3C3
+$94:A3E3..$94:A3F2  same      16  $94:A3E3
+$94:A44D..$94:A452  same       6  $94:A44D
+$94:A483..$94:A492  same      16  $94:A483
+$94:A4CB..$94:A4D2  same       8  $94:A4CB
+$94:A4E3..$94:A4F2  same      16  $94:A4E3
+$94:A503..$94:A512  same      16  $94:A503
+$94:A52A..$94:A532  same       9  $94:A52A
+$94:A543..$94:A552  same      16  $94:A543
+$94:A583..$94:A592  same      16  $94:A583
+$94:A5C3..$94:A5D2  same      16  $94:A5C3
+$94:A5E3..$94:A5F2  same      16  $94:A5E3
+$94:A603..$94:A612  same      16  $94:A603
+$94:A623..$94:A632  same      16  $94:A623
+$94:A683..$94:A692  same      16  $94:A683
+$94:A783..$94:A792  same      16  $94:A783
+$94:C08D..$94:C092  same       6  $94:C08D
+$94:C183..$94:C192  same      16  $94:C183
+$94:C489..$94:C492  same      10  $94:C489
+$94:C583..$94:C592  same      16  $94:C583
+$A9:8C08..$A9:8C17  same      16  $A9:8C08
+$A9:D8E0..$A9:D8EF  same      16  $A9:D8E0
+$A9:DA00..$A9:DA1F  same      32  $A9:DA00

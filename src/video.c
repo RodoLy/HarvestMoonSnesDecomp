@@ -85,29 +85,29 @@
 #define COPY_SIZE       6
 
 /* ROM */
-#define ZERO_WORD       0x808424  /* $0000 */
-#define OFF_SCREEN      0x808426  /* $00F0 */
-#define LAYER_SIZES     0x80AA68  /* by HM_MAP_WIDTH: MAP_ROW_LENGTH */
-#define LAYER_SIZES_2   0x80AA72  /* by HM_MAP_WIDTH: CAMERA_IN_ROW */
-#define BLOCK_TILES     0x82E666  /* DrawTileBlock3x2's tiles */
-#define BLOCK_PLACES    0x82E73E  /* DrawTileBlock3x2: per block, its VRAM address */
-#define BAR_VRAM_AT     0x82EB49  /* DrawScreenBar: the address */
-#define BAR_TILE_AT     0x82EB4B  /*   the first tile */
-#define BAR_COLUMNS_AT  0x82EB55  /* DrawScreenBar: the columns */
-#define BARS_VRAM       0x82F258  /* DrawScreenBars: per bar, the address, */
-#define BARS_TILE       0x82F268  /*   the first tile, */
-#define SAVE_LINES      0x82F278  /* DrawSaveFileLine: per line, 4 positions */
-#define BARS_COLUMNS    0x82F288  /* DrawScreenBars: per bar, the columns */
-#define YEAR_SUFFIXES   0x82F298  /* 4 bytes per year: two letters */
-#define BOX_TILEMAP     0xA5CB05  /* the text box's tilemap (packed) */
-#define BLANK_LETTERS   0x9CBBA3  /* the box's letter tiles, blank */
+#define ZERO_WORD       HM_ROM(0x808424)  /* $0000 */
+#define OFF_SCREEN      HM_ROM(0x808426)  /* $00F0 */
+#define LAYER_SIZES     HM_ROM(0x80AA68)  /* by HM_MAP_WIDTH: MAP_ROW_LENGTH */
+#define LAYER_SIZES_2   HM_ROM(0x80AA72)  /* by HM_MAP_WIDTH: CAMERA_IN_ROW */
+#define BLOCK_TILES     HM_ROM(0x82E666)  /* DrawTileBlock3x2's tiles */
+#define BLOCK_PLACES    HM_ROM(0x82E73E)  /* DrawTileBlock3x2: per block, its VRAM address */
+#define BAR_VRAM_AT     HM_ROM(0x82EB49)  /* DrawScreenBar: the address */
+#define BAR_TILE_AT     HM_ROM(0x82EB4B)  /*   the first tile */
+#define BAR_COLUMNS_AT  HM_ROM(0x82EB55)  /* DrawScreenBar: the columns */
+#define BARS_VRAM       HM_ROM(0x82F258)  /* DrawScreenBars: per bar, the address, */
+#define BARS_TILE       HM_ROM(0x82F268)  /*   the first tile, */
+#define SAVE_LINES      HM_ROM(0x82F278)  /* DrawSaveFileLine: per line, 4 positions */
+#define BARS_COLUMNS    HM_ROM(0x82F288)  /* DrawScreenBars: per bar, the columns */
+#define YEAR_SUFFIXES   HM_ROM(0x82F298)  /* 4 bytes per year: two letters */
+#define BOX_TILEMAP     HM_ROM(0xA5CB05)  /* the text box's tilemap (packed) */
+#define BLANK_LETTERS   HM_ROM(0x9CBBA3)  /* the box's letter tiles, blank */
 
 /* VRAM (word addresses) */
 #define VRAM_LETTERS    0x5000    /* the text box's letters */
 #define VRAM_SHORT      0x7000    /* a layer picture here (maps below $5B) skips rows */
 #define VRAM_BOX_MAP    0x7800    /* the text box's tilemap */
 
-static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static void set_a8(HmRegs *r, uint8_t v) { r->a = (uint16_t)((r->a & 0xFF00) | v); }
 
 /* ─────────────────────────────────────────────────────────────────────────

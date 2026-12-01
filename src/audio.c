@@ -51,9 +51,9 @@
 #define SOUND_PARAM       0x0116   /* 8b: its third argument */
 
 /* ROM */
-#define SOUND_DATA        0xB2D120 /* the sound program's data ($3F2 bytes) */
+#define SOUND_DATA        HM_ROM(0xB2D120) /* the sound program's data ($3F2 bytes) */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t addr) { return (uint32_t)r->db << 16 | addr; }
+static uint32_t db_addr(const HmRegs *r, uint16_t addr) { return hm_rom_at((uint32_t)r->db << 16 | addr); }
 static uint8_t port(uint8_t *ram, const HmRegs *r, int n) { return hm_bus_rd8(ram, db_addr(r, (uint16_t)(APUIO0 + n))); }
 static void set_port(uint8_t *ram, const HmRegs *r, int n, uint8_t v) { hm_bus_wr8(ram, db_addr(r, (uint16_t)(APUIO0 + n)), v); }
 static uint8_t rd8(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd8(ram, db_addr(r, a)); }
@@ -364,12 +364,12 @@ void hm_StartSong(uint8_t *ram, HmRegs *r)
  * Sizes are in bytes; they are sent as a count of 3-byte groups (rounded
  * up, with DivisionUnsigned).
  * ───────────────────────────────────────────────────────────────────────── */
-#define AUDIO_TABLE2 0x83927F
-#define AUDIO_TABLE3 0x8390EF
-#define AUDIO_TABLE4 0x8392B1
-#define AUDIO_TABLE5 0x838EFF
-#define AUDIO_TABLE6 0x838F83
-#define AUDIO_TABLE7 0x838F4F
+#define AUDIO_TABLE2 HM_ROM(0x83927F)
+#define AUDIO_TABLE3 HM_ROM(0x8390EF)
+#define AUDIO_TABLE4 HM_ROM(0x8392B1)
+#define AUDIO_TABLE5 HM_ROM(0x838EFF)
+#define AUDIO_TABLE6 HM_ROM(0x838F83)
+#define AUDIO_TABLE7 HM_ROM(0x838F4F)
 
 static uint8_t rom8(uint8_t *ram, uint32_t a) { return hm_bus_rd8(ram, a & 0xFFFFFF); }
 static uint16_t rom16(uint8_t *ram, uint32_t a) { return hm_bus_rd16(ram, a & 0xFFFFFF); }
@@ -624,7 +624,7 @@ void hm_SendSoundData(uint8_t *ram, HmRegs *r)
  *     of four songs, one per season (read with the data bank).
  * Leftovers: A, X, Y and C as each way out leaves them (see the code).
  * ───────────────────────────────────────────────────────────────────────── */
-#define TRACKS_BY_MAP 0x80B8E7
+#define TRACKS_BY_MAP HM_ROM(0x80B8E7)
 
 void hm_PickMapMusic(uint8_t *ram, HmRegs *r)
 {
@@ -844,7 +844,7 @@ static uint8_t flags16(uint8_t p, uint16_t a, uint8_t c)
  * LoadSongInstruments (its ADC), as it was otherwise.
  * Leftovers: those of PrepareSoundEffect.
  * ───────────────────────────────────────────────────────────────────────── */
-#define SONG_INSTRUMENTS 0x80B8CD
+#define SONG_INSTRUMENTS HM_ROM(0x80B8CD)
 
 void hm_SetSong(uint8_t *ram, HmRegs *r)
 {

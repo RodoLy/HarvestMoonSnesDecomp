@@ -21,8 +21,8 @@
 #define HM_FARM_MAP          0x0A4E6   /* $7E:A4E6, 64 x 64 bytes */
 
 /* ROM tables */
-#define MAP_POINTER_TABLE    0x82B174  /* HM-Decomp says $82:B173 */
-#define TILE_PROPERTY_TABLES 0x82B294  /* UNK_PointersTable */
+#define MAP_POINTER_TABLE    HM_ROM(0x82B174)  /* HM-Decomp says $82:B173 */
+#define TILE_PROPERTY_TABLES HM_ROM(0x82B294)  /* UNK_PointersTable */
 
 /* Direct page */
 #define MAP_SOURCE           0x72      /* long $72-$74: where the map's tiles are copied from */

@@ -92,6 +92,35 @@ static inline uint16_t hm_dp_r16(uint8_t *ram, const HmRegs *r, unsigned off)
  * game is saved (g_hm_sram below). */
 extern const uint8_t *g_rom;
 
+/* ── Other versions of the ROM (romver.c) ──────────────────────────────────
+ * The rewrites follow Harvest Moon (USA): the addresses written in them are
+ * that ROM's. Another version has the same data, but parts of it moved (its
+ * code is a little longer or shorter here and there, and the tables that live
+ * between the code move with it). hm_rom_select looks at the loaded ROM;
+ * then hm_rom_at turns an address of the USA ROM into the address of the same
+ * data in the loaded one, and hm_rom_usa does the opposite (for the words in
+ * the ROM that are addresses of routines, which the rewrites know by their
+ * USA address). With the USA ROM, or anything that is not ROM, both give the
+ * address back as it is. Only what the rewrites take from their own code needs
+ * it: a pointer read from the ROM already points into the loaded ROM. */
+typedef struct HmRomShift { uint32_t from; int32_t add; } HmRomShift;
+enum { HM_ROM_USA, HM_ROM_EUROPE };
+extern int g_hm_rom_version;
+extern const HmRomShift *g_hm_rom_to, *g_hm_rom_back;
+extern unsigned g_hm_rom_to_n, g_hm_rom_back_n;
+int hm_rom_select(const uint8_t *rom, uint32_t size);   /* HM_ROM_USA when it is not one it knows */
+const char *hm_rom_name(int version);
+uint32_t hm_rom_shift(const HmRomShift *t, unsigned n, uint32_t addr);
+static inline uint32_t hm_rom_at(uint32_t usa)
+{
+  return g_hm_rom_to ? hm_rom_shift(g_hm_rom_to, g_hm_rom_to_n, usa) : usa;
+}
+static inline uint32_t hm_rom_usa(uint32_t addr)
+{
+  return g_hm_rom_back ? hm_rom_shift(g_hm_rom_back, g_hm_rom_back_n, addr) : addr;
+}
+#define HM_ROM(usa) hm_rom_at(usa)
+
 /* The DMA registers $4300-$437F, while the checker runs a rewrite: a copy
  * of them taken before the call (the checker compares it with the real
  * ones afterwards). NULL otherwise. */

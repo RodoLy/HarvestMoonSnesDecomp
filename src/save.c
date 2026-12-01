@@ -134,7 +134,7 @@
 #define SAVE_COW_RECORDS    0x100  /* the 12 cows' records */
 #define SAVE_FARM_MAP       0x1C0  /* the farm map from tile $C0 on */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_addr(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static void push16(uint8_t *ram, HmRegs *r, uint16_t v)
 {
   hm_push8(ram, r, (uint8_t)(v >> 8));

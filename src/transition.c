@@ -37,7 +37,7 @@
 
 typedef void Fn(uint8_t *ram, HmRegs *r);
 
-static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint8_t rd8(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd8(ram, db(r, a)); }
 static uint16_t rd16(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd16(ram, db(r, a)); }
 static void wr8(uint8_t *ram, const HmRegs *r, uint16_t a, uint8_t v) { hm_bus_wr8(ram, db(r, a), v); }
@@ -106,8 +106,9 @@ static void state_off(uint8_t *ram, HmRegs *r, uint16_t bits)  /* LDA #b; EOR #$
 static void colour_cycle(uint8_t *ram, HmRegs *r, uint16_t at, uint16_t table, uint8_t n, uint8_t slot)
 {
   r->a = table;                                            /* REP #$20; SEP #$10 */
-  hm_dp_w16(ram, r, SOURCE_PTR, table);
-  *hm_dp(ram, r, SOURCE_PTR_BANK) = 0x80;
+  uint32_t table_at = hm_rom_at(0x800000 | table);         /* as it is in the loaded ROM */
+  hm_dp_w16(ram, r, SOURCE_PTR, (uint16_t)table_at);
+  *hm_dp(ram, r, SOURCE_PTR_BANK) = (uint8_t)(table_at >> 16);
   r->a = (uint16_t)((table & 0xFF00) | n);
   r->x = slot;
   r->y = 0;

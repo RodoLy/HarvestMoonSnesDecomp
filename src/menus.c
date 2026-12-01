@@ -27,7 +27,7 @@
 #define BTN_LEFT    0x0200
 #define BTN_RIGHT   0x0100
 #define BTN_A       0x0080
-#define LIST_TEXTS  0x839467   /* DATA8_839467: the text of each of 11 places */
+#define LIST_TEXTS  HM_ROM(0x839467)   /* DATA8_839467: the text of each of 11 places */
 
 /* ── Names of the memory locations used here ──────────────────────────────
  * The shared variables (HM_...) are named in hm_vars.h and hm_ram.h. */
@@ -46,7 +46,7 @@
 #define NAME_GRID_1       0xEE30   /* $82:EE30: page 1 */
 #define NAME_GRID_2       0xF0D0   /* $82:F0D0: page 2 */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_addr(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint8_t rd8(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd8(ram, db_addr(r, a)); }
 static uint16_t rd16(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd16(ram, db_addr(r, a)); }
 static void wr8(uint8_t *ram, const HmRegs *r, uint16_t a, uint8_t v) { hm_bus_wr8(ram, db_addr(r, a), v); }
@@ -417,8 +417,9 @@ void hm_ReadNameCursorCell(uint8_t *ram, HmRegs *r)
     r->c = page >= 1;
     grid = page == 1 ? NAME_GRID_1 : NAME_GRID_2;
   }
-  hm_dp_w16(ram, r, GRID_PTR, grid);
-  *hm_dp(ram, r, GRID_PTR_BANK) = 0x82;
+  uint32_t grid_at = hm_rom_at(0x820000 | grid);           /* the grid as it is in the loaded ROM */
+  hm_dp_w16(ram, r, GRID_PTR, (uint16_t)grid_at);
+  *hm_dp(ram, r, GRID_PTR_BANK) = (uint8_t)(grid_at >> 16);
   uint16_t lo = hm_pull8(ram, r);
   which = (uint16_t)(lo | hm_pull8(ram, r) << 8);
   hm_dp_w16(ram, r, CELL_BYTE, (uint16_t)(which + 2));
@@ -437,8 +438,9 @@ void hm_NameCursorPosition(uint8_t *ram, HmRegs *r)
   uint16_t grid = NAME_GRID_0;
   uint8_t page = rd8(ram, r, HM_NAME_PAGE);
   if (page != 0) grid = page == 1 ? NAME_GRID_1 : NAME_GRID_2;
-  hm_dp_w16(ram, r, GRID_PTR, grid);
-  *hm_dp(ram, r, GRID_PTR_BANK) = 0x82;
+  uint32_t grid_at = hm_rom_at(0x820000 | grid);           /* the grid as it is in the loaded ROM */
+  hm_dp_w16(ram, r, GRID_PTR, (uint16_t)grid_at);
+  *hm_dp(ram, r, GRID_PTR_BANK) = (uint8_t)(grid_at >> 16);
   uint16_t cell = rd16(ram, r, HM_NAME_CELL);
   r->c = (cell >> 13) & 1;                                 /* ASL x 3 */
   r->y = (uint16_t)(cell << 3);

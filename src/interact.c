@@ -29,14 +29,14 @@
 /* The shared variables (HM_...) are named in hm_vars.h and hm_ram.h. */
 
 /* ROM tables */
-#define SONG_INSTRUMENTS    0x80B8CD /* per song, its instrument (- 1) */
+#define SONG_INSTRUMENTS    HM_ROM(0x80B8CD) /* per song, its instrument (- 1) */
 
 /* Direct page */
 #define PICK_AT             0x7E     /* 16b: 4 x the tile type (the table offset) */
 #define RULE_NUMBER         0x92     /* 8b: the door's opening-hours rule */
 #define RULE_TEXT           0x93     /* 8b: the door's text */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_addr(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint16_t dp16(uint8_t *ram, const HmRegs *r, unsigned a) { return hm_dp_r16(ram, r, a); }
 static void set16(uint8_t *ram, const HmRegs *r, unsigned a, uint16_t v) { hm_dp_w16(ram, r, a, v); }
 static uint8_t lda8(HmRegs *r, uint8_t v)

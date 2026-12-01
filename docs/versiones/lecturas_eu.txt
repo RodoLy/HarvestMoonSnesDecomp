@@ -1,0 +1,152 @@
+# the bytes the game read, by bank: equal / same / moved
+$80     958 read:    890 equal      68 same       0 moved
+$81     455 read:    419 equal      36 same       0 moved
+$82     634 read:    583 equal      51 same       0 moved
+$83     495 read:    477 equal      18 same       0 moved
+$84      37 read:     37 equal       0 same       0 moved
+$85      54 read:     54 equal       0 same       0 moved
+$86    3676 read:   3676 equal       0 same       0 moved
+$87     938 read:    938 equal       0 same       0 moved
+$92    6813 read:   6813 equal       0 same       0 moved
+$93   30521 read:  30521 equal       0 same       0 moved
+$95   10399 read:  10399 equal       0 same       0 moved
+$97    6335 read:   6335 equal       0 same       0 moved
+$98    6064 read:   6064 equal       0 same       0 moved
+$99   11967 read:  11967 equal       0 same       0 moved
+$9A   14146 read:  14146 equal       0 same       0 moved
+$9B    1087 read:   1087 equal       0 same       0 moved
+$9F   23843 read:   3981 equal    2289 same   17573 moved
+$A1   32768 read:  32768 equal       0 same       0 moved
+$A3   32768 read:  32768 equal       0 same       0 moved
+$A4    2737 read:   2737 equal       0 same       0 moved
+$A5   11555 read:   8645 equal       0 same    2910 moved
+$A6     877 read:    877 equal       0 same       0 moved
+$A7    9728 read:   9728 equal       0 same       0 moved
+$A8    2816 read:   2816 equal       0 same       0 moved
+$A9    1762 read:   1762 equal       0 same       0 moved
+$AD   24300 read:  24300 equal       0 same       0 moved
+$AE   19505 read:  19505 equal       0 same       0 moved
+$AF   14290 read:  14290 equal       0 same       0 moved
+$B0   15650 read:  15650 equal       0 same       0 moved
+$B2    9975 read:   9975 equal       0 same       0 moved
+$B3     697 read:    533 equal     145 same      19 moved
+$B4     196 read:     65 equal     131 same       0 moved
+$B5     350 read:    350 equal       0 same       0 moved
+$B7     603 read:    603 equal       0 same       0 moved
+$B8     242 read:    242 equal       0 same       0 moved
+$B9     108 read:    108 equal       0 same       0 moved
+$BB      63 read:     63 equal       0 same       0 moved
+all  299412 read: 276172 equal (92.2%)    2738 same (0.9%)   20502 moved (6.8%)
+
+# the stretches read that are not equal (USA, kind, bytes read, other)
+$80:AFC6..$80:AFCB  same       6  $80:AFC6
+$80:B678..$80:B6AE  same      55  $80:B678
+$80:B6D0..$80:B6D0  same       1  $80:B6D0
+$80:B6ED..$80:B6F2  same       6  $80:B6ED
+$81:96CA..$81:96CC  same       3  $81:96DE
+$81:96D6..$81:96D8  same       3  $81:96EA
+$81:9733..$81:9738  same       6  $81:9747
+$81:A9F6..$81:A9F7  same       2  $81:AA0A
+$81:A9FC..$81:A9FF  same       4  $81:AA10
+$81:AA0E..$81:AA0F  same       2  $81:AA22
+$81:AA20..$81:AA21  same       2  $81:AA34
+$81:AA24..$81:AA25  same       2  $81:AA38
+$81:AA42..$81:AA43  same       2  $81:AA56
+$81:AA6E..$81:AA6F  same       2  $81:AA82
+$81:AAAC..$81:AAAC  same       1  $81:AAC0
+$81:AAAE..$81:AAAE  same       1  $81:AAC2
+$81:AAB0..$81:AAB0  same       1  $81:AAC4
+$81:AAB2..$81:AAB2  same       1  $81:AAC6
+$81:AAB4..$81:AAB4  same       1  $81:AAC8
+$81:B993..$81:B995  same       3  $81:B9A7
+$82:9077..$82:9077  same       1  $82:90C2
+$82:B294..$82:B296  same       3  $82:B2DF
+$82:B2A0..$82:B2A2  same       3  $82:B2EB
+$82:B2B8..$82:B2BA  same       3  $82:B303
+$82:B2D3..$82:B2D5  same       3  $82:B31E
+$82:B2D9..$82:B2DB  same       3  $82:B324
+$82:B306..$82:B308  same       3  $82:B351
+$82:B348..$82:B34A  same       3  $82:B393
+$82:F25C..$82:F264  same       9  $82:F245
+$82:F2B2..$82:F2B2  same       1  $82:F29B
+$82:F2C6..$82:F2C6  same       1  $82:F2AF
+$82:F2D7..$82:F2DF  same       9  $82:F2C0
+$82:F2F6..$82:F2FE  same       9  $82:F2DF
+$83:9ECC..$83:9ED1  same       6  $83:9ED8
+$83:A340..$83:A342  same       3  $83:A34C
+$83:A376..$83:A378  same       3  $83:A382
+$83:A4D5..$83:A4D7  same       3  $83:A4E1
+$83:A934..$83:A936  same       3  $83:A940
+$9F:8178..$9F:85CE  moved   1111
+$9F:8640..$9F:8989  moved    842
+$9F:89E0..$9F:89E5  same       6  $9F:8A7C
+$9F:8A59..$9F:8B40  moved    232
+$9F:8B51..$9F:8BE1  same     145  $9F:8BEE
+$9F:8BE9..$9F:8BEA  same       2  $9F:8C86
+$9F:8BF2..$9F:8BF3  same       2  $9F:8C8F
+$9F:8BFC..$9F:8C7E  same     131  $9F:8C99
+$9F:8C90..$9F:8D46  same     183  $9F:8D2D
+$9F:8D57..$9F:9461  same    1803  $9F:8DF4
+$9F:9487..$9F:9AA1  moved   1563
+$9F:9AB4..$9F:9F2A  moved   1143
+$9F:9F3B..$9F:9F3B  same       1  $9F:A001
+$9F:9F52..$9F:9F56  same       5  $9F:A018
+$9F:9F79..$9F:A732  moved   1978
+$9F:A748..$9F:AA45  moved    766
+$9F:AA5A..$9F:AA5A  same       1  $9F:AB29
+$9F:ABED..$9F:AC19  moved     45
+$9F:AD6B..$9F:B7C7  moved   2653
+$9F:B7E0..$9F:C04D  moved   2158
+$9F:C050..$9F:CF4F  moved   3840
+$9F:CF64..$9F:D2F9  moved    918
+$9F:D33E..$9F:D343  same       6  $9F:D40C
+$9F:D360..$9F:D363  same       4  $9F:D42E
+$9F:D396..$9F:D4D9  moved    324
+$A5:809A..$A5:8205  moved    364
+$A5:82A6..$A5:8320  moved    123
+$A5:CFFA..$A5:D449  moved   1104
+$A5:D95D..$A5:DE83  moved   1319
+$B3:801B..$B3:8023  same       9  $B3:801B
+$B3:805D..$B3:805F  same       3  $B3:805D
+$B3:806C..$B3:806E  same       3  $B3:806C
+$B3:8078..$B3:807A  same       3  $B3:8078
+$B3:E603..$B3:E604  moved      2
+$B3:E623..$B3:E633  moved     17
+$B3:E83B..$B3:E840  same       6  $B3:E837
+$B3:E85B..$B3:E868  same      14  $B3:E857
+$B3:E8A5..$B3:E8A5  same       1  $B3:E8A1
+$B3:E8D5..$B3:E8D5  same       1  $B3:E8D1
+$B3:E9DA..$B3:E9DB  same       2  $B3:E9D6
+$B3:E9FA..$B3:EA1B  same      34  $B3:E9F6
+$B3:EA31..$B3:EA33  same       3  $B3:EA2D
+$B3:EA3B..$B3:EA43  same       9  $B3:EA37
+$B3:EA46..$B3:EA48  same       3  $B3:EA42
+$B3:EA6F..$B3:EA71  same       3  $B3:EA6B
+$B3:EA79..$B3:EA81  same       9  $B3:EA75
+$B3:EA84..$B3:EA86  same       3  $B3:EA80
+$B3:EAAD..$B3:EAAF  same       3  $B3:EAA9
+$B3:EAC9..$B3:EAD1  same       9  $B3:EAC5
+$B3:EAD4..$B3:EAD6  same       3  $B3:EAD0
+$B3:EADE..$B3:EAE6  same       9  $B3:EADA
+$B3:EAE9..$B3:EAEB  same       3  $B3:EAE5
+$B3:EAF8..$B3:EB00  same       9  $B3:EAF4
+$B3:EB03..$B3:EB05  same       3  $B3:EAFF
+$B4:9A3F..$B4:9A40  same       2  $B4:9A41
+$B4:9A5F..$B4:9A78  same      26  $B4:9A61
+$B4:9A7B..$B4:9A84  same      10  $B4:9A7D
+$B4:9A9E..$B4:9AA2  same       5  $B4:9AA0
+$B4:9AA5..$B4:9AA9  same       5  $B4:9AA7
+$B4:9AAC..$B4:9AB0  same       5  $B4:9AAE
+$B4:9AB3..$B4:9AB7  same       5  $B4:9AB5
+$B4:9ABA..$B4:9ABC  same       3  $B4:9ABC
+$B4:9AE0..$B4:9AE8  same       9  $B4:9AE2
+$B4:9AEB..$B4:9AED  same       3  $B4:9AED
+$B4:9B74..$B4:9B88  same      21  $B4:9B76
+$B4:9B97..$B4:9B9F  same       9  $B4:9B99
+$B4:9BA2..$B4:9BA4  same       3  $B4:9BA4
+$B4:A455..$B4:A456  same       2  $B4:A457
+$B4:A498..$B4:A49C  same       5  $B4:A49A
+$B4:A49F..$B4:A4A3  same       5  $B4:A4A1
+$B4:A4A6..$B4:A4AC  same       7  $B4:A4A8
+$B4:A4D3..$B4:A4D6  same       4  $B4:A4D5
+$B4:BACB..$B4:BACC  same       2  $B4:BACD

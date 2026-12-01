@@ -1,0 +1,19 @@
+# the bytes the game read, by bank: equal / same / moved
+$80       1 read:      1 equal       0 same       0 moved
+$82     216 read:    216 equal       0 same       0 moved
+$88   10112 read:  10112 equal       0 same       0 moved
+$89   14208 read:  14208 equal       0 same       0 moved
+$8A    6528 read:   6528 equal       0 same       0 moved
+$8B    3456 read:   3456 equal       0 same       0 moved
+$8C    5504 read:   5504 equal       0 same       0 moved
+$8E    1792 read:   1792 equal       0 same       0 moved
+$8F    6016 read:   6016 equal       0 same       0 moved
+$90    3584 read:   3584 equal       0 same       0 moved
+$91    2304 read:   2304 equal       0 same       0 moved
+$94    1568 read:   1568 equal       0 same       0 moved
+$9C    4096 read:   4096 equal       0 same       0 moved
+$A6      72 read:     72 equal       0 same       0 moved
+$A9    1792 read:   1792 equal       0 same       0 moved
+all   61249 read:  61249 equal (100.0%)       0 same (0.0%)       0 moved (0.0%)
+
+# the stretches read that are not equal (USA, kind, bytes read, other)

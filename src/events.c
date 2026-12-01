@@ -24,7 +24,7 @@
  * The shared variables (HM_...) are named in hm_vars.h and hm_ram.h. */
 #define CC_SLOTS_BASE      0xB586   /* $7E:B586 */
 #define CC_SLOT_SIZE       64
-#define EVENTS_BANK_TABLE  0x8494CD /* ROM: dl $B38000, $B48000 */
+#define EVENTS_BANK_TABLE  HM_ROM(0x8494CD) /* ROM: dl $B38000, $B48000 */
 
 /* Direct page. The scratch words $7E / $80 mean a different thing in each
  * routine (each is left behind as a leftover): */

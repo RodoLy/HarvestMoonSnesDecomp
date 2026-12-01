@@ -38,8 +38,8 @@
 #include "hm_vars.h"
 #include "hm_regs.h"
 
-#define SPRITES_86       0x868080   /* ROM: sprite -> its entry, bank $86 */
-#define SPRITES_87       0x878080   /* ROM: the same for sprites $262+ */
+#define SPRITES_86       HM_ROM(0x868080)   /* ROM: sprite -> its entry, bank $86 */
+#define SPRITES_87       HM_ROM(0x878080)   /* ROM: the same for sprites $262+ */
 #define FIRST_SPRITE_87  0x0262
 #define PIECE_SLOT       0x7F0F00   /* piece -> graphics slot ($FF = none) */
 #define PIECE_QUEUE      0x7EA220   /* 64 x (piece, where to put the slot) */
@@ -58,11 +58,11 @@
 #define PIECE_ENTRY_SIZE  5
 
 /* Other tables */
-#define GOBJ_OFFSETS     0x858BE0   /* ROM: Table_GameOBJIndexes, object -> record offset */
-#define HIGH_X_BITS      0x858BD0   /* ROM: words, the X high bit of each sprite of a high-table word */
-#define PIECE_GRAPHICS   0x868000   /* ROM: words, 2 x the index (same table as SLOT_TILES) */
-#define SLOT_TILES       0x868000   /* 2 x slot: the slot's first tile */
-#define PLAYER_ANIMS     0x81D210   /* ROM: DATA8_81D210, per animation 3 bytes:
+#define GOBJ_OFFSETS     HM_ROM(0x858BE0)   /* ROM: Table_GameOBJIndexes, object -> record offset */
+#define HIGH_X_BITS      HM_ROM(0x858BD0)   /* ROM: words, the X high bit of each sprite of a high-table word */
+#define PIECE_GRAPHICS   HM_ROM(0x868000)   /* ROM: words, 2 x the index (same table as SLOT_TILES) */
+#define SLOT_TILES       HM_ROM(0x868000)   /* 2 x slot: the slot's first tile */
+#define PLAYER_ANIMS     HM_ROM(0x81D210)   /* ROM: DATA8_81D210, per animation 3 bytes:
                                      * the sprite and the flip / 64 */
 #define QUEUE_SLOT_AT    2          /* in a PIECE_QUEUE entry: where to write the slot */
 #define SLOT_PIECE       2          /* in a SLOT_USERS entry: the piece loaded in it

@@ -26,7 +26,7 @@ DasK) and is a sister project of
 ## Play it
 
 > [!IMPORTANT]
-> **You need your own, legally obtained copy of Harvest Moon (USA).** No
+> **You need your own, legally obtained copy of Harvest Moon (USA or Europe).** No
 > ROM and nothing taken from it is included: the first time, the program
 > asks for your copy, checks it and remembers it. Please don't ask for ROMs.
 
@@ -196,8 +196,11 @@ AI's help, that's fine: just don't use it.
 This repository and its releases **contain no ROM and nothing generated
 from one** (no code, graphics, text or music of the game): the programs read
 your copy when they start. You need your own legal copy of *Harvest Moon
-(USA)*: SHA-256
-`73a3aa87ddd5ce5df5ba51292316f42b6e128280179b0a1b11b4dcddc17d4163`.
+(USA)*, SHA-256
+`73a3aa87ddd5ce5df5ba51292316f42b6e128280179b0a1b11b4dcddc17d4163`, or of
+*Harvest Moon (Europe)*, SHA-256
+`8132c05907286564bff12906df6f30c2dc6166c7e3f2a6dcafadef8aa29106df`
+(see [docs/versiones/MAP.md](docs/versiones/MAP.md)).
 
 ## License
 

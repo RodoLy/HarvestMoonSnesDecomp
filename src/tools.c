@@ -17,9 +17,9 @@
 /* The shared variables (HM_...) are named in hm_vars.h and hm_ram.h. */
 
 /* ROM tables */
-#define DIRECTION_FLAG_TABLE  0x82ACFE  /* ROM: dw 01, 02, 04, 08 */
-#define SEASON_FLAG_TABLE     0x82AD06  /* ROM: dw 10, 20, 40, 80 */
-#define SQUARE_OFFSETS        0x8292FA  /* ROM: dw dx, dy per entry */
+#define DIRECTION_FLAG_TABLE  HM_ROM(0x82ACFE)  /* ROM: dw 01, 02, 04, 08 */
+#define SEASON_FLAG_TABLE     HM_ROM(0x82AD06)  /* ROM: dw 10, 20, 40, 80 */
+#define SQUARE_OFFSETS        HM_ROM(0x8292FA)  /* ROM: dw dx, dy per entry */
 
 /* GetTileProperty's scratch: */
 #define PROPERTY_WHICH        0x82      /* 16b: which property word (its A) */

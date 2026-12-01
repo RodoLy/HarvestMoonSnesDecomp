@@ -158,7 +158,7 @@ void hm_MultiplicationUnsigned(uint8_t *ram, HmRegs *r)
 #define RET_23_HIGHA 0x8031
 #define RET_23_HIGHB 0x8050
 
-static uint32_t m_db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t m_db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static void m_wr16(uint8_t *ram, const HmRegs *r, uint16_t a, uint16_t v) { hm_bus_wr16(ram, m_db(r, a), v); }
 static uint16_t m_rd16(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd16(ram, m_db(r, a)); }
 static void m_wr8(uint8_t *ram, const HmRegs *r, uint16_t a, uint8_t v) { hm_bus_wr8(ram, m_db(r, a), v); }

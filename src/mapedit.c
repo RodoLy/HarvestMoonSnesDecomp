@@ -21,15 +21,15 @@
 
 /* ── Names of the memory locations used here ────────────────────────────── */
 /* ROM tables */
-#define TILE_CHANGES      0x81B363   /* the tile changes, 6 bytes each: */
+#define TILE_CHANGES      HM_ROM(0x81B363)   /* the tile changes, 6 bytes each: */
 #define CHG_GFX           0          /*   16b: the graphics' offset in TILE_GRAPHICS */
 #define CHG_ROWS          2          /*   8b: rows of 16x16 tiles */
 #define CHG_COLS          3          /*   8b: columns */
 #define CHG_TYPE          4          /*   16b: the tile type to write (0 = leave it) */
-#define TILE_GRAPHICS     0xA6A096   /* ROM, bank $A6 */
-#define MAP_ANIMATIONS    0x81B963   /* 3 bytes each: a long pointer to a map animation */
+#define TILE_GRAPHICS     HM_ROM(0xA6A096)   /* ROM, bank $A6 */
+#define MAP_ANIMATIONS    HM_ROM(0x81B963)   /* 3 bytes each: a long pointer to a map animation */
 #define MAP_ANIM_BANK_AT  2          /*   8b: the pointer's bank */
-#define JOINS             0x82B02A   /* DATA8_82B02A: 16 entries */
+#define JOINS             HM_ROM(0x82B02A)   /* DATA8_82B02A: 16 entries */
 /* A map animation's steps (7 bytes, at [HM_MAP_ANIM]) */
 #define STEP_CHANGE       0          /* 16b: the tile change ($FFFF end, $FFFE jump) */
 #define STEP_X            2          /* 16b: where, pixels */
@@ -165,7 +165,7 @@ void hm_DrawTileChange(uint8_t *ram, HmRegs *r)
   hm_dp_w16(ram, r, CHANGE_COLS, cols4);
   uint16_t src = (uint16_t)((uint16_t)TILE_GRAPHICS + hm_dp_r16(ram, r, CHANGE_GFX));
   hm_dp_w16(ram, r, SOURCE_PTR, src); hm_dp_w16(ram, r, GFX_ROW_PTR, src);
-  *hm_dp(ram, r, SOURCE_BANK) = 0xA6; *hm_dp(ram, r, GFX_ROW_PTR_BANK) = 0xA6;
+  *hm_dp(ram, r, SOURCE_BANK) = (uint8_t)(TILE_GRAPHICS >> 16); *hm_dp(ram, r, GFX_ROW_PTR_BANK) = (uint8_t)(TILE_GRAPHICS >> 16);
   hm_dp_w16(ram, r, TILEMAP_PTR, (uint16_t)(BG1_TILEMAP + hm_dp_r16(ram, r, DRAW_START)));
   *hm_dp(ram, r, TILEMAP_PTR_BANK) = 0x7E;
   hm_dp_w16(ram, r, SCREEN_SKIP, 0);
@@ -299,7 +299,7 @@ void hm_QueueTileGraphicsDMA(uint8_t *ram, HmRegs *r)
   if (second_screen(row)) vram = (uint16_t)(vram + 0x0400);
   hm_dp_w16(ram, r, QUEUE_VRAM, vram);
   hm_dp_w16(ram, r, SOURCE_PTR, (uint16_t)TILE_GRAPHICS); hm_dp_w16(ram, r, ROW_SOURCE, (uint16_t)TILE_GRAPHICS);
-  *hm_dp(ram, r, SOURCE_BANK) = 0xA6; *hm_dp(ram, r, ROW_SOURCE_BANK) = 0xA6;
+  *hm_dp(ram, r, SOURCE_BANK) = (uint8_t)(TILE_GRAPHICS >> 16); *hm_dp(ram, r, ROW_SOURCE_BANK) = (uint8_t)(TILE_GRAPHICS >> 16);
 
   r->a = pull16(ram, r);                                 /* PLA */
   hm_jsl(ram, r, RET_6C1_CHANGES, 0x81);

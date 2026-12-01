@@ -51,10 +51,10 @@
 #define JOY_A             0x0080
 
 /* ROM tables */
-#define EVENT_FLAG_BITS   0x8494D3   /* dw 1 << n, Events_Flags_Table */
-#define INVERSE_FLAG_BITS 0x8494F3   /* Events_Inverse_Flags_Tables: ~(1 << n) */
-#define WAIT_BITS         0x84B4D2   /* dw $0400, $0800, $0100, $0200, $8000 */
-#define FLAG_BITS_84      0x84C014   /* DATA16_84C014: dw 1 << n */
+#define EVENT_FLAG_BITS   HM_ROM(0x8494D3)   /* dw 1 << n, Events_Flags_Table */
+#define INVERSE_FLAG_BITS HM_ROM(0x8494F3)   /* Events_Inverse_Flags_Tables: ~(1 << n) */
+#define WAIT_BITS         HM_ROM(0x84B4D2)   /* dw $0400, $0800, $0100, $0200, $8000 */
+#define FLAG_BITS_84      HM_ROM(0x84C014)   /* DATA16_84C014: dw 1 << n */
 #define ANIM_TABLE_BANK   0xB3       /* the bank of the animation tables (+33 points there) */
 
 /* Slot numbers (see PlaceAnimalsOnMap in animals.c) */

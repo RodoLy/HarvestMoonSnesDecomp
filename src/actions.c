@@ -36,13 +36,13 @@
 #define HEARTS_EVE    (WRAM_LONG(HM_HEARTS_BASE) + 8)
 
 /* ROM tables */
-#define TV_TEXTS      0x81D510   /* DATA8_81D510: 8 bytes per channel, a word per season */
-#define PIECE_BITS    0x81FAB4   /* DATA8_81FAB4: a word per fence piece, its bit */
-#define NEST_BITS     0x81FAD4   /* DATA16_81FAD4: a word per nest, its egg bit */
+#define TV_TEXTS      HM_ROM(0x81D510)   /* DATA8_81D510: 8 bytes per channel, a word per season */
+#define PIECE_BITS    HM_ROM(0x81FAB4)   /* DATA8_81FAB4: a word per fence piece, its bit */
+#define NEST_BITS     HM_ROM(0x81FAD4)   /* DATA16_81FAD4: a word per nest, its egg bit */
 
 typedef void Step(uint8_t *ram, HmRegs *r);
 
-static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint8_t rd8(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd8(ram, db(r, a)); }
 static uint16_t rd16(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd16(ram, db(r, a)); }
 static void wr8(uint8_t *ram, const HmRegs *r, uint16_t a, uint8_t v) { hm_bus_wr8(ram, db(r, a), v); }

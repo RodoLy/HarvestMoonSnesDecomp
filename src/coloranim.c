@@ -60,7 +60,7 @@
 #define JUMP_TO         2       /* 16b after $FFFE: where the list goes on */
 #define JUMP_BANK       4       /* 8b: its bank */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_addr(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint16_t dp16(uint8_t *ram, const HmRegs *r, unsigned a) { return hm_dp_r16(ram, r, a); }
 static void set16(uint8_t *ram, const HmRegs *r, unsigned a, uint16_t v) { hm_dp_w16(ram, r, a, v); }
 static void push16(uint8_t *ram, HmRegs *r, uint16_t v)
@@ -241,10 +241,11 @@ typedef struct Start { uint16_t list; uint8_t bank, colour, channel, row; uint16
 static void start_all(uint8_t *ram, HmRegs *r, const Start *s, unsigned n)
 {
   for (unsigned i = 0; i < n; i++) {
+    uint32_t list_at = hm_rom_at((uint32_t)s[i].bank << 16 | s[i].list);   /* as it is in the loaded ROM */
     r->a = s[i].list;                                   /* REP #$20; SEP #$10 */
-    set16(ram, r, LIST_POINTER, s[i].list);
+    set16(ram, r, LIST_POINTER, (uint16_t)list_at);
     r->a = (uint16_t)((s[i].list & 0xFF00) | s[i].bank);
-    *hm_dp(ram, r, LIST_BANK) = s[i].bank;
+    *hm_dp(ram, r, LIST_BANK) = (uint8_t)(list_at >> 16);
     r->a = (uint16_t)((s[i].list & 0xFF00) | s[i].colour);
     r->x = s[i].channel;
     r->y = s[i].row;

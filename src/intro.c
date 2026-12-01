@@ -69,7 +69,7 @@
 
 typedef void Fn(uint8_t *ram, HmRegs *r);
 
-static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint8_t rd8(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd8(ram, db(r, a)); }
 static uint16_t rd16(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd16(ram, db(r, a)); }
 static void wr8(uint8_t *ram, const HmRegs *r, uint16_t a, uint8_t v) { hm_bus_wr8(ram, db(r, a), v); }
@@ -122,8 +122,9 @@ static void colours(uint8_t *ram, HmRegs *r, uint16_t from, uint16_t at)
   set_a8(r, 0x22); set_dp8(ram, r, DMA_B_ADDRESS, 0x22);
   r->y = 0x0200; r->x = 0;                                 /* REP #$20 */
   r->a = from;
-  hm_dp_w16(ram, r, DMA_SOURCE, from);
-  set_a8(r, 0xA9); set_dp8(ram, r, DMA_SOURCE_BANK, 0xA9); /* SEP #$20 */
+  uint32_t from_at = hm_rom_at(0xA90000 | from);           /* as it is in the loaded ROM */
+  hm_dp_w16(ram, r, DMA_SOURCE, (uint16_t)from_at);
+  set_a8(r, 0xA9); set_dp8(ram, r, DMA_SOURCE_BANK, (uint8_t)(from_at >> 16)); /* SEP #$20 */
   jsl(ram, r, at, 0x80, hm_AddProgrammedDMA);
   jsl(ram, r, (uint16_t)(at + 4), 0x80, hm_StartLastPreparedDMA);
 }
@@ -177,8 +178,9 @@ static void no_place(uint8_t *ram, HmRegs *r)
 static void cycle(uint8_t *ram, HmRegs *r, uint16_t table, uint8_t a, uint8_t x, uint8_t y, uint16_t at)
 {
   r->a = table;                                            /* REP #$20; SEP #$10 */
-  hm_dp_w16(ram, r, CYCLE_TABLE, table);
-  set_a8(r, 0x82); set_dp8(ram, r, CYCLE_TABLE_BANK, 0x82);   /* SEP #$20 */
+  uint32_t table_at = hm_rom_at(0x820000 | table);         /* as it is in the loaded ROM */
+  hm_dp_w16(ram, r, CYCLE_TABLE, (uint16_t)table_at);
+  set_a8(r, 0x82); set_dp8(ram, r, CYCLE_TABLE_BANK, (uint8_t)(table_at >> 16));   /* SEP #$20 */
   set_a8(r, a);
   r->x = x; r->y = y;
   call(ram, r, at, 0x80, hm_StartColourAnimation, 1);

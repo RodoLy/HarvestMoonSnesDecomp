@@ -17,8 +17,8 @@
 #include "hm_ram.h"   /* from the recompilation project */
 #include "hm_vars.h"
 
-#define TOOL_NOISE_TABLE  0x829054   /* ROM: 3 bytes per item: bank, effect on a hit, on a miss */
-#define SONG_INSTRUMENTS  0x80B8CD   /* ROM: per song, its instrument (- 1) */
+#define TOOL_NOISE_TABLE  HM_ROM(0x829054)   /* ROM: 3 bytes per item: bank, effect on a hit, on a miss */
+#define SONG_INSTRUMENTS  HM_ROM(0x80B8CD)   /* ROM: per song, its instrument (- 1) */
 
 /* Direct page scratch */
 #define NOISE_CHOICE      0x80       /* 16b: ToolUsedSound1's copy of HM_TOOL_SOUND_CHOICE */
@@ -26,7 +26,7 @@
 
 #define RET_SOUND1_PLAY  0x8FF1
 
-static uint32_t db_(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static bool x8(const HmRegs *r) { return (r->p & 0x10) != 0; }
 static uint16_t idx(const HmRegs *r, unsigned v) { return (uint16_t)(x8(r) ? v & 0xFF : v); }
 static uint8_t noise(uint8_t *ram, uint16_t x) { return hm_bus_rd8(ram, (TOOL_NOISE_TABLE + x) & 0xFFFFFF); }

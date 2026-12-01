@@ -13,22 +13,22 @@
 #include "hm_vars.h"
 
 /* ROM tables */
-#define ITEM_SPRITES  0x8196AF   /* DATA8_8196AF: per item, a pointer to its sprites */
-#define FOOD_TABLE    0x819FC6   /* DATA8_819FC6: per item - 1, its text and stamina */
+#define ITEM_SPRITES  HM_ROM(0x8196AF)   /* DATA8_8196AF: per item, a pointer to its sprites */
+#define FOOD_TABLE    HM_ROM(0x819FC6)   /* DATA8_819FC6: per item - 1, its text and stamina */
 #define FOOD_STAMINA  2          /*   in an entry: the stamina */
-#define PRICE_TABLE   0x819FDE   /* Items_Price_Table: per item, a tile and a price */
+#define PRICE_TABLE   HM_ROM(0x819FDE)   /* Items_Price_Table: per item, a tile and a price */
 #define PRICE_VALUE   1          /*   in an entry: the price */
-#define SALE_TABLE    0x81A094   /* DATA8_81A094: per item, its text and a money byte */
+#define SALE_TABLE    HM_ROM(0x81A094)   /* DATA8_81A094: per item, its text and a money byte */
 #define SALE_MONEY    2          /*   in an entry: the money */
-#define SHOP_TABLE    0x81A1A5   /* DATA8_81A1A5: 12 bytes per shop article: +0 the
+#define SHOP_TABLE    HM_ROM(0x81A1A5)   /* DATA8_81A1A5: 12 bytes per shop article: +0 the
                                   * "buy it?" text, */
 #define SHOP_THANKS   2          /*   the "thank you" text, */
 #define SHOP_NO       4          /*   the "no" text, (+6 the "not enough money" text) */
 #define SHOP_TILE     8          /*   the counter's tile, */
 #define SHOP_PRICE    9          /*   the price (24 bits, negative) */
-#define TILE_CHANGES  0x81A2AD   /* DATA8_81A2AD: per item, the tile it leaves (0: none) */
-#define ITEM_SOUNDS   0x81A308   /* DATA8_81A308: per item, whether it makes a sound */
-#define SPOT_TABLE    0x81A363   /* DATA8_81A363: X, Y of the bins and boxes */
+#define TILE_CHANGES  HM_ROM(0x81A2AD)   /* DATA8_81A2AD: per item, the tile it leaves (0: none) */
+#define ITEM_SOUNDS   HM_ROM(0x81A308)   /* DATA8_81A308: per item, whether it makes a sound */
+#define SPOT_TABLE    HM_ROM(0x81A363)   /* DATA8_81A363: X, Y of the bins and boxes */
 #define SPOT_Y        2          /*   in an entry: Y */
 #define SHELF_Y       2          /*   +0 X, +2 Y, */
 #define SHELF_TILE    4          /*   +4 the tile (ChangeMapTile's arguments), */
@@ -57,7 +57,7 @@
 #define SHED_BIT      0x92       /* PutToolOnShelf: the tool's bit (TakeToolFromShelf: its
                                   * complement) */
 
-static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * GetItemSprite ($81:80B7, JSL, RTL; the start of HM-Decomp's GetItemSprite

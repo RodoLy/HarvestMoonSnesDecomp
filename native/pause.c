@@ -102,12 +102,20 @@ static unsigned item_count(uint8_t id)
   if (g_cfg.single_seed && bags) return bags * 9u - g_hm_seeds_used[k];
   return bags;
 }
+/* A place in the USA ROM, by its file offset (LoROM), as a file offset of the
+ * loaded ROM: the same data in another version (src/romver.c). */
+static uint32_t rom_off(uint32_t usa_off)
+{
+  uint32_t a = hm_rom_at(0x800000 | (usa_off >> 15) << 16 | 0x8000 | (usa_off & 0x7FFF));
+  return ((a >> 16) & 0x3F) << 15 | (a & 0x7FFF);
+}
+
 /* The shed slot of an item: DATA16_81BE0F, bytes 6 (row) and 7 (mask) of
  * each 8-byte entry. Read from the ROM so it can never disagree with it. */
 static bool shed_slot(uint8_t id, int *row, uint8_t *mask)
 {
   if (id == 0 || id > 0x1A || !g_rom) return false;
-  const uint8_t *e = g_rom + 0xBE0F + id * 8;   /* $81:BE0F, LoROM file offset */
+  const uint8_t *e = g_rom + rom_off(0xBE0F) + id * 8;   /* $81:BE0F, LoROM file offset */
   *row = e[6]; *mask = e[7];
   return *mask != 0;
 }
@@ -252,15 +260,15 @@ static void load_faces(void)
   for (int i = 0; i < suitors_count() && GIRL_FACES + i < FACES; i++)
     kFaces[GIRL_FACES + i].frame = suitors_face(i), kFaces[GIRL_FACES + i].palette = 0x14DE80;
   for (int g = 0; g < FACES; g++) {
-    uint32_t pal[16];
+    uint32_t pal[16], colours = rom_off(kFaces[g].palette);
     for (int i = 0; i < 16; i++) {
-      uint16_t v = g_rom[kFaces[g].palette + i * 2] | g_rom[kFaces[g].palette + i * 2 + 1] << 8;
+      uint16_t v = g_rom[colours + i * 2] | g_rom[colours + i * 2 + 1] << 8;
       uint32_t r = (v & 31) << 3, gg = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
       pal[i] = i ? (0xFF000000u | r << 16 | gg << 8 | b | (r >> 5) << 16 | (gg >> 5) << 8 | (b >> 5)) : 0;
     }
     for (int ty = 0; ty < 2; ty++)
       for (int tx = 0; tx < 2; tx++) {
-        const uint8_t *t = g_rom + kFaces[g].frame + ty * 0x200 + tx * 0x20;
+        const uint8_t *t = g_rom + rom_off(kFaces[g].frame) + ty * 0x200 + tx * 0x20;
         for (int y = 0; y < 8; y++)
           for (int x = 0; x < 8; x++) {
             int b = 7 - x;
@@ -381,7 +389,7 @@ static const char *bag_name(uint8_t it, char *buf, size_t n)
   snprintf(buf, n, "%s", T("Item"));
   return buf;
 }
-static unsigned bag_price(uint8_t it) { return g_rom ? g_rom[0x9FDE + 2u * it + 1] * 10u : 0; }  /* $81:9FDE */
+static unsigned bag_price(uint8_t it) { return g_rom ? g_rom[rom_off(0x9FDE) + 2u * it + 1] * 10u : 0; }  /* $81:9FDE */
 static void bag_take_out(void)
 {
   uint8_t items[9];

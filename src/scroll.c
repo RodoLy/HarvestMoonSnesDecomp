@@ -59,7 +59,7 @@
 #define BG1_MAP        0x2000   /* $7E:2000: the whole map's BG1 tilemap */
 #define BG1_VRAM       0x6000   /* VRAM: the window of it (64 x 32 entries) */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_addr(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint16_t dp16(uint8_t *ram, const HmRegs *r, unsigned a) { return hm_dp_r16(ram, r, a); }
 static void set16(uint8_t *ram, const HmRegs *r, unsigned a, uint16_t v) { hm_dp_w16(ram, r, a, v); }
 static void push16(uint8_t *ram, HmRegs *r, uint16_t v)

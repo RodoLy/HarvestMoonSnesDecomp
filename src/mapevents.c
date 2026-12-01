@@ -67,7 +67,7 @@ static bool word_at_least(uint8_t *ram, HmRegs *r, uint32_t addr, uint16_t v)
   return r->c;
 }
 
-static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 /* SEP #$20; LDA addr; CMP #v: true if below v */
 static bool byte_below(uint8_t *ram, HmRegs *r, uint32_t addr, uint8_t v)
 {

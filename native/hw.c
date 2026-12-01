@@ -229,7 +229,7 @@ uint8_t hm_io_read(uint16_t reg) { return cpu_reg_read(reg); }
 /* ── Start, frames ────────────────────────────────────────────────────── */
 bool native_hw_init(const uint8_t *rom, uint32_t rom_size, uint8_t *sram, uint32_t sram_size)
 {
-  g_rom = rom; s_rom_size = rom_size;
+  g_rom = rom; s_rom_size = rom_size; hm_rom_select(rom, rom_size);   /* USA, or another version (romver.c) */
   g_hm_sram = sram; g_hm_sram_size = sram_size;
   g_snes = calloc(1, sizeof(Snes));
   if (!g_snes) return false;
@@ -360,7 +360,7 @@ bool native_state_load(const uint8_t *buf, size_t size)
 /* A new start (another ROM, a reset): the chips as at power on. */
 void native_hw_reset(const uint8_t *rom, uint32_t rom_size)
 {
-  g_rom = rom; s_rom_size = rom_size;
+  g_rom = rom; s_rom_size = rom_size; hm_rom_select(rom, rom_size);   /* USA, or another version (romver.c) */
   memset(g_ram, 0, sizeof g_ram);
   ppu_reset(g_ppu);
   apu_reset(g_snes->apu);

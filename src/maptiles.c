@@ -34,16 +34,16 @@
 /* The shared variables (HM_...) are named in hm_vars.h and hm_ram.h. */
 
 /* ROM tables */
-#define TILE_TYPE_SHEET     0xA7F500   /* the tile types, laid out like the graphics sheet */
-#define SHED_LIST           ((uint16_t)SHED_ITEM_TABLE) /* the shed's items, 8 bytes each */
+#define TILE_TYPE_SHEET     HM_ROM(0xA7F500)   /* the tile types, laid out like the graphics sheet */
+#define SHED_LIST           0xBE0F     /* $81:BE0F (SHED_ITEM_TABLE): the shed's items, 8 bytes each */
 #define FLOWER_SHOP_LIST    0xBEEF     /* $81:BEEF: the flower shop's */
 #define GENERAL_STORE_LIST  0xBF27     /* $81:BF27: the general store's */
 #define ANIMAL_SHOP_LIST    0xBF6F     /* $81:BF6F: the animal shop's */
-#define POWER_FLOWER_PLACES 0x81AC49   /* x, y words; 10 places */
-#define HEN_BITS            0x81BF97   /* a word per hen: its bit in HM_HEN_EGGS */
-#define BARN_TROUGHS        0x81B0ED   /* 4 bytes per barn trough: x, y */
-#define COOP_TROUGHS        0x81B19F   /* 4 bytes per coop trough: x, y */
-#define MAP_ROUTINES        0x81A9F6   /* a word per map: its routine (bank $81) */
+#define POWER_FLOWER_PLACES HM_ROM(0x81AC49)   /* x, y words; 10 places */
+#define HEN_BITS            HM_ROM(0x81BF97)   /* a word per hen: its bit in HM_HEN_EGGS */
+#define BARN_TROUGHS        HM_ROM(0x81B0ED)   /* 4 bytes per barn trough: x, y */
+#define COOP_TROUGHS        HM_ROM(0x81B19F)   /* 4 bytes per coop trough: x, y */
+#define MAP_ROUTINES        HM_ROM(0x81A9F6)   /* a word per map: its routine (bank $81) */
 
 /* Direct page */
 #define CHANGE_GFX          0x7E   /* 16b: ReadTileChange's output: the graphics' offset, */
@@ -76,7 +76,7 @@ static uint16_t pull16(uint8_t *ram, HmRegs *r)
   uint8_t lo = hm_pull8(ram, r);
   return (uint16_t)(lo | hm_pull8(ram, r) << 8);
 }
-static uint32_t db_(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 | a; }
+static uint32_t db_(const HmRegs *r, uint16_t a) { return hm_rom_at((uint32_t)r->db << 16 | a); }
 static uint16_t rd16(uint8_t *ram, uint32_t a) { return hm_bus_rd16(ram, a & 0xFFFFFF); }
 static uint8_t rd8(uint8_t *ram, uint32_t a) { return hm_bus_rd8(ram, a & 0xFFFFFF); }
 static void jsl(uint8_t *ram, HmRegs *r, uint16_t ret, uint8_t bank, void (*fn)(uint8_t *, HmRegs *))
@@ -199,8 +199,9 @@ void hm_DrawShelfItem(uint8_t *ram, HmRegs *r)
   push16(ram, r, how); push16(ram, r, item);              /* PHY; PHA */
   static const uint16_t lists[4] = { SHED_LIST, FLOWER_SHOP_LIST, GENERAL_STORE_LIST, ANIMAL_SHOP_LIST };
   uint16_t at = lists[list < 4 ? list : 0];
-  hm_dp_w16(ram, r, SHELF_LIST_PTR, at);
-  *hm_dp(ram, r, LONG_PTR_BANK) = 0x81;
+  uint32_t list_at = hm_rom_at(0x810000 | at);             /* the list as it is in the loaded ROM */
+  hm_dp_w16(ram, r, SHELF_LIST_PTR, (uint16_t)list_at);
+  *hm_dp(ram, r, LONG_PTR_BANK) = (uint8_t)(list_at >> 16);
   item = pull16(ram, r);                                  /* PLA */
   r->c = (item >> 13) & 1;                                /* the third ASL */
   uint16_t y = (uint16_t)(item << 3);
@@ -552,7 +553,7 @@ void hm_RunMapExtras(uint8_t *ram, HmRegs *r)
   r->c = (r->a >> 15) & 1;                                /* ASL */
   r->a = (uint16_t)(r->a << 1);
   r->x = r->a;
-  uint16_t target = rd16(ram, MAP_ROUTINES + r->x);
+  uint16_t target = (uint16_t)hm_rom_usa(0x810000 | rd16(ram, MAP_ROUTINES + r->x));   /* known by its USA address */
   void (*fn)(uint8_t *, HmRegs *);
   switch (target) {
     case 0xAAB6: fn = hm_ReplaceTilesFarm; break;

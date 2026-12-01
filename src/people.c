@@ -28,7 +28,7 @@
 #define AFFECTION_IN   0x7E      /* 16b: AffectionToHearts' A (= DIVIDEND) */
 
 /* ROM tables */
-#define HEART_RANGES   0x81D1E8  /* per heart: from, to (words) */
+#define HEART_RANGES   HM_ROM(0x81D1E8)  /* per heart: from, to (words) */
 
 enum { MARIA, ANN, NINA, ELLEN, EVE, GIRLS };
 

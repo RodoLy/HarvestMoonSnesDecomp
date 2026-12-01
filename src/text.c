@@ -23,12 +23,12 @@
 #include "hm_vars.h"
 #include "hm_regs.h"
 
-#define TEXT_POINTERS     0x839BF6
-#define ARROW_PLACES      0x83947D   /* 12 words: VRAM address of each arrow place */
+#define TEXT_POINTERS     HM_ROM(0x839BF6)
+#define ARROW_PLACES      HM_ROM(0x83947D)   /* 12 words: VRAM address of each arrow place */
 #define ARROW_FRAME_0     0x9457     /* $83:9457: 2x2 tilemap entries, arrow up */
 #define ARROW_FRAME_1     0x945F     /* $83:945F: the other frame */
 #define BOX_OPEN_FLAG     0x4000
-#define BLANK_LETTERS     0x9CBBA3   /* ROM: the box's letter tiles, blank */
+#define BLANK_LETTERS     HM_ROM(0x9CBBA3)   /* ROM: the box's letter tiles, blank */
 
 /* VRAM (word addresses) */
 #define VRAM_LETTERS      0x5000     /* the box's letter tiles (the first letter at + $10) */
@@ -57,7 +57,7 @@
 #define POWER             0x7E       /* PrintDigit: the power of ten (16b), then the digit */
 #define POWER_HIGH        0x80       /*   the power's high byte */
 
-static uint32_t db_addr(const HmRegs *r, uint16_t addr) { return (uint32_t)r->db << 16 | addr; }
+static uint32_t db_addr(const HmRegs *r, uint16_t addr) { return hm_rom_at((uint32_t)r->db << 16 | addr); }
 static uint8_t rd8(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd8(ram, db_addr(r, a)); }
 static uint16_t rd16(uint8_t *ram, const HmRegs *r, uint16_t a) { return hm_bus_rd16(ram, db_addr(r, a)); }
 static void wr8(uint8_t *ram, const HmRegs *r, uint16_t a, uint8_t v) { hm_bus_wr8(ram, db_addr(r, a), v); }
@@ -178,9 +178,10 @@ void hm_DrawTextBoxArrow(uint8_t *ram, HmRegs *r)
   r->x = hm_bus_rd16(ram, ARROW_PLACES + 2u * place);
   hm_pull8(ram, r); hm_pull8(ram, r);                 /* PLA */
   uint16_t tiles = frame == 1 ? ARROW_FRAME_1 : ARROW_FRAME_0;
-  hm_dp_w16(ram, r, SOURCE, tiles);
+  uint32_t tiles_at = hm_rom_at(0x830000 | tiles);    /* as it is in the loaded ROM */
+  hm_dp_w16(ram, r, SOURCE, (uint16_t)tiles_at);
   r->a = (uint16_t)((tiles & 0xFF00) | 0x83);         /* SEP; LDA #$83 */
-  *hm_dp(ram, r, SOURCE_BANK) = 0x83;
+  *hm_dp(ram, r, SOURCE_BANK) = (uint8_t)(tiles_at >> 16);
   hm_jsl(ram, r, RET_4D7_DRAW, 0x83);
   hm_DrawTilemapBlock2x2(ram, r);
   hm_rtl(ram, r);
@@ -239,8 +240,8 @@ void hm_TextBoxArrow(uint8_t *ram, HmRegs *r)
  * next tile ($0185, VRAM; +8 words per letter; a line is 16 tiles, its
  * bottom halves $80 words further, so at $xx80 the cursor jumps $80).
  * ═════════════════════════════════════════════════════════════════════════ */
-#define FONT_GROUPS       0x8398AE
-#define POWERS_OF_TEN     0x8398D6   /* 8 x 3 bytes: 1, 10, ... 10,000,000 */
+#define FONT_GROUPS       HM_ROM(0x8398AE)
+#define POWERS_OF_TEN     HM_ROM(0x8398D6)   /* 8 x 3 bytes: 1, 10, ... 10,000,000 */
 #define LETTER_WAITING    0x00B1
 #define LETTER_ZERO       0x00BC
 
@@ -437,9 +438,9 @@ void hm_PrintDigit(uint8_t *ram, HmRegs *r)
  * Quirk: after a number or a name, $0187 += 2 is done in 8 bits (only the
  * low byte), so a text longer than 256 codes would jump back.
  * ═════════════════════════════════════════════════════════════════════════ */
-#define TEXT_NUMBERS      0x8398EE
-#define TEXT_NAMES        0x839AAE
-#define CHOICE_PLACES     0x8398CC
+#define TEXT_NUMBERS      HM_ROM(0x8398EE)
+#define TEXT_NAMES        HM_ROM(0x839AAE)
+#define CHOICE_PLACES     HM_ROM(0x8398CC)
 #define CODE_WAIT         0x00A2
 #define CODE_SPACE        0x00B1
 #define CODE_NUMBER       0xFFFC
