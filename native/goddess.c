@@ -48,10 +48,10 @@
  * slot $13 (the one it gives a wife) holds her picture ($315 / $316, now
  * and then the other, as if breathing) running an idle script of the
  * game's own ($B3:8DED: wait a frame, again). Where:
- *   - about one day in four she spends at home: in the house all day;
- *   - the other days she is by the barn's door from 6:00 until 18:00, and
- *     at home after that;
- *   - and on those days, at midday (11:00 to 15:00, when the wives go to
+ *   - at home in the morning, until 9:00, and again from 18:00;
+ *   - by the barn's door from 9:00 until 18:00 (at home all day when it
+ *     rains or snows);
+ *   - and, out on the farm, at midday (11:00 to 15:00, when the wives go to
  *     their chores: Maria sweeps), she has her own: she floats over the
  *     field and blesses it, with the sparkles of her scene at the pond
  *     ($317, in slot $14, a child's: she has none). Only then.
