@@ -654,11 +654,20 @@ static int who_in_slot(uint32_t at)
   return -1;
 }
 static bool festival_map(void);
-/* the suitor in front of the player (and his slot), or -1 */
-static int suitor_in_front(int *slot)
+/* the suitor in front of the player (and his slot), or -1; handing
+ * something over (a thing in the hands, the Blue Feather), across a counter
+ * too: the tile ahead blocked, him on the other side (Ann's dad behind his) */
+static int suitor_at(int fx, int fy, int *slot);
+static int suitor_in_front(int *slot, bool across)
 {
   int fx, fy;
   player_ahead(&fx, &fy);
+  int who = suitor_at(fx, fy, slot);
+  if (who >= 0 || !across || free_point(fx, fy)) return who;
+  return suitor_at(2 * fx - hm_rd16(g_ram, HM_PLAYER_X), 2 * fy - hm_rd16(g_ram, HM_PLAYER_Y), slot);
+}
+static int suitor_at(int fx, int fy, int *slot)
+{
   for (int n = 0; n < SLOT_COUNT; n++) {
     if (!festival_map() && (n == VISITOR_SLOT || n == HELPER_SLOT || n == BABY_SLOT)) continue;   /* the ones who come, not him
                                                      * (at the festivals these slots are the men brought there) */
@@ -1179,7 +1188,7 @@ static bool wife_slot(uint32_t at)
  * the objects) covering the rest. For him, his side picture in that place:
  * his head lies on the pillow in profile, as hers, and the blanket covers
  * his body. */
-enum { BED_HEAD = 0x2F1 };
+enum { BED_HEAD = 0x2F1, WIFE_TURNED = 0x233, WIFE_TURNED_2 = 0x258 };   /* the ending's turned poses */
 /* her pictures as his. The wife's set ($2E2-$2F7): front, back, side, two
  * each, then her gestures (as the front), her chores at $2EC (as his side,
  * at work), her back at $2F0-$2F7 but $2F1, her head in bed (from 18:00: his
@@ -1187,7 +1196,8 @@ enum { BED_HEAD = 0x2F1 };
  * ($21E-$225, "her old clothes" of wife.c): front, back, side. -1: not hers */
 static int wife_picture(const Suitor *s, int sprite)
 {
-  if (sprite >= 0x2E2 && sprite <= 0x2F7) {
+  if (sprite == WIFE_TURNED || sprite == WIFE_TURNED_2 || sprite == WIFE_TURNED_2 + 1) return s->side;   /* her poses of the ending */
+  if (sprite >= 0x2E2 && sprite <= BED_HEAD) {        /* (after it, $2F2-$2F7, the child's) */
     int k = sprite - 0x2E2;
     if (sprite == BED_HEAD) return s->side;          /* in bed: his side picture, the blanket over his body */
     int base = k < 2 ? s->front : k < 4 ? s->back : k < 6 ? s->side : k < 10 ? s->front : k < 14 ? s->side : s->back;
@@ -1462,11 +1472,61 @@ static void adoption_tick(void)
  * (her pictures in the ending, $2E2-$2EF, coloured by the girl) they
  * show him: front, back and side as she faces, in his own colours. */
 static bool ending_day(void) { return g_ram[HM_YEAR] == 2 && g_ram[HM_SEASON] == 1 && g_ram[HM_DAY] == 30; }
+/* Each girl's ending walks the couple to her own people (by her bit:
+ * Maria's family at the mayor's house and the church; Ann's, the store,
+ * then her father at the church; Nina's flower field; Ellen's pasture,
+ * then her grandmother by the tree house on the mountain; Eve's, the
+ * carpenters' tent by the lake, where the carpenter and the old man of the
+ * mountain wait at the fire). The bit lent is the girl whose walk ends
+ * where his people are, and they are put there (ending_people):
+ *   the visitor: Eve's walk, to the lake where he wrote his song; Eve
+ *     herself there (in the old man's place), with the carpenter, one of
+ *     the bar's regulars;
+ *   the carpenter: Eve's walk, to his brother at their tent;
+ *   Ann's father: Ann's walk, to his store, then to Ann at the church (in
+ *     her father's place);
+ *   the shipper, the trainee: Eve's walk too, to the mountain where the
+ *     trainee once got lost; the other waits at the fire (in the old
+ *     man's place). (Not Ellen's: she rides her horse there, one picture
+ *     of the two.) */
+enum { GIRL_ANN = 0x0002, GIRL_EVE = 0x0010 };
+static const uint16_t kEndingGirl[HM_SUITORS] = { GIRL_EVE, GIRL_EVE, GIRL_ANN, GIRL_EVE, GIRL_EVE };
 static void ending_tick(void)
 {
   if (s_lent_for_ending || !ending_day() || husband() < 0 || a_wife()) return;
   s_lent_for_ending = true;
-  hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | LENT_WIFE));
+  hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | kEndingGirl[husband()]));
+}
+/* his people in the ending's scenes: someone of the walk's (six pictures
+ * each: front, back, side, two frames each) shown as one of his, frame for
+ * frame; Ann in her father's place (ann_picture) */
+static void ensure_shown(uint32_t at);
+static int ann_picture(int sprite);
+enum { OLD_MAN_FROM = 0x27C, EVE_FROM = 0x244, SHIPPER_FROM = 0x270, TRAINEE_FROM = 0x276 };
+static uint32_t s_ending_him;                        /* the slots shown as him (the wife's) in this map */
+static int s_ending_map = -1;
+static int slot_number(uint32_t at) { return (int)((at - SLOT_AT(0)) / (SLOT_AT(1) - SLOT_AT(0))); }
+static void ending_him(uint32_t at)
+{
+  if (g_ram[HM_MAP_ID] != s_ending_map) { s_ending_map = g_ram[HM_MAP_ID]; s_ending_him = 0; }
+  s_ending_him |= 1u << slot_number(at);
+}
+static bool ending_people(uint32_t at)
+{
+  static const int kFrom[HM_SUITORS] = { OLD_MAN_FROM, 0, DAD_FROM, OLD_MAN_FROM, OLD_MAN_FROM };
+  static const int kTo[HM_SUITORS] = { EVE_FROM, 0, ANN_FROM, TRAINEE_FROM, SHIPPER_FROM };
+  int who = husband();
+  if (!s_lent_for_ending || who < 0 || !kFrom[who] || ours(at)) return false;
+  if (g_ram[HM_MAP_ID] != s_ending_map) { s_ending_map = g_ram[HM_MAP_ID]; s_ending_him = 0; }
+  if (s_ending_him & (1u << slot_number(at))) return false;   /* him (Ann's father as the wife), not her father */
+  int sprite = slot16(at, SLOT_SPRITE), last = who == 2 ? DAD_TO : kFrom[who] + 5;
+  int to_last = who == 2 ? ANN_TO : kTo[who] + 5;
+  if (sprite >= kTo[who] && sprite <= to_last) { ensure_shown(at); return false; }
+  if (sprite < kFrom[who] || sprite > last) return false;
+  set16(at, SLOT_SPRITE, who == 2 ? ann_picture(sprite) : kTo[who] + (sprite - kFrom[who]));
+  g_ram[at + SLOT_ANIMATION] &= (uint8_t)~0x0E;      /* their own colours */
+  g_ram[at + SLOT_FLAGS] |= 0x04;
+  return true;
 }
 /* a picture given to a game's slot shows only once its object takes it:
  * the game does not change an object's picture while pieces of it are still
@@ -1533,7 +1593,7 @@ static bool ann_store_picture(uint32_t at)
 static void dressed(uint8_t *ram, uint32_t at)
 {
   if (s_prev_picture && s_prev_picture != dressed) s_prev_picture(ram, at);
-  if (left_out(at) || partner_picture(at) || ann_store_picture(at) || wedding_ann(at)) return;
+  if (left_out(at) || partner_picture(at) || ann_store_picture(at) || wedding_ann(at) || ending_people(at)) return;
   if (married_to_him() && wife_slot(at)) {          /* the wife the game places is him */
     int to = wife_picture(&kSuitors[husband()], slot16(at, SLOT_SPRITE));
     if (to < 0) return;
@@ -1548,7 +1608,7 @@ static void dressed(uint8_t *ram, uint32_t at)
   int sprite = slot16(at, SLOT_SPRITE), to = -1;
   /* the bride's: standing, walking (animated), then turned to the groom (two side poses) */
   if (sprite >= BRIDE_SPRITES && sprite < BRIDE_SPRITES + 4) to = sprite == BRIDE_SPRITES ? s->front : sprite == BRIDE_SPRITES + 1 ? s->front + 1 : s->side;
-  else if (s_lent_for_ending) to = wife_picture(s, sprite);   /* the wife of the ending's scenes */
+  else if (s_lent_for_ending && (to = wife_picture(s, sprite)) >= 0) ending_him(at);   /* the wife of the ending's scenes */
   if (to < 0) return;
   g_ram[at + SLOT_SPRITE] = (uint8_t)to; g_ram[at + SLOT_SPRITE + 1] = (uint8_t)(to >> 8);
   g_ram[at + SLOT_ANIMATION] &= (uint8_t)~0x0E;      /* his own colours, not hers */
@@ -1609,6 +1669,7 @@ static bool ann_talk(int *slot)
 uint16_t suitors_pad(uint16_t pad)
 {
   if (player_held()) return 0;                       /* someone is coming: the player waits (as the game holds him) */
+  if (s_lent_for_ending) return pad;                 /* the ending: the game's scenes, nobody to talk to */
   static uint16_t prev;
   static bool hold;
   bool pressed = (pad & B_A) && !(prev & B_A);
@@ -1618,9 +1679,9 @@ uint16_t suitors_pad(uint16_t pad)
   if (today() == 1) return pad;                      /* the first day: the shipper's own lesson, as the game has it */
   int slot = -1;
   if (ann_talk(&slot)) { hold = true; return (uint16_t)(pad & ~B_A); }
-  int who = suitor_in_front(&slot);
-  if (who < 0) return pad;
   bool holding = hm_rd16(g_ram, HM_GAME_STATE) & 0x0002;
+  int who = suitor_in_front(&slot, holding && g_ram[HM_ITEM_ON_HAND]);
+  if (who < 0) return pad;
   /* On the town's own days, one the game brings answers the game's way
    * first: its scenes may wait for that talk (at the festivals the game
    * marks each one talked to, $7F1F74, and the mayor's wife waits for them
@@ -1870,7 +1931,7 @@ void suitors_frame(void)
 
   if (s_feather_used) {
     s_feather_used = false;
-    int who = suitor_in_front(NULL);
+    int who = suitor_in_front(NULL, true);
     if (who >= 0) propose(who);
   }
   game_turn_tick();

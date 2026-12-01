@@ -144,7 +144,8 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    bar, de noche), el carpintero (la montaña, junto a su casa), el papá de
    Ann (la tienda de herramientas), los dos repartidores (el bar, de
    noche). Con uno de sus favoritos en las manos, presiona A: se va de tus
-   manos. En el menú de pausa, la página de Corazones muestra los suyos con
+   manos (también a través de un mostrador, como al papá de Ann en su
+   tienda). Uno al día: el segundo lo rechaza y se queda en tus manos. En el menú de pausa, la página de Corazones muestra los suyos con
    Arriba / Abajo.
 3. **Evento de corazón.** Con cinco corazones (500), en un día de visitas
    (2-7, 13-17, 25-28, como las de las chicas en el juego) de buen clima y
@@ -200,4 +201,12 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    puerta. Luego le pones nombre al bebé en la pantalla de nombres del
    juego, como después de un nacimiento, y desde entonces es el propio hijo
    del juego, en la cuna. Nadie llega ni se va si no es por la puerta.
-9. **El final** (verano 30 del tercer año): lo recorre contigo.
+9. **El final** (verano 30 del tercer año): él en el lugar de la esposa en
+   todas las escenas (en casa, caminando, de perfil), y el paseo los lleva
+   a donde está su gente, por el camino de la chica que va ahí: el fan de
+   Eve, al lago de la montaña donde escribió su canción, con Eve ahí (en el
+   lugar del viejo de la montaña) y el carpintero, cliente del bar; el
+   carpintero, a la tienda de campaña con su hermano; el papá de Ann, a su
+   tienda y luego a la iglesia, donde lo espera Ann (en el lugar de su
+   papá); cada repartidor, a la fogata de la montaña donde el aprendiz se
+   perdió, con el otro ahí. Los bebés siguen siendo los bebés.
