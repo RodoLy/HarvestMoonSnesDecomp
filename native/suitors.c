@@ -1859,6 +1859,7 @@ void suitors_dialog_draw(uint32_t *dst, int w)
 /* ── For the pause menu ───────────────────────────────────────────────── */
 int suitors_count(void) { return HM_SUITORS; }
 const char *suitors_name(int who) { return kSuitors[who].name; }
+bool suitors_taken(void) { return g_cfg.male_suitors && (g_hm_suitor_wed & (WED_ENGAGED | WED_MARRIED)); }
 int suitors_love(int who) { return love(who); }
 uint32_t suitors_face(int who) { return kSuitors[who].face; }
 bool suitors_is_husband(int who) { return who == husband(); }

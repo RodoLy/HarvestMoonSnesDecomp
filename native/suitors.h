@@ -23,3 +23,4 @@ const char *suitors_name(int who);
 int suitors_love(int who);                   /* 0-1000 */
 uint32_t suitors_face(int who);              /* his head's tiles in the ROM */
 bool suitors_is_husband(int who);
+bool suitors_taken(void);                    /* engaged or married to one of them (goddess.c's proposal) */
