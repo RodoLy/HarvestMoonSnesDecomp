@@ -402,7 +402,8 @@ enum { ANN_FROM = 0x226, ANN_TO = 0x22D };            /* her pictures (the festi
  * at (408, 856) in town) most of the day: there she stands at the counter,
  * in her father's slot and script (the store's "Welcome." and its sale are
  * the game's), and her father is not there; nor is she anywhere else in its
- * hours (Monday to Saturday, 9:00 to 17:00, not the town's days). */
+ * hours (Monday to Friday, 9:00 to 17:00, not the town's days: the store's
+ * door is the game's, shut on Saturdays, Sundays and from 17:00). */
 enum { STORE_MAP = 0x22, STORE_FROM = 9, STORE_TO = 17, DAD_FROM = 0x296, DAD_TO = 0x29C };
 static uint32_t s_counter_slot;                      /* the slot at the counter, dressed as her */
 /* ── What they say ──────────────────────────────────────────────────────
@@ -1591,15 +1592,15 @@ static void ensure_shown(uint32_t at)
   g_ram[at + SLOT_LAST_SPRITE] ^= 1;
   g_ram[at + SLOT_FLAGS] |= 0x04;
 }
-/* Wednesdays and Saturdays her father keeps the store himself, as before
+/* Wednesdays and Fridays her father keeps the store himself, as before
  * the wedding: from 11:00 (after a morning's help on the farm, wife.c) to
  * 17:00 he is not at home or on the farm, and Ann has her own day (she
  * keeps the store until he comes). */
 enum { DAD_GOES_FROM = 11 };
-static bool dad_store_day(void) { int d = g_ram[HM_WEEKDAY]; return d == 3 || d == 6; }
+static bool dad_store_day(void) { int d = g_ram[HM_WEEKDAY]; return d == 3 || d == 5; }
 static bool ann_at_store(void)
 {
-  return husband() == 2 && !a_wife() && !town_day() && g_ram[HM_WEEKDAY] != 0 &&
+  return husband() == 2 && !a_wife() && !town_day() && g_ram[HM_WEEKDAY] != 0 && g_ram[HM_WEEKDAY] != 6 &&
          g_ram[HM_HOUR] >= STORE_FROM && g_ram[HM_HOUR] < (dad_store_day() ? DAD_GOES_FROM : STORE_TO);
 }
 static bool dad_at_store(void)
@@ -1620,6 +1621,21 @@ static bool husband_in_town(void)
 static bool husband_away(uint32_t at)
 {
   if (!married_to_him() || !wife_slot(at) || !home_map(g_ram[HM_MAP_ID]) || (!dad_at_store() && !husband_in_town())) return false;
+  if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
+  g_ram[at + SLOT_FLAGS] |= 0x40;
+  return true;
+}
+/* (from the picture hook) the game's own him, in his places (the bar at
+ * night, the town, the mountain, the store), while he is at home: gone.
+ * The wife's day is his (married_tick): at home but from 11:00 to 15:00;
+ * then, and at the store on his days, in town on Thanksgiving and with the
+ * town on its days, the one out there is him. */
+static bool husband_elsewhere(uint32_t at)
+{
+  int h = husband();
+  if (!married_to_him() || wife_slot(at) || ours(at) || !is_him(at, h)) return false;
+  int hour = g_ram[HM_HOUR];
+  if ((hour >= 11 && hour < 15) || dad_at_store() || husband_in_town() || town_day()) return false;
   if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
   g_ram[at + SLOT_FLAGS] |= 0x40;
   return true;
@@ -1654,7 +1670,7 @@ static bool ann_store_picture(uint32_t at)
 static void dressed(uint8_t *ram, uint32_t at)
 {
   if (s_prev_picture && s_prev_picture != dressed) s_prev_picture(ram, at);
-  if (left_out(at) || partner_picture(at) || husband_away(at) || ann_store_picture(at) || wedding_ann(at) || ending_people(at)) return;
+  if (left_out(at) || partner_picture(at) || husband_away(at) || ann_store_picture(at) || husband_elsewhere(at) || wedding_ann(at) || ending_people(at)) return;
   if (married_to_him() && wife_slot(at)) {          /* the wife the game places is him */
     int to = wife_picture(&kSuitors[husband()], slot16(at, SLOT_SPRITE));
     if (to < 0) return;
