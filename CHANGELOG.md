@@ -2,6 +2,24 @@
 
 *Español abajo.*
 
+## Unreleased (branch `male-suitors`)
+
+- **Male suitors** (an improvement, off by default): five men can be courted as the girls are: **Eve's fan** (the Visitor), **a carpenter** (only the one by his house on the mountain), **Ann's father** and **the two shipping workers**.
+  - **Hearts and gifts:** talk to one, or hold something in front of him and press A to give it; each has his favourites. He answers in the game's own text box, by how much he likes you. The pause menu's Hearts page shows theirs, with their faces, on Up / Down.
+  - **Heart event** at five hearts, in the game's way: someone comes to your farm to ask for help (Eve, his brother, Ann, the other shipper), you find him (the mountain lake, the woods, the graves by the church, the town, the mountain path), a choice, and the day ends. The next morning something is left on the farm.
+  - **Festivals:** at the Flower and Harvest festivals, once the mayor says to pick a partner, ask him to dance: he dances with you in the couples' dance, in the girl's place.
+  - **The Star Night** (winter 24): the day before he says where he will be (the church or the bar); go there and, after the game's own line of his, he has his own for that night, and his love goes up as the girl's of the place does. The men the game brings to its gatherings answer the game's way first, so its scenes (the festivals' marks, the Star Night's end) go on as in the original.
+  - **Save states** keep them too: their love, the day's dance and heart event, and a scene going on. Loading a state from before a dance lets you ask him again (before, the dance stayed used for the rest of the day). States saved with earlier builds still load.
+  - **Proposal** with the Blue Feather at ten hearts, and **the wedding** a week later: the game's own scene, with him beside you.
+  - **Married life:** he keeps the wife's own days, placed by the game's own scripts where and when it places her (he appears in his place, as she does; he only walks when "Your wife helps" has him doing a chore).
+  - **Adoption:** when the game would have a child born, two Harvest Sprites knock and come in by the door with the baby, hop to the crib and lay it there, and leave by the door; then you name the baby on the game's names screen, and it is the game's own child.
+  - **The ending** with him in the wife's place.
+  - Their love, heart events and the wedding are kept in the diary ([the plan](docs/suitors/PLAN.md)).
+
+## Unreleased (branch `harvest-goddess`)
+
+- **The Goddess of Spring** (an improvement, off by default): offerings at her small pond on the mountain raise her hearts (her favourites, the dear things, much more); at ten hearts, with the house built up, a **Golden Feather** (sold for 5,000 G by the Blue Feather's seller, on Sundays in town; held up in gold) **shown at her pond** calls her out of the water, in the game's own scene (the one the axe calls there, with her sparkles instead of the gold axe), and gets a yes (everything she says is in the game's own text box, with its letter sound). **A week later the wedding plays in front of the church** — the game's own wedding scene, with her as the bride (her original sprite) and the **seven Harvest Sprites as the guests**. Married, she is there as herself, **floating** (a goddess does not walk), with a wife's day: at home in the morning, in one place by the table; out on the farm from 9:00, around the barn's door, going out and coming in by the house's door; home again at 18:00, and all day when it rains or snows; at midday she has her own chore, blessing the field with the sparkles of her pond scene. **Talk to her** and she answers in the game's own text box, letter by letter with its sound. With the house at its second extension she can **have children**, by the game's own rules and scenes: she is the wife in bed on the birth's days (with her green hair), and has her own lines while expecting and as a mother. Her family is the **Water Imp**, the spring's spirit (his own sprite from the ROM): he comes to the wedding and to the birth, and in the ending he waits in front of the family's house, as a wife's family does. In the **game's ending** she is the wife who walks with you through the town and on the hill. Her **face from the ROM** and her hearts are in the pause menu's Hearts tab.
+
 ## 1.0.0
 
 The first full version: the whole game on its code rewritten in C, on Windows, Mac, Linux and Android.
@@ -39,6 +57,24 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar (rama `male-suitors`)
+
+- **Pretendientes hombres** (una mejora, apagada de fábrica): cinco hombres se pueden cortejar como a las chicas: **el fan de Eve** (el Visitor), **un carpintero** (solo el que está junto a su casa en la montaña), **el papá de Ann** y **los dos repartidores**.
+  - **Corazones y regalos:** háblale a uno, o ponte frente a él con algo en las manos y presiona A para regalárselo; cada uno tiene sus favoritos. Contesta en la caja de texto del propio juego, según cuánto le gustas. En el menú de pausa, la página de Corazones muestra los suyos, con su cara, con Arriba / Abajo.
+  - **Evento de corazón** con cinco corazones, como en el juego: alguien llega a tu granja a pedir ayuda (Eve, su hermano, Ann, el otro repartidor), lo encuentras (el lago de la montaña, el bosque, las tumbas junto a la iglesia, el pueblo, el camino de la montaña), una pregunta, y el día termina. A la mañana siguiente hay algo en la granja.
+  - **Festivales:** en el de las Flores y el de la Cosecha, cuando el alcalde dice que elijas pareja, invítalo a bailar: baila contigo en el baile de parejas, en el lugar de la chica.
+  - **La Noche de Estrellas** (invierno 24): el día anterior te dice dónde va a estar (la iglesia o el bar); ve ahí y, después de su frase del propio juego, tiene la suya para esa noche, y su cariño sube como el de la chica del lugar. Los hombres que el juego lleva a sus reuniones contestan primero como en el juego, así sus escenas (las marcas de los festivales, el fin de la Noche de Estrellas) siguen como en el original.
+  - **Estados guardados:** también los guardan a ellos: su cariño, el baile y el evento de corazón del día, y una escena que esté pasando. Al cargar un estado de antes de un baile, puedes volver a invitarlo (antes, el baile quedaba usado el resto del día). Los estados guardados con versiones anteriores siguen cargando.
+  - **Propuesta** con la Pluma Azul a los diez corazones, y **la boda** una semana después: la escena del propio juego, con él a tu lado.
+  - **Vida de casados:** lleva los mismos días que la esposa, puesto por los propios scripts del juego donde y cuando la pone a ella (aparece en su lugar, como ella; solo camina cuando "Tu esposa ayuda" lo pone a hacer una tarea).
+  - **Adopción:** cuando en el juego nacería un hijo, dos Duendes de la Cosecha tocan y entran por la puerta con el bebé, van saltando a la cuna y lo dejan ahí, y salen por la puerta; luego le pones nombre al bebé en la pantalla de nombres del juego, y es el propio hijo del juego.
+  - **El final** con él en el lugar de la esposa.
+  - Su cariño, sus eventos y la boda se guardan en el diario ([el plan](docs/suitors/PLAN.es.md)).
+
+## Sin publicar (rama `harvest-goddess`)
+
+- **La Diosa de la Primavera** (una mejora, apagada de fábrica): las ofrendas en su estanque pequeño de la montaña le suben los corazones (sus favoritas, las cosas caras, mucho más); con sus diez corazones y la casa ampliada, una **Golden Feather** (la vende en 5000 G el mismo vendedor de la Blue Feather, los domingos en el pueblo; se levanta en dorado) **mostrada en su estanque** la hace salir del agua, con la escena del propio juego (la que llama el hacha ahí, con sus destellos en lugar del hacha de oro), y consigue un sí (todo lo que dice sale en la caja de texto del propio juego, con su sonido de letras). **Una semana después la boda es frente a la iglesia**: la escena de boda del propio juego, con ella de novia (su sprite original) y los **siete duendes de la cosecha como invitados**. Ya casados, ella está ahí en persona, **flotando** (una diosa no camina), con el día de una esposa: en casa por la mañana, en un solo lugar junto a la mesa; afuera en la granja desde las 9:00, alrededor de la puerta del establo, saliendo y entrando por la puerta de la casa; de vuelta en casa a las 18:00, y todo el día cuando llueve o nieva; a mediodía tiene su propio quehacer, bendecir el campo con los destellos de su escena del estanque. **Háblale** y contesta en la caja de texto del propio juego, letra por letra y con su sonido. Con la casa en su segunda ampliación puede **tener hijos**, con las reglas y escenas del propio juego: en los días del parto ella es la esposa en cama (con su pelo verde), y tiene sus propias frases embarazada y ya de mamá. Su familia es el **Water Imp**, el espíritu del manantial (su propio sprite de la ROM): va a la boda y al parto, y en el final espera frente a la casa de la familia, como la familia de una esposa. En el **final del juego** ella es la esposa que camina contigo por el pueblo y en la colina. **Su cara de la ROM** y sus corazones están en la pestaña Corazones del menú de pausa.
 
 ## 1.0.0
 

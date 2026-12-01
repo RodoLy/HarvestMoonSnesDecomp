@@ -57,3 +57,6 @@ bool mods_endless_restore(void);
 void mods_endless_kept(bool ok);       /* the copy was (or could not be) made */
 void mods_endless_restored(void);      /* it was loaded back */
 void mods_reset(void);                 /* a new game / ROM: forget everything */
+typedef struct SaveLoadInfo SaveLoadInfo;
+void mods_saveload(SaveLoadInfo *i);   /* their part of a save state (native/hw.c) */
+void mods_state_loaded(bool kept);     /* a state was loaded; kept: it had their part */

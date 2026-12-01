@@ -681,6 +681,31 @@ pregnant, **happiness**, times hit and position.
 - **Children.** The first needs 450 hearts with the wife; the second, 650
   and the first child 90 days old. Both need the house at level 2 and 20
   days of marriage. A child is born 60 days after it is conceived.
+  `WifePregnancyAndChildren` (src/people.c, every night) finds the wife
+  by her bit in `$7F:1F66` and her love among the girls'. The birth's
+  days (`$7F:1F6E` bit $10) play event group `$1F` in the house: the wife
+  in bed is slot 1 (OBJ palette 3, the wife's), her family slot 4 / 6
+  only with a girl's bit. The native build's Goddess has her children
+  through it: `g_hm_night_wife` lends her Maria's bit and love for that
+  routine only (`native/goddess.c`).
+- **The ending** (summer 30 of the third year, `StartEnding`, event group
+  `$2E`) also goes by the wife's bit: the wife walks with the player
+  through the farm and the town (her figures $2E2-$2E9 in OBJ palette 3,
+  the same as in bed), her family waits at their house, and the last
+  scene is the two of them on the hill. The native build lends the
+  Goddess Maria's bit for that day, and her family is the Water Imp
+  (sprite $308, the spring's spirit of event group $10).
+- **The wedding.** A girl's yes (her script in event groups $02 / $03)
+  sets her bit in `$7F:1F66`, `$7F:1F5E` bit 8, and goes to map `$2D`
+  (`Event_TransitionToMap`). Map `$2D` is the town with the wedding: its
+  map routine starts event group `$1E` script 0, which picks the bride by
+  the wife's bit and plays the scene in front of the church (the pastor
+  at the door, the townsfolk as guests, the diary's "We got married
+  today"), then the night, and the player wakes at home. In Maria's
+  branch the bride is slot 1 (sprites $330-$333), the groom slot $0A, the
+  pastor slot 2, the guests slots 3-9. The Harvest Goddess's wedding
+  (native build, `native/goddess.c`) plays this same scene dressed
+  through `g_hm_slot_picture`.
 
 ### 5.9 Money, wood, fodder
 

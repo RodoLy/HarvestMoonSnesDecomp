@@ -697,6 +697,32 @@ cruzada), mapa, días de preñez, **felicidad**, veces golpeada y posición.
 - **Hijos.** El primero necesita 450 corazones con la esposa; el segundo,
   650 y que el primero tenga 90 días. Los dos necesitan la casa en nivel 2
   y 20 días de casados. Un hijo nace 60 días después de concebido.
+  `WifePregnancyAndChildren` (src/people.c, cada noche) encuentra a la
+  esposa por su bit en `$7F:1F66` y su cariño entre el de las chicas. Los
+  días del parto (`$7F:1F6E` bit $10) corren el grupo de eventos `$1F` en
+  la casa: la esposa en cama es el slot 1 (paleta OBJ 3, la de la esposa)
+  y su familia los slots 4 / 6, solo con el bit de una chica. La Diosa de
+  la versión nativa tiene sus hijos así: `g_hm_night_wife` le presta el
+  bit y el cariño de María solo para esa rutina (`native/goddess.c`).
+- **El final** (verano 30 del tercer año, `StartEnding`, grupo de eventos
+  `$2E`) también va por el bit de la esposa: ella camina con el jugador
+  por la granja y el pueblo (sus figuras $2E2-$2E9 en la paleta OBJ 3,
+  las mismas que en cama), su familia espera en su casa y la última
+  escena es la de los dos en la colina. La versión nativa le presta a la
+  Diosa el bit de María ese día, y su familia es el Water Imp (sprite
+  $308, el espíritu del manantial del grupo de eventos $10).
+- **La boda.** El sí de una chica (su guion en los grupos de eventos
+  $02 / $03) pone su bit en `$7F:1F66`, el bit 8 de `$7F:1F5E`, y va al
+  mapa `$2D` (`Event_TransitionToMap`). El mapa `$2D` es el pueblo con la
+  boda: su rutina de mapa arranca el guion 0 del grupo `$1E`, que elige a
+  la novia según el bit de la esposa y muestra la escena frente a la
+  iglesia (el cura en la puerta, la gente del pueblo de invitada, el
+  "We got married today" del diario); luego la noche, y el jugador
+  despierta en casa. En la rama de María la novia es el slot 1 (sprites
+  $330-$333), el novio el slot $0A, el cura el slot 2 y los invitados
+  los slots 3-9. La boda con la Diosa de la Cosecha (versión nativa,
+  `native/goddess.c`) es esta misma escena, vestida con
+  `g_hm_slot_picture`.
 
 ### 5.9 Dinero, madera, pasto
 

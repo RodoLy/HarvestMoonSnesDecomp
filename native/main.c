@@ -34,6 +34,7 @@
 
 #include "hm_decomp.h"
 #include "hm_vars.h"
+#include "hm_ram.h"
 #include "native.h"
 #include "config.h"
 #include "host.h"
@@ -46,6 +47,8 @@
 #include "touch.h"
 #include "ui.h"
 #include "wife.h"
+#include "goddess.h"
+#include "suitors.h"
 
 enum { W = 256, W_MAX = 256 + 2 * WS_BUDGET, H = 224, SRAM_SIZE = 0x2000 };
 
@@ -59,6 +62,10 @@ static uint8_t *s_rom; static uint32_t s_rom_size, s_rom_crc;
 static bool s_headless, s_fast, s_quit, s_booted, s_mods = true;
 static bool s_bag_key;        /* the crop bag's key (Q, left trigger, middle button) */
 static int s_script_bag;      /* script: "bag" holds it a few frames */
+static bool s_script_menus;   /* tests (--script-menus): the host's dialogs open in --headless, the script's presses drive them */
+static bool s_script_pause;   /* the script's "pause" */
+static FILE *s_video;         /* tests (HM_VIDEO=file.mp4): every frame to ffmpeg */
+static void video_frame(const uint8_t *px);
 static uint64_t s_frame;
 static double s_apu_target;
 static SDL_Window *s_window;
@@ -103,8 +110,9 @@ static void sram_save(void)
  *   until <addr> ==|!= <value> [timeout], turbo on|off, quit,
  *   mouse <x> <y> [left|right|up]: the pointer on the field (mouse controls),
  *   bag [frames]: the crop bag's key ─────────── */
+static void state_save_file(int slot);
 typedef struct {
-  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG } kind;
+  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG, S_SAVE, S_LOAD, S_PAUSE, S_SUITOR, S_GOTO, S_TALK } kind;
   uint16_t mask; int hold, wait;
   uint32_t addr; uint8_t bytes[64]; int nbytes;
   bool ne; uint16_t value; int width, timeout, waited;
@@ -141,6 +149,31 @@ static void script_load(const char *path)
     else if (!strcmp(cmd, "dump")) { e->kind = S_DUMP; snprintf(e->tag, sizeof e->tag, "%s", a1); }
     else if (!strcmp(cmd, "quit")) e->kind = S_QUIT;
     else if (!strcmp(cmd, "bag")) { e->kind = S_BAG; e->value = (uint16_t)(n >= 2 ? atoi(a1) : 3); }
+    else if (!strcmp(cmd, "save")) { e->kind = S_SAVE; e->value = (uint16_t)atoi(a1); }
+    else if (!strcmp(cmd, "load")) { e->kind = S_LOAD; e->value = (uint16_t)atoi(a1); }
+    else if (!strcmp(cmd, "pause")) e->kind = S_PAUSE;
+    else if (!strcmp(cmd, "talk")) { e->kind = S_TALK; e->timeout = n >= 2 ? atoi(a1) : 3000; }   /* tests: A through every box until none is open */
+    else if (!strcmp(cmd, "approach")) {           /* tests: approach <x> <y>: to a free side of someone there, facing him */
+      e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2); e->width = -1;
+      e->timeout = 1200; e->nbytes = n >= 4 ? atoi(a3) : 20;   /* how far from him (across a counter: more) */
+    }
+    else if (!strcmp(cmd, "approachn")) {          /* tests: approachn <slot hex> [dist]: to whoever is in that slot, where he is now */
+      e->kind = S_GOTO; e->addr = (uint32_t)strtoul(a1, NULL, 16); e->value = (uint16_t)e->addr; e->width = -2;
+      e->timeout = 1200; e->nbytes = n >= 3 ? atoi(a2) : 20; e->ne = true;
+    }
+    else if (!strcmp(cmd, "approachsp")) {         /* tests: approachsp <sprite from> <to> [dist] (hex): to whoever shows one of those, where he is now */
+      e->kind = S_GOTO; e->addr = (uint32_t)strtoul(a1, NULL, 16); e->value = (uint16_t)strtoul(a2, NULL, 16); e->width = -2;
+      e->timeout = 1200; e->nbytes = n >= 4 ? atoi(a3) : 20;
+    }
+    else if (!strcmp(cmd, "goto")) {               /* tests: goto <x> <y> [timeout]: walk there (the map's pixels) */
+      e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
+      e->timeout = n >= 4 ? atoi(a3) : 1200;
+    }
+    else if (!strcmp(cmd, "suitor")) {             /* tests: suitor <who 0-4> <love> | suitor events <hex> | suitor wed <hex> | suitor bag <item hex> | suitor goddess <flags hex> | suitor show */
+      e->kind = S_SUITOR;
+      e->addr = !strcmp(a1, "events") ? 100 : !strcmp(a1, "wed") ? 101 : !strcmp(a1, "show") ? 102 : !strcmp(a1, "bag") ? 103 : !strcmp(a1, "goddess") ? 104 : (uint32_t)atoi(a1);
+      e->value = (uint16_t)strtoul(a2, NULL, e->addr >= 100 ? 16 : 10);
+    }          /* --script-menus: the pause menu, as M opens it */
     else if (!strcmp(cmd, "mouse")) {
       e->kind = S_MOUSE; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
       e->width = !strcmp(a3, "left") ? 1 : !strcmp(a3, "right") ? 2 : !strcmp(a3, "up") ? -1 : 0;
@@ -163,21 +196,97 @@ static void script_load(const char *path)
   fclose(f);
   s_step = 0; s_phase = 1; s_count = s_nsteps ? s_steps[0].wait : 0;
 }
+static const uint8_t *s_script_menu_px;
 static void dump(const char *tag)
 {
   char path[1200];
+  const uint8_t *px = s_script_menu_px ? s_script_menu_px : s_pixels;   /* a menu up (--script-menus): its picture */
   snprintf(path, sizeof path, "%s%s%s.fb.bgrx", s_dump_dir, *s_dump_dir ? "/" : "", tag);
-  FILE *f = fopen(path, "wb"); if (f) { fwrite(s_pixels, 1, (size_t)s_fw * H * 4, f); fclose(f); }
+  FILE *f = fopen(path, "wb"); if (f) { fwrite(px, 1, (size_t)s_fw * H * 4, f); fclose(f); }
   snprintf(path, sizeof path, "%s%s%s.wram", s_dump_dir, *s_dump_dir ? "/" : "", tag);
   f = fopen(path, "wb"); if (f) { fwrite(g_ram, 1, sizeof g_ram, f); fclose(f); }
   snprintf(path, sizeof path, "%s%s%s.fb.ppm", s_dump_dir, *s_dump_dir ? "/" : "", tag);
   f = fopen(path, "wb");
   if (f) {
     fprintf(f, "P6\n%d %d\n255\n", s_fw, H);
-    for (int i = 0; i < s_fw * H; i++) { uint8_t rgb[3] = { s_pixels[4 * i + 2], s_pixels[4 * i + 1], s_pixels[4 * i] }; fwrite(rgb, 1, 3, f); }
+    for (int i = 0; i < s_fw * H; i++) { uint8_t rgb[3] = { px[4 * i + 2], px[4 * i + 1], px[4 * i] }; fwrite(rgb, 1, 3, f); }
     fclose(f);
   }
+  if (getenv("HM_DUMP_VRAM")) {                    /* tests: the picture chip's memories */
+    extern void native_dump_ppu(FILE *f);
+    snprintf(path, sizeof path, "%s%s%s.ppu", s_dump_dir, *s_dump_dir ? "/" : "", tag);
+    f = fopen(path, "wb");
+    if (f) { native_dump_ppu(f); fclose(f); }
+  }
   fprintf(stderr, "script f=%llu dump %s\n", (unsigned long long)s_frame, tag);
+}
+/* tests: goto's way, round the fences and the people (as suitors.c sees the
+ * ground: the tile's property, the doors' tiles left alone) */
+static bool goto_free_point(int x, int y)
+{
+  uint8_t c = g_ram[HM_MAP_WIDTH]; int w = c == 1 ? 16 : c == 2 ? 32 : 64;
+  int tx = x >> 4, ty = y >> 4;
+  if (x < 8 || y < 8 || tx >= w || ty >= 64) return false;
+  uint8_t t = g_ram[HM_MAP_TILES + ty * w + tx];
+  uint32_t props = (uint32_t)(g_ram[HM_TILE_PROPS] | g_ram[HM_TILE_PROPS + 1] << 8 | g_ram[HM_TILE_PROPS_BANK] << 16);
+  return !(hm_bus_rd8(g_ram, props + 4u * t + 2) & 0x1F);
+}
+static bool goto_free(int x, int y, int gx, int gy)
+{
+  if (!(goto_free_point(x - 7, y) && goto_free_point(x + 7, y) && goto_free_point(x - 7, y - 6) && goto_free_point(x + 7, y - 6))) return false;
+  if (abs(x - gx) <= 4 && abs(y - gy) <= 4) return true;
+  for (int n = 1; n < 0x20; n++) {                       /* the people */
+    uint32_t at = 0xB586 + 0x40u * n;
+    if (!g_ram[at] || !(g_ram[at + 1] & 1)) continue;
+    int sx = g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8, sy = g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8;
+    if (abs(sx - x) < 16 && abs(sy - y) < 14) return false;
+  }
+  return true;
+}
+enum { GW = 128, GH = 128 };
+static uint8_t s_goto_blocked[GW * GH]; static int s_goto_map = -1, s_goto_next = -1;   /* cells found blocked by walking into them */
+static uint16_t goto_pad(int px, int py, int gx, int gy)
+{
+  if (g_ram[HM_MAP_ID] != s_goto_map) { s_goto_map = g_ram[HM_MAP_ID]; memset(s_goto_blocked, 0, sizeof s_goto_blocked); }
+  static int8_t from[GW * GH];
+  static int q[GW * GH];
+  int ox = gx % 8, oy = gy % 8;                           /* the grid: through the goal, 8 pixels apart */
+  int sx = (px - ox + 4) / 8, sy = (py - oy + 4) / 8, tx = (gx - ox) / 8, ty = (gy - oy) / 8;
+  if (sx < 0 || sy < 0 || sx >= GW || sy >= GH || tx >= GW || ty >= GH) return 0;
+  memset(from, -1, sizeof from);
+  int head = 0, tail = 0, goal = ty * GW + tx;
+  from[goal] = 4; q[tail++] = goal;                       /* from the goal back to the player */
+  static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+  int start = sy * GW + sx;
+  while (head < tail && from[start] < 0) {
+    int c = q[head++], cx = c % GW, cy = c / GW;
+    for (int k = 0; k < 4; k++) {
+      int nx = cx + D[k][0], ny = cy + D[k][1];
+      if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
+      int nc = ny * GW + nx;
+      if (from[nc] >= 0) continue;
+      if (nc != start && (s_goto_blocked[nc] || !goto_free(nx * 8 + ox, ny * 8 + oy, gx, gy))) continue;
+      from[nc] = (int8_t)k; q[tail++] = nc;
+    }
+  }
+  int wx, wy;
+  if (from[start] < 0 || from[start] == 4) { wx = gx; wy = gy; }   /* no way found: straight */
+  else {
+    int k = from[start];                                    /* the next cell: back the way it was reached */
+    int cx = sx - D[k][0], cy = sy - D[k][1];
+    wx = cx * 8 + ox; wy = cy * 8 + oy;
+    int ax = sx * 8 + ox, ay = sy * 8 + oy;                 /* first onto the grid */
+    if (abs(px - ax) > 3 && D[k][0] == 0) { wx = ax; wy = py; }
+    if (abs(py - ay) > 3 && D[k][1] == 0) { wy = ay; wx = px; }
+  }
+  int dx = wx - px, dy = wy - py;
+  uint16_t m = 0;
+  if (abs(dx) >= abs(dy) && dx) m = dx > 0 ? B_RIGHT : B_LEFT;
+  else if (dy) m = dy > 0 ? B_DOWN : B_UP;
+  /* the cell that way: the one found blocked if the player does not move */
+  int bx = sx + (m == B_RIGHT) - (m == B_LEFT), by = sy + (m == B_DOWN) - (m == B_UP);
+  s_goto_next = (m && bx >= 0 && by >= 0 && bx < GW && by < GH && by * GW + bx != start) ? by * GW + bx : -1;
+  return m;
 }
 static uint16_t script_tick(void)
 {
@@ -188,7 +297,7 @@ static uint16_t script_tick(void)
       if (s_count > 0) { s_count--; return 0; }
       s_phase = 0; s_count = e->hold;
     }
-    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG) {
+    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG || e->kind == S_SAVE || e->kind == S_LOAD || e->kind == S_PAUSE || e->kind == S_SUITOR) {
       if (e->kind == S_UNTIL) {
         uint16_t v = g_ram[e->addr];
         if (e->width == 2) v |= (uint16_t)(g_ram[e->addr + 1] << 8);
@@ -199,6 +308,19 @@ static uint16_t script_tick(void)
       }
       if (e->kind == S_DUMP) dump(e->tag);
       if (e->kind == S_BAG) s_script_bag = e->value;
+      if (e->kind == S_SAVE) state_save_file((int)e->value);
+      if (e->kind == S_LOAD) s_load_slot = (int)e->value;   /* loaded at the frame's end, as the menu's Load */
+      if (e->kind == S_PAUSE) s_script_pause = true;
+      if (e->kind == S_SUITOR) {
+        if (e->addr == 102) fprintf(stderr, "script f=%llu suitors love %u %u %u %u %u events %02X wed %02X goddess %02X\n", (unsigned long long)s_frame,
+                                    g_hm_suitor[0] & 0x3FF, g_hm_suitor[1] & 0x3FF, g_hm_suitor[2] & 0x3FF, g_hm_suitor[3] & 0x3FF, g_hm_suitor[4] & 0x3FF, g_hm_suitor_events, g_hm_suitor_wed, g_hm_goddess_flags);
+        else if (e->addr == 100) g_hm_suitor_events = (uint8_t)e->value;
+        else if (e->addr == 101) g_hm_suitor_wed = (uint8_t)e->value;
+        else if (e->addr == 104) { g_hm_goddess_flags = (uint8_t)e->value; g_hm_goddess_hearts = 1000; }   /* the Goddess: her flags, her ten hearts */
+        else if (e->addr == 103) { int i = 0; while (i < 8 && g_hm_bag[i]) i++; g_hm_bag[i] = (uint8_t)e->value; }   /* into the crop bag ("bag" takes it out) */
+        else if (e->addr < HM_SUITORS) g_hm_suitor[e->addr] = (uint16_t)((g_hm_suitor[e->addr] & ~0x3FF) | (e->value & 0x3FF));
+        else fprintf(stderr, "script f=%llu suitor %u = %u\n", (unsigned long long)s_frame, (unsigned)e->addr, (unsigned)e->value);
+      }
       if (e->kind == S_MOUSE) {
         if (e->width < 0) mods_mouse((int)e->addr, e->value, 1, false);
         else mods_mouse((int)e->addr, e->value, e->width, e->width != 0);
@@ -207,6 +329,73 @@ static uint16_t script_tick(void)
       if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; }
       if (s_quit) return 0;
       continue;
+    }
+    if (e->kind == S_TALK) {                       /* a box up (the game's, or a dialog of the host's): A every 12 frames */
+      bool box = s_script_menu_px || (g_ram[0x11F5B] & 0x40) || g_ram[0x19A] != 1;
+      if (box) e->width = 0; else e->width++;
+      if (e->width > 150 || ++e->waited > e->timeout) {   /* (a scene may wait a while between boxes) */
+        if (e->waited > e->timeout) fprintf(stderr, "script f=%llu talk: timed out\n", (unsigned long long)s_frame);
+        if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; }
+        return 0;
+      }
+      return box && e->waited % 12 < 2 ? B_A : 0;
+    }
+    if (e->kind == S_GOTO) {                       /* x first, then y; stuck a while: the other way round */
+      if (s_script_menu_px) { if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; } return 0; }   /* a dialog came up on the way: the walk is over */
+      int px = g_ram[0xD6] | g_ram[0xD7] << 8, py = g_ram[0xD8] | g_ram[0xD9] << 8;
+      if (e->width == -2) {                        /* approachsp: the one showing that picture, where he is */
+        int found = 0;
+        for (int n = 0; n < 0x20 && !found; n++) {
+          uint32_t at = 0xB586 + 0x40u * (uint32_t)n;
+          int sp = g_ram[at + 0x16] | g_ram[at + 0x17] << 8;
+          if (g_ram[at] && (e->ne ? n == (int)e->addr : (sp >= (int)e->addr && sp <= (int)e->value))) {
+            e->addr = (uint32_t)(g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8); e->value = (uint16_t)(g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8);
+            e->width = -1; found = 1;
+          }
+        }
+        if (!found) { fprintf(stderr, "script f=%llu approachsp: nobody\n", (unsigned long long)s_frame); if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; } return 0; }
+      }
+      if (e->width == -1) {                        /* approach: the side to stand on, the nearest free one */
+        int r = e->nbytes;
+        const int side[4][3] = { { 0, r, B_UP }, { 0, -r, B_DOWN }, { -r, 0, B_RIGHT }, { r, 0, B_LEFT } };
+        int best = -1, bd = 1 << 30;
+        for (int k = 0; k < 4; k++) {
+          int sx = (int)e->addr + side[k][0], sy = (int)e->value + side[k][1];
+          if (!goto_free(sx, sy, -100, -100)) continue;
+          int d = abs(sx - px) + abs(sy - py);
+          if (d < bd) { bd = d; best = k; }
+        }
+        if (best < 0) best = 0;
+        e->addr += side[best][0]; e->value = (uint16_t)(e->value + side[best][1]); e->width = side[best][2];
+      }
+      int dx = (int)e->addr - px, dy = (int)e->value - py;
+      if (e->width > 0 && e->hold < 0) {           /* there: facing him, a few frames */
+        if (++e->hold > -1) { if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; } return 0; }
+        return (uint16_t)e->width;
+      }
+      if (e->width > 0 && ((abs(dx) <= 1 && abs(dy) <= 1) || e->waited + 1 > e->timeout)) { if (e->waited + 1 > e->timeout) fprintf(stderr, "script f=%llu approach: stopped at %d %d\n", (unsigned long long)s_frame, px, py); e->hold = -2; e->waited++; return 0; }
+      if ((abs(dx) <= 1 && abs(dy) <= 1) || ++e->waited > e->timeout) {
+        if (e->waited > e->timeout) fprintf(stderr, "script f=%llu goto %u %u: stopped at %d %d\n", (unsigned long long)s_frame, (unsigned)e->addr, (unsigned)e->value, px, py);
+        if (++s_step < s_nsteps) { s_phase = 1; s_count = s_steps[s_step].wait; }
+        return 0;
+      }
+      static int lx, ly, still, side_step; static uint16_t side_dir;
+      if (px == lx && py == ly) still++; else still = 0;
+      lx = px; ly = py;
+      if (side_step > 0) { side_step--; return side_dir; }
+      if (still > 12) {                            /* stuck: that cell is not free (flowers...): round it */
+        still = 0;
+        if (s_goto_next >= 0) { s_goto_blocked[s_goto_next] = 1; s_goto_next = -1; }
+        else {
+          static int turn; static const uint16_t dirs[4] = { B_UP, B_LEFT, B_DOWN, B_RIGHT };
+          side_step = 16; side_dir = dirs[turn++ & 3];
+          return side_dir;
+        }
+      }
+      if (e->waited <= 1) memset(s_goto_blocked, 0, sizeof s_goto_blocked);   /* a new walk: what was learned may be people since gone */
+      uint16_t m = goto_pad(px, py, (int)e->addr, (int)e->value);
+      if (getenv("HM_GOTO_DEBUG") && *getenv("HM_GOTO_DEBUG") && e->waited % 20 == 0) fprintf(stderr, "goto %u %u at %d %d pad %04X\n", (unsigned)e->addr, (unsigned)e->value, px, py, m);
+      return m ? m : (abs(dx) > abs(dy) ? (dx > 0 ? B_RIGHT : B_LEFT) : (dy > 0 ? B_DOWN : B_UP));
     }
     if (s_count > 0) {
       s_count--;
@@ -861,6 +1050,7 @@ static void quit_now(void)
     }
   }
   if (s_wav) fclose(s_wav);
+  if (s_video) { pclose(s_video); s_video = NULL; }
   if (s_audio) SDL_DestroyAudioStream(s_audio);
   SDL_Quit();
   exit(0);
@@ -912,7 +1102,20 @@ static void state_save_file(int slot)
 }
 
 /* the restarts: longjmp back to main's loop, from anywhere in a frame */
+/* On Windows (mingw-w64) setjmp/longjmp unwind through Windows' own
+ * exception handling, which can close the program when the jump crosses
+ * the game's frames; the compiler's own pair does not: it only puts back
+ * the stack and the registers. It can carry only 1, so where to go is
+ * kept beside it (s_jump). */
+#if defined(__MINGW32__)
+static void *s_jmp[5];
+#define SET_JUMP() (__builtin_setjmp(s_jmp) ? s_jump : J_START)
+#define JUMP(to) do { s_jump = (to); __builtin_longjmp(s_jmp, 1); } while (0)
+#else
 static jmp_buf s_jmp;
+#define SET_JUMP() setjmp(s_jmp)
+#define JUMP(to) longjmp(s_jmp, (to))
+#endif
 static int s_jump;
 enum { J_START, J_RESET, J_SWITCH, J_STATE, J_ENDLESS };
 static uint8_t *s_load_buf; static size_t s_load_len; static HmRegs s_load_regs;
@@ -924,9 +1127,9 @@ static bool state_read_file(int slot)
   FILE *f = fopen(path, "rb");
   if (!f) { char t[96]; snprintf(t, sizeof t, T("Slot %d is empty."), slot); host_toast(t); return false; }
   StateHeader h;
-  size_t size = native_state_size();
-  bool ok = fread(&h, sizeof h, 1, f) == 1 && !memcmp(h.magic, "HMNATST1", 8) && h.size == size && h.crc == s_rom_crc;
+  bool ok = fread(&h, sizeof h, 1, f) == 1 && !memcmp(h.magic, "HMNATST1", 8) && native_state_size_ok(h.size) && h.crc == s_rom_crc;
   if (ok) {
+    size_t size = h.size;
     free(s_load_buf);
     s_load_buf = malloc(size);
     ok = s_load_buf && fread(s_load_buf, 1, size, f) == size;
@@ -1018,7 +1221,7 @@ static void menu_input(UiInput *in, uint16_t *prev, uint32_t *held_frames)
   if (pressed & B_B) in->back = true;
 }
 
-enum { MENU_LAUNCHER, MENU_PAUSE, MENU_WIFE };
+enum { MENU_LAUNCHER, MENU_PAUSE, MENU_WIFE, MENU_GODDESS, MENU_SUITOR };
 /* HM_UI_TEST=keys (u d l r A B L R X Y, one every 10 frames; @x,y the
  * pointer there, ! a left click there, ~ a right click) and
  * HM_UI_SHOT=dir: the menus' pictures, for checking them without a screen */
@@ -1057,6 +1260,8 @@ static int run_menu(int kind, bool in_game)
   int result = LA_NONE;
   if (kind == MENU_LAUNCHER) launcher_open(in_game);
   else if (kind == MENU_WIFE) wife_dialog_open();
+  else if (kind == MENU_GODDESS) goddess_dialog_open();
+  else if (kind == MENU_SUITOR) suitors_dialog_open();
   else pause_open();
   if (in_game) { memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw; }
   set_fast(false);
@@ -1074,6 +1279,16 @@ static int run_menu(int kind, bool in_game)
       bool done = wife_dialog_update(&in);
       memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
       wife_dialog_draw(s_ui, s_fw);
+      if (done) break;
+    } else if (kind == MENU_GODDESS) {
+      bool done = goddess_dialog_update(&in);
+      memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+      goddess_dialog_draw(s_ui, s_fw);
+      if (done) break;
+    } else if (kind == MENU_SUITOR) {
+      bool done = suitors_dialog_update(&in);
+      memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+      suitors_dialog_draw(s_ui, s_fw);
       if (done) break;
     } else if (kind == MENU_PAUSE) {
       if (in.back || in.key == SDL_SCANCODE_M) pause_action('B');
@@ -1129,12 +1344,84 @@ static void launcher_in_game(void)
   int r = run_menu(MENU_LAUNCHER, true);
   switch (r) {
   case LA_QUIT: quit_now(); break;
-  case LA_RESET: longjmp(s_jmp, J_RESET);
-  case LA_SWITCH_ROM: longjmp(s_jmp, J_SWITCH);
+  case LA_RESET: JUMP(J_RESET);
+  case LA_SWITCH_ROM: JUMP(J_SWITCH);
   case LA_SAVE_STATE: s_save_slot = launcher_slot(); break;
   case LA_LOAD_STATE: s_load_slot = launcher_slot(); break;
   default: break;
   }
+}
+
+/* tests (--headless --script-menus): a host dialog, the script's presses in
+ * place of the keys; the game stands still as in run_menu; "dump" and
+ * HM_VIDEO take the dialog's picture */
+static void video_frame(const uint8_t *px)
+{
+  static bool tried;
+  if (!tried) {
+    tried = true;
+    const char *out = getenv("HM_VIDEO");
+    if (out && *out) {
+      char cmd[1400];
+      snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgr0 -s %dx%d -r 60 -i - "
+               "-vf scale=iw*2:ih*2:flags=neighbor -c:v libx264 -pix_fmt yuv420p -crf 20 '%s'", s_fw, H, out);
+      s_video = popen(cmd, "w");
+    }
+  }
+  if (s_video) fwrite(px, 1, (size_t)s_fw * H * 4, s_video);
+}
+static void script_menu(int kind)
+{
+  if (kind == MENU_WIFE) wife_dialog_open();
+  else if (kind == MENU_SUITOR) suitors_dialog_open();
+  else pause_open();
+  memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw;
+  s_in_menu = true;
+  s_script_menu_px = (const uint8_t *)s_ui;
+  memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+  uint16_t prev = 0;
+  fprintf(stderr, "script f=%llu menu %s opened\n", (unsigned long long)s_frame,
+          kind == MENU_WIFE ? "wife" : kind == MENU_SUITOR ? "suitor" : "pause");
+  for (int guard = 0; guard < 36000; guard++) {
+    uint16_t held = s_nsteps ? script_tick() : 0;
+    if (s_quit) quit_now();
+    UiInput in; memset(&in, 0, sizeof in);
+    in.key = SDL_SCANCODE_UNKNOWN; in.pad_button = -1; in.mouse_x = in.mouse_y = -1;
+    uint16_t pressed = held & (uint16_t)~prev; prev = held;
+    in.held = held; in.pressed = pressed;
+    if (pressed & (B_A | B_START)) in.accept = true;
+    if (pressed & B_B) in.back = true;
+    bool done;
+    if (kind == MENU_WIFE) done = wife_dialog_update(&in);
+    else if (kind == MENU_SUITOR) done = suitors_dialog_update(&in);
+    else {
+      if (in.back) pause_action('B');
+      else {
+        if (in.accept) pause_action('A');
+        if (pressed & B_X) pause_action('X');
+        if (pressed & B_Y) pause_action('Y');
+        if (pressed & B_L) pause_action('L');
+        if (pressed & B_R) pause_action('R');
+        if (pressed & B_UP) pause_action('u');
+        if (pressed & B_DOWN) pause_action('d');
+        if (pressed & B_LEFT) pause_action('l');
+        if (pressed & B_RIGHT) pause_action('r');
+      }
+      done = !pause_is_open();
+    }
+    memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+    if (!done) {
+      if (kind == MENU_WIFE) wife_dialog_draw(s_ui, s_fw);
+      else if (kind == MENU_SUITOR) suitors_dialog_draw(s_ui, s_fw);
+      else pause_draw(s_ui, s_fw);
+    }
+    video_frame((const uint8_t *)s_ui);
+    s_frame++;
+    if (done) break;
+  }
+  s_script_menu_px = NULL;
+  s_in_menu = false;
+  fprintf(stderr, "script f=%llu menu closed\n", (unsigned long long)s_frame);
 }
 
 /* ── The end of a frame (every NMI) ───────────────────────────────────── */
@@ -1144,6 +1431,7 @@ static void end_of_frame(uint8_t *ram)
   int ml = 0, mr = 0;
   if (s_mods) mods_ws_margins(&ml, &mr);
   native_draw_frame(s_pixels, s_fw, ml, mr);
+  if (s_headless) video_frame(s_pixels);
   s_frame++;
   run_sound();
 
@@ -1175,11 +1463,37 @@ static void end_of_frame(uint8_t *ram)
   { static long d0 = -1, d1 = -1;                     /* HM_DUMP_FRAMES=a:b: every frame's picture and WRAM */
     if (d0 < 0) { const char *e = getenv("HM_DUMP_FRAMES"); d0 = 0; if (e) sscanf(e, "%ld:%ld", &d0, &d1); }
     if ((long)s_frame >= d0 && (long)s_frame <= d1) { char t[32]; snprintf(t, sizeof t, "fr%06ld", (long)s_frame); dump(t); } }
+  { static int ws = -2; static uint32_t last; if (ws == -2) ws = getenv("HM_WATCH_SLOT") ? atoi(getenv("HM_WATCH_SLOT")) : -1;
+    if (ws >= 0) {                                   /* tests: a slot's picture and place, when they change */
+      uint32_t at = 0xB586 + 0x40 * (uint32_t)ws;
+      int obj = g_ram[at + 0x12] | g_ram[at + 0x13] << 8;
+      int shown = obj < 40 ? g_ram[0x19C + obj * 0x24 + 2] | g_ram[0x19C + obj * 0x24 + 3] << 8 : -1;
+      uint32_t now = (uint32_t)(g_ram[at + 0x16] | g_ram[at + 0x17] << 8) << 20 ^ (uint32_t)(g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8) << 10 ^ (g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8)
+                     ^ (uint32_t)shown << 7 ^ (uint32_t)obj << 3 ^ g_ram[at + 1];
+      if (g_ram[at] && now != last)
+        fprintf(stderr, "SLOT f=%llu sprite %03X obj %d shown %03X flags %02X xy %d %d\n", (unsigned long long)s_frame, g_ram[at + 0x16] | g_ram[at + 0x17] << 8,
+                obj, shown, g_ram[at + 1], g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8, g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8);
+      last = now;
+    } }
+  static int watch_wife = -1;
+  if (watch_wife < 0) watch_wife = getenv("HM_WATCH_WIFE") != NULL;
+  if (watch_wife) {                                 /* tests: the wife's slot ($13) showing a picture of hers */
+    uint32_t at = 0xB586 + 0x40 * 0x13;
+    if (g_ram[at]) {
+      int obj = g_ram[at + 0x12] | g_ram[at + 0x13] << 8;
+      int shown = obj < 40 ? (g_ram[0x19C + obj * 0x24 + 2] | g_ram[0x19C + obj * 0x24 + 3] << 8) : -1;
+      if ((shown >= 0x2E2 && shown <= 0x2F7) || (shown >= 0x21E && shown <= 0x225))
+        fprintf(stderr, "WIFE f=%llu map %02X shown %03X slot %03X\n", (unsigned long long)s_frame, g_ram[HM_MAP_ID], shown,
+                g_ram[at + 0x16] | g_ram[at + 0x17] << 8);
+    }
+  }
   if (s_nsteps) pad |= script_tick();
   if (s_mods) { bool open = false; pad = mods_pad(pad, &open); if (open) s_want_launcher = true; }
   if (s_mods) pad = mods_mouse_pad(pad);
   if (s_mods) { bool key = s_bag_key || s_script_bag > 0; if (s_script_bag > 0) s_script_bag--; pad = mods_bag_pad(pad, key); }
   if (s_mods) pad = wife_pad(pad);
+  if (s_mods) pad = goddess_pad(pad);
+  if (s_mods) pad = suitors_pad(pad);
   native_set_pads(pad, 0);
   if (s_frame % 60 == 0) sram_save();
   if (s_quit) quit_now();
@@ -1189,17 +1503,40 @@ static void end_of_frame(uint8_t *ram)
     if (s_load_buf) {
       memcpy(s_load_buf, s_keep_buf, s_keep_cap);
       s_load_len = s_keep_cap; s_load_regs = s_keep_regs;
-      longjmp(s_jmp, J_ENDLESS);
+      JUMP(J_ENDLESS);
+    }
+  }
+  if (s_headless && s_load_slot) {                  /* the tests' "load" (the player's is the menu's, below) */
+    int slot = s_load_slot;
+    s_load_slot = 0;
+    if (state_read_file(slot)) { fprintf(stderr, "state %d loaded\n", slot); JUMP(J_STATE); }
+  }
+  if (s_headless && s_script_menus) {               /* tests: the host's dialogs, driven by the script */
+    if (s_mods && wife_dialog_wanted()) { script_menu(MENU_WIFE); native_set_pads(0, 0); }
+    if (s_mods && suitors_dialog_wanted()) { script_menu(MENU_SUITOR); native_set_pads(0, 0); }
+    if (s_script_pause) {
+      s_script_pause = false;
+      if (pause_can_open()) { script_menu(MENU_PAUSE); native_set_pads(0, 0); }
+      else fprintf(stderr, "script f=%llu pause: cannot open here\n", (unsigned long long)s_frame);
     }
   }
   if (s_headless) return;
 
+  { const char *e = getenv("HM_EVENT_AT");          /* HM_EVENT_AT=frame:group:script (tests) */
+    long fr; unsigned g, sc;
+    if (e && sscanf(e, "%ld:%x:%x", &fr, &g, &sc) == 3 && fr == (long)s_frame) {
+      HmRegs r = s_regs; r.d = 0; r.db = 0x7E; r.a = 0x15; r.x = (uint16_t)g; r.y = (uint16_t)sc;
+      hm_StartEventScriptLong(g_ram, &r);
+      fprintf(stderr, "event %X:%X started at %ld\n", g, sc, fr);
+    } }
   { const char *e = getenv("HM_MENU_AT");            /* HM_MENU_AT=frame:p|l[,frame:p|l] (tests) */
     for (; e && *e; e = strchr(e, ',') ? strchr(e, ',') + 1 : NULL) {
       const char *c = strchr(e, ':');
       if (atol(e) == (long)s_frame) { if (c && c[1] == 'p') s_want_pause = true; else s_want_launcher = true; }
     } }
   if (s_mods && wife_dialog_wanted()) { run_menu(MENU_WIFE, true); native_set_pads(0, 0); }
+  if (s_mods && goddess_dialog_wanted()) { run_menu(MENU_GODDESS, true); native_set_pads(0, 0); }
+  if (s_mods && suitors_dialog_wanted()) { run_menu(MENU_SUITOR, true); native_set_pads(0, 0); }
   if (s_want_pause) {
     s_want_pause = false;
     if (g_cfg.pause_menu && pause_can_open()) { run_menu(MENU_PAUSE, true); native_set_pads(0, 0); }
@@ -1219,7 +1556,7 @@ static void end_of_frame(uint8_t *ram)
     if (state_read_file(slot)) {
       char t[96]; snprintf(t, sizeof t, T("State %d loaded."), slot);
       host_toast(t);
-      longjmp(s_jmp, J_STATE);
+      JUMP(J_STATE);
     }
   }
   pace(true);
@@ -1441,6 +1778,7 @@ int main(int argc, char **argv)
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--script") && i + 1 < argc) script = argv[++i];
     else if (!strcmp(argv[i], "--headless")) s_headless = true;
+    else if (!strcmp(argv[i], "--script-menus")) s_script_menus = true;   /* tests: see script_menu */
     else if (!strcmp(argv[i], "--dump-dir") && i + 1 < argc) s_dump_dir = argv[++i];
     else if (!strcmp(argv[i], "--scale") && i + 1 < argc) cli_scale = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--fullscreen")) cli_full = true;
@@ -1565,7 +1903,7 @@ int main(int argc, char **argv)
   g_hm_frame_hook = end_of_frame;
   g_native_lag_frame = lag_frame;
   s_booted = true;
-  switch ((s_jump = setjmp(s_jmp))) {
+  switch ((s_jump = SET_JUMP())) {
   case J_START: boot(); break;
   case J_SWITCH:
     if (!use_rom(g_cfg.rom)) host_toast(T("That ROM could not be opened."));

@@ -11,7 +11,8 @@
  * Drawn at the console's resolution, 256x224, so its pixels are the game's
  * size: a checkered floor, wooden frames with parchment inside, pixel type
  * and 16x16 item icons (ui.c). The girls' faces are the game's own sprites,
- * read from your ROM when the menu opens (kGirls).
+ * read from your ROM when the menu opens (kFaces); the Goddess is a sixth.
+ * With the male suitors on, up and down on the hearts page show theirs.
  *
  * Pages (L / R):
  *   Tools   the hand and backpack at the top, the tool shed as a grid.
@@ -38,6 +39,8 @@
 #include "ui.h"
 #include "i18n.h"
 #include "pause.h"
+#include "goddess.h"
+#include "suitors.h"
 #include "config.h"
 #include "mods.h"
 
@@ -50,6 +53,7 @@ static struct {
   int cx, cy;            /* tools cursor: cy -1 = the top slots (cx 0 hand, 1 bag) */
   char message[96];      /* the tools page's feedback line */
   bool live;             /* drawn for a second screen while the game goes on */
+  int page;              /* hearts: 0 the girls, 1 the suitors (when on) */
 } s;
 
 /* ── Game data ───────────────────────────────────────────────────────── */
@@ -71,6 +75,7 @@ static const char *tool_name(uint8_t id)
   if (id == 0) return T("(nothing)");
   if (id == 0x19) return T("Chicken Feed");
   if (id == 0x1A) return T("Cow Feed");
+  if (id == 0x18 && goddess_golden_feather()) return T("Golden Feather");   /* the Goddess's (goddess.c) */
   for (int i = 0; i < NTOOLS; i++) if (kTools[i].id == id) return T(kTools[i].name);
   return "?";
 }
@@ -134,6 +139,14 @@ static void tool_icon(int x, int y, uint8_t id)
 {
   uint32_t px[256];
   if (id >= 1 && id <= 0x1A && (mods_item_sprite((uint8_t)(0x29 + id), 3, px) || mods_item_sprite((uint8_t)(0x29 + id), 0, px))) {
+    if (id == 0x18 && goddess_golden_feather())      /* the Golden Feather: its blues made gold */
+      for (int k = 0; k < 256; k++) {
+        uint32_t c = px[k];
+        int r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF;
+        if (!c || b <= r || b <= g) continue;
+        int l = (r + g + b * 2) / 4;                 /* its lightness, 0-255 */
+        px[k] = UI_RGB((uint32_t)(l + 96 > 255 ? 255 : l + 96) << 16 | (uint32_t)(l + 64 > 255 ? 255 : l + 64) << 8 | (uint32_t)(l / 3));
+      }
     for (int j = 0; j < 16; j++)
       for (int i = 0; i < 16; i++) if (px[j * 16 + i]) ui_px(x + i, y + j, px[j * 16 + i]);
     return;
@@ -209,36 +222,45 @@ static void action_y(void)   /* put the hand (or the selected bag) item away */
   char m[96]; snprintf(m, sizeof m, T("Put away: %s"), tool_name(id)); say(m);
 }
 
-/* ── The girls' faces: the game's own sprites, read from your ROM ────── */
-/* Front-facing frame of each girl in the NPC sprite sheet ($8F:8000, file
- * 0x78000: 4bpp tiles, 16 per 0x200-byte row; a frame is 2 tiles wide, its
- * top two rows are the head) and her sprite palette ($A9:DE20.., the game's
- * OBJ palette table). Found by watching the flower festival: talking to each
- * girl raised exactly one heart counter, and the tiles she was drawn with
- * matched these ROM bytes. Hearts order: Maria, Ann, Nina, Ellen, Eve. */
-static const struct { uint32_t frame, palette; } kGirls[5] = {
+/* ── The faces: the game's own sprites, read from your ROM ───────────── */
+/* Front-facing frame of each one in the NPC sprite sheets ($8F:8000 on,
+ * file 0x78000: 4bpp tiles, 16 per 0x200-byte row; a frame is 2 tiles
+ * wide, its top two rows are the head) and the sprite palette it is drawn
+ * with ($A9:DE20.., the game's OBJ palette table). The girls were found by
+ * watching the flower festival: talking to each girl raised exactly one
+ * heart counter, and the tiles she was drawn with matched these ROM bytes.
+ * The Goddess is her praying frame (the scene at her pond), a few rows
+ * below the townsfolk, with the table's last palette: green hair, white
+ * dress. Hearts order: Maria, Ann, Nina, Ellen, Eve, then the Goddess. */
+/* The suitors are found the same way (native/suitors.c, suitors_face):
+ * their front frames, all with the table's fifth palette. */
+enum { GIRL_FACES = 6, FACE_GODDESS = 5, FACES = GIRL_FACES + 5 };
+static struct { uint32_t frame, palette; } kFaces[FACES] = {
   { 0x078200, 0x14DE20 },   /* Maria: blue hair */
   { 0x078B00, 0x14DE20 },   /* Ann: orange ponytail */
   { 0x07B2C0, 0x14DE40 },   /* Nina: pink hair */
   { 0x07A280, 0x14DE80 },   /* Ellen: brown hair */
   { 0x07A3C0, 0x14DE40 },   /* Eve: blonde */
+  { 0x088C00, 0x14E000 },   /* the Goddess: green hair, white dress */
 };
-static uint32_t s_face[5][16 * 16];
+static uint32_t s_face[FACES][16 * 16];
 static bool s_faces_ok;
 
 static void load_faces(void)
 {
   if (s_faces_ok || !g_rom) return;
-  for (int g = 0; g < 5; g++) {
+  for (int i = 0; i < suitors_count() && GIRL_FACES + i < FACES; i++)
+    kFaces[GIRL_FACES + i].frame = suitors_face(i), kFaces[GIRL_FACES + i].palette = 0x14DE80;
+  for (int g = 0; g < FACES; g++) {
     uint32_t pal[16];
     for (int i = 0; i < 16; i++) {
-      uint16_t v = g_rom[kGirls[g].palette + i * 2] | g_rom[kGirls[g].palette + i * 2 + 1] << 8;
+      uint16_t v = g_rom[kFaces[g].palette + i * 2] | g_rom[kFaces[g].palette + i * 2 + 1] << 8;
       uint32_t r = (v & 31) << 3, gg = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
       pal[i] = i ? (0xFF000000u | r << 16 | gg << 8 | b | (r >> 5) << 16 | (gg >> 5) << 8 | (b >> 5)) : 0;
     }
     for (int ty = 0; ty < 2; ty++)
       for (int tx = 0; tx < 2; tx++) {
-        const uint8_t *t = g_rom + kGirls[g].frame + ty * 0x200 + tx * 0x20;
+        const uint8_t *t = g_rom + kFaces[g].frame + ty * 0x200 + tx * 0x20;
         for (int y = 0; y < 8; y++)
           for (int x = 0; x < 8; x++) {
             int b = 7 - x;
@@ -465,27 +487,58 @@ static uint32_t heart_colour(unsigned v)
   return tier[7];
 }
 
-static void draw_hearts(int x, int y)
+static void draw_suitors(int x, int y)
 {
-  static const char *names[5] = { "Maria", "Ann", "Nina", "Ellen", "Eve" };
   load_faces();
-  for (int i = 0; i < 5; i++) {
-    int ry = y + i * 19;
-    unsigned v = hm_rd16(g_ram, HM_HEARTS_BASE + i * 2);
-    if (v > 999) v = 999;
-    /* portrait frame */
+  int rows = suitors_count(), step = 19;
+  for (int i = 0; i < rows; i++) {
+    int ry = y + i * step;
+    unsigned v = (unsigned)suitors_love(i);
     ui_rect(x, ry, 18, 18, C_WOOD_EDGE);
     ui_rect(x + 1, ry + 1, 16, 16, C_PAPER_DARK);
     if (s_faces_ok)
       for (int j = 0; j < 16; j++)
-        for (int k = 0; k < 16; k++) ui_px(x + 1 + k, ry + 1 + j, s_face[i][j * 16 + k]);
-    ui_text(UI_BODY, x + 24, ry + 13, T(names[i]), C_INK);
+        for (int k = 0; k < 16; k++) ui_px(x + 1 + k, ry + 1 + j, s_face[GIRL_FACES + i][j * 16 + k]);
+    const char *name = T(suitors_name(i));
+    ui_text(UI_BODY, x + 24, ry + 13, name, suitors_is_husband(i) ? C_RED : C_INK);
     unsigned full = (v + 50) / 100;
     uint32_t col = heart_colour(v);
-    for (int h = 0; h < 10; h++) ui_heart(x + 76 + h * 9, ry + 6, col, (unsigned)h < full);
+    int hx = 24 + ui_text_w(UI_BODY, name) + 5;      /* the hearts after the name (long ones: "Papá de Ann") */
+    if (hx < 76) hx = 76;
+    if (hx > 120) hx = 120;
+    for (int h = 0; h < 10; h++) ui_heart(x + hx + h * 9, ry + 6, col, (unsigned)h < full);
     char num[8]; snprintf(num, sizeof num, "%u", v);
     ui_text_r(UI_SMALL, x + 236, ry + 12, num, C_INK_SOFT);
-    if (i < 4) ui_hline(x + 22, ry + 18, 214, C_PAPER_LINE);
+    if (i < rows - 1) ui_hline(x + 22, ry + step - 1, 214, C_PAPER_LINE);
+  }
+}
+
+static void draw_hearts(int x, int y)
+{
+  if (s.page && g_cfg.male_suitors) { draw_suitors(x, y); return; }
+  static const char *names[5] = { "Maria", "Ann", "Nina", "Ellen", "Eve" };
+  load_faces();
+  int rows = g_cfg.goddess ? 6 : 5, step = rows == 6 ? 16 : 19;
+  int fs = rows == 6 ? 16 : 18, ty = rows == 6 ? 12 : 13, hy = rows == 6 ? 4 : 6;   /* a frame, the text, the hearts */
+  for (int i = 0; i < rows; i++) {
+    int ry = y + i * step;
+    unsigned v = i < 5 ? hm_rd16(g_ram, HM_HEARTS_BASE + i * 2) : g_hm_goddess_hearts;
+    if (v > 999 && i < 5) v = 999;
+    if (v > 1000) v = 1000;
+    /* portrait frame */
+    ui_rect(x, ry, fs, fs, C_WOOD_EDGE);
+    ui_rect(x + 1, ry + 1, fs - 2, fs - 2, C_PAPER_DARK);
+    int cut = (18 - fs) / 2;                         /* six rows: the pictures lose a pixel each side */
+    if (s_faces_ok)
+      for (int j = 0; j < fs - 2; j++)
+        for (int k = 0; k < fs - 2; k++) ui_px(x + 1 + k, ry + 1 + j, s_face[i][(j + cut) * 16 + k + cut]);
+    ui_text(UI_BODY, x + 24, ry + ty, i < FACE_GODDESS ? T(names[i]) : T("Goddess"), C_INK);
+    unsigned full = (v + 50) / 100;
+    uint32_t col = heart_colour(v);
+    for (int h = 0; h < 10; h++) ui_heart(x + 76 + h * 9, ry + hy, col, (unsigned)h < full);
+    char num[8]; snprintf(num, sizeof num, "%u", v);
+    ui_text_r(UI_SMALL, x + 236, ry + ty - 1, num, C_INK_SOFT);
+    if (i < rows - 1) ui_hline(x + 22, ry + step - 1, 214, C_PAPER_LINE);
   }
 }
 
@@ -657,9 +710,13 @@ static void draw_textbox(void)
     ui_text(UI_SMALL, x, 205, help, C_INK_SOFT);
   } else if (s.tab == 3) {
     animal_details(x);
+  } else if (s.tab == 1 && s.page && g_cfg.male_suitors) {
+    ui_text(UI_SMALL, x, 192, T("Marks: 500 heart event · 1000 Blue Feather"), C_INK);
+    ui_text(UI_SMALL, x, 201, T("Up / Down  the girls"), C_INK_SOFT);
   } else if (s.tab == 1) {
     ui_text(UI_SMALL, x, 192, T("Marks: 200 heart event · 450 first child ·"), C_INK);
-    ui_text(UI_SMALL, x, 201, T("650 second child · maximum 999"), C_INK);
+    ui_text(UI_SMALL, x, 201, g_cfg.male_suitors ? T("650 second child · Up / Down  the men")
+                                                 : T("650 second child · maximum 999"), C_INK);
   } else {
     char d[96];
     snprintf(d, sizeof d, T("%s, %s %u, Year %u"), T(kDays[g_ram[HM_WEEKDAY] % 7]),
@@ -692,6 +749,7 @@ static void render(void)
 static void move(int dx, int dy)
 {
   if (s.tab == 3) { animals_move(dx, dy); return; }
+  if (s.tab == 1 && dy && g_cfg.male_suitors) { s.page ^= 1; return; }
   if (s.tab != 0) { if (dx) s.tab = (s.tab + ntabs() + dx) % ntabs(); return; }
   s.message[0] = 0;
   if (dy) {

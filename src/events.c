@@ -571,11 +571,21 @@ static void object_call(uint8_t *ram, HmRegs *r, uint16_t ret, void (*fn)(uint8_
 
 void hm_UpdateSlotSprite(uint8_t *ram, HmRegs *r)
 {
+  if (g_hm_slot_picture)                         /* the native build's (hm_decomp.h) */
+    g_hm_slot_picture(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, 0) & 0x1FFFF);
   uint8_t flags = slot8(ram, r, SLOT_FLAGS);
   r->a = (uint16_t)((r->a & 0xFF00) | (flags & 0x10));
   if (!(flags & 0x10)) {
+    uint16_t before = hm_bus_rd16(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_SPRITE));
     jsr(ram, r, RET_WANDER, hm_WanderSlot);
     jsr(ram, r, RET_STEP, hm_StepSlot);
+    /* a walk's turn picks its picture from the slot's walking table: dressed
+     * again before the object takes it (or the other picture shows a frame) */
+    if (g_hm_slot_picture && hm_bus_rd16(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_SPRITE)) != before) {
+      uint16_t a = r->a, y = r->y; uint8_t c = r->c;
+      g_hm_slot_picture(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, 0) & 0x1FFFF);
+      r->a = a; r->y = y; r->c = c;                   /* the hook is the host's: the leftovers as they were */
+    }
   }
   static const struct { uint8_t field, dp; } to_object[5] = {
     { SLOT_OBJECT, HM_OBJ_NUMBER }, { SLOT_ANIMATION, HM_OBJ_FLIP }, { SLOT_X, HM_OBJ_X }, { SLOT_Y, HM_OBJ_Y },

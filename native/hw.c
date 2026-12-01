@@ -325,24 +325,36 @@ static void machine_saveload(MemSli *m)
   dma_saveload(s->dma, &m->sli);
   apu_saveload(s->apu, &m->sli);
 }
-size_t native_state_size(void)
+/* After the machine, the mods' own memory (mods_saveload: the suitors'
+ * love, a scene of theirs going on...). A state saved before the mods kept
+ * theirs (the machine alone) still loads: the mods are told it carried
+ * nothing of theirs (mods_state_loaded). */
+static void mods_part(MemSli *m) { mods_saveload(&m->sli); }
+static size_t part_size(void (*part)(MemSli *))
 {
   MemSli m = { { mem_func, NULL }, NULL, 0, 0, false, false };
-  machine_saveload(&m);
+  part(&m);
   return m.pos;
 }
+size_t native_state_size(void) { return part_size(machine_saveload) + part_size(mods_part); }
+bool native_state_size_ok(size_t size) { return size == native_state_size() || size == part_size(machine_saveload); }
 bool native_state_save(uint8_t *buf, size_t cap)
 {
   MemSli m = { { mem_func, NULL }, buf, 0, cap, false, false };
   machine_saveload(&m);
+  mods_part(&m);
   return !m.err;
 }
 bool native_state_load(const uint8_t *buf, size_t size)
 {
-  if (size != native_state_size()) return false;
+  bool with_mods = size == native_state_size();
+  if (!with_mods && size != part_size(machine_saveload)) return false;
   MemSli m = { { mem_func, NULL }, (uint8_t *)buf, 0, size, true, false };
   machine_saveload(&m);
-  return !m.err;
+  if (with_mods) mods_part(&m);
+  if (m.err) return false;
+  mods_state_loaded(with_mods);
+  return true;
 }
 
 /* A new start (another ROM, a reset): the chips as at power on. */
@@ -358,4 +370,11 @@ void native_hw_reset(const uint8_t *rom, uint32_t rom_size)
   s->multiplyA = 0; s->multiplyResult = 0; s->divideA = 0; s->divideResult = 0;
   s_nmi_flag = false; s_wait = 0; g_snesrecomp_last_hdmaen = 0;
   s_pad[0] = s_pad[1] = 0;
+}
+
+/* tests (HM_DUMP_VRAM): VRAM, CGRAM, OAM and the high OAM, one after the other */
+void native_dump_ppu(FILE *f)
+{
+  fwrite(g_ppu->vram, 1, sizeof g_ppu->vram, f); fwrite(g_ppu->cgram, 1, sizeof g_ppu->cgram, f);
+  fwrite(g_ppu->oam, 1, sizeof g_ppu->oam, f); fwrite(g_ppu->highOam, 1, sizeof g_ppu->highOam, f);
 }

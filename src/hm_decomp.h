@@ -300,6 +300,55 @@ extern uint8_t g_hm_seeds_used[5];
  * the saved game's +5C-+5E by SaveGameSlot / LoadGameSlot */
 extern int g_hm_wife_on;
 extern uint16_t g_hm_wife_until;
+/* g_hm_goddess_on: the Harvest Goddess's hearts (native/goddess.c) are on;
+ * her hearts (0-1000), the day of the last offering that counted and her
+ * flags are kept in the saved game's unused +26 to +2B by SaveGameSlot /
+ * LoadGameSlot. g_hm_spring_offer: called with each item thrown into the
+ * mountain's small pond, tile $F4 (items.c, the goddess's: event $17), before the game's own handling. */
+extern int g_hm_goddess_on;
+extern uint16_t g_hm_goddess_hearts, g_hm_goddess_day;
+extern uint8_t g_hm_goddess_flags;
+extern void (*g_hm_spring_offer)(uint8_t *ram, uint8_t item);
+/* g_hm_suitors_on: the men of the town who can be courted (native/suitors.c)
+ * are on. g_hm_suitor: each one's love, 0-1000 in steps of 4 (the rest of
+ * the word is the host's, for the day: not saved). g_hm_suitor_events: bit
+ * n, suitor n's heart event is over. g_hm_suitor_wed: bits 0-2 who is the
+ * husband or the fiance (suitor + 1, 0 nobody), bit 3 engaged, bit 4
+ * married, bits 5-7 the nights left until the wedding. The diary keeps them
+ * in its free bytes (SaveGameSlot / LoadGameSlot): each love / 4 in
+ * +1B-+1F, the events in +2C, the wedding in +2D, with +5F = $5D. Nothing
+ * of the day is kept: the diary is written at night, the day is over. */
+enum { HM_SUITORS = 5 };
+extern int g_hm_suitors_on;
+extern uint16_t g_hm_suitor[HM_SUITORS];
+extern uint8_t g_hm_suitor_events, g_hm_suitor_wed;
+/* g_hm_feather_used: called when the Blue Feather is used (shown), by
+ * ToolUsedBlueFeather (toolused.c), after the game's own work: the native
+ * build's goddess takes it as a proposal at her pond. */
+extern void (*g_hm_feather_used)(void);
+/* g_hm_script_text: when set, called by the scripts' StartTextBox commands
+ * (eventcmds.c) with the text's number before the game's box opens; if it
+ * returns true, the game's box is not opened (the host shows its own) and
+ * the script goes on. Unset (the default), the game runs as before. */
+extern bool (*g_hm_script_text)(uint8_t *ram, uint16_t text);
+/* g_hm_slot_picture: when set, called by UpdateSlotSprite (events.c) with
+ * each event slot's address in ram[] before the slot's picture goes to its
+ * game object, so the host can dress a slot as someone else (the
+ * goddess's wedding, native/goddess.c). It may change the slot's sprite
+ * (+16) and flip (+14) and set flag $04 (+01). Off: the game as it is. */
+extern void (*g_hm_slot_picture)(uint8_t *ram, uint32_t slot);
+/* g_hm_night_wife: when set, called by NightReset (day.c) just before
+ * WifePregnancyAndChildren (done = false) and just after it (done = true),
+ * so the host can let the night's wife routine count a wife the game does
+ * not know about (the goddess's children, native/goddess.c). Off: the game
+ * as it is. */
+extern void (*g_hm_night_wife)(uint8_t *ram, bool done);
+/* g_hm_map_events: when set, called by StartMapEvents (mapevents.c) just
+ * before the routine of the map being entered (done = false) and just after
+ * it (done = true), so the host can have the game place someone it does
+ * not know about as one it does (the male suitors' husband as the wife,
+ * native/suitors.c). Off: the game as it is. */
+extern void (*g_hm_map_events)(uint8_t *ram, bool done);
 extern uint16_t (*g_hm_year_suffix)(uint16_t x, uint16_t rom_value);
 /* the loops' own entries the host needs (not checked on their own) */
 void hm_IntroDemoCheck(uint8_t *ram, HmRegs *r);    /* intro.c: the demo check */

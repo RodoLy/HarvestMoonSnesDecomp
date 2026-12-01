@@ -17,6 +17,7 @@ extern void (*g_native_lag_frame)(void);
 extern uint32_t g_native_ppu_flags;
 #include <stddef.h>
 size_t native_state_size(void);
+bool native_state_size_ok(size_t size);      /* this build's, or one saved before the mods kept theirs */
 bool native_state_save(uint8_t *buf, size_t cap);
 bool native_state_load(const uint8_t *buf, size_t size);
 void native_hw_reset(const uint8_t *rom, uint32_t rom_size);
