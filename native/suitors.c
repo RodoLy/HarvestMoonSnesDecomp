@@ -231,6 +231,16 @@ static const Suitor kSuitors[HM_SUITORS] = {
       "There's a crate by your door with a big drawing of you on it, and the words: \"My hero. Never give up!\"" } },
 };
 
+/* The New Year (spring 1), at the top of the mountain where the town waits
+ * for the sun: his word for the year, after the game's own (of the five,
+ * the game brings Ann's father) */
+static const char *const kNewYear[HM_SUITORS] = {
+  "Happy New Year! I made a wish when the sun came up. I won't tell you what it was... but you're in it.",
+  "Happy New Year. This year I'll build something that lasts. Maybe more than a house.",
+  "Happy New Year. Another year of the shop, Ann says. I hope another year of your visits, too.",
+  "Happy New Year! New year, same route. Your farm is still my favourite stop.",
+  "Happy New Year! My resolution: become a real shipper. And talk to you more. Never give up!",
+};
 /* At the festivals, before the dance: what each says (the Flower Festival,
  * the Harvest Festival), as the town's people have their festival lines. */
 static const char *const kFestival[HM_SUITORS][2] = {
@@ -371,6 +381,21 @@ static const char *const kAnnFest[4][2] = {
     "Who's watching the baby today? ...The Harvest Sprites? Then it's in good hands." },
   { "Next year I'll bring my little brothers and sisters. Dad says that's what festivals are for.",
     "A whole family at the festival... Mom would have loved to see Dad this happy." },
+};
+/* ...on the autumn 20 festival, the egg hunt (her father is not there: the
+ * game brings him to the others, not to this one) */
+static const char *const kAnnEggs[4] = {
+  "Dad stayed home. He says egg hunts are for young people. I'll find one for him... and one for you!",
+  "Next year the little one can hunt eggs with us! I'll show them all the good hiding places.",
+  "I'm saving the prettiest egg for the baby. Dad says it's too small to hold one. I'll keep it until it isn't.",
+  "Two little ones at home means two eggs to find! Dad stayed with them. Come on, help me look!",
+};
+/* ...and on Thanksgiving (winter 10), when she bakes a cake as the girls do */
+static const char *const kAnnThanks[4] = {
+  "I baked a cake for Thanksgiving. Dad says it's the first one he's eaten without being scared. To my new family!",
+  "Next Thanksgiving I'll bake a tiny cake too, for the little one the Sprites will bring.",
+  "I baked a little cake for the baby. Dad says babies can't eat cake. Then I'll eat it for them.",
+  "Three cakes this year: one for you two, and one for each little one. Being a big sister is a lot of baking.",
 };
 enum { ANN_FROM = 0x226, ANN_TO = 0x22D };            /* her pictures (the festivals' slot of hers) */
 /* Married to her father, Ann keeps the family's store (map $22, the door
@@ -1582,6 +1607,23 @@ static bool dad_at_store(void)
   return husband() == 2 && !a_wife() && !town_day() && dad_store_day() &&
          g_ram[HM_HOUR] >= DAD_GOES_FROM && g_ram[HM_HOUR] < STORE_TO;
 }
+/* Thanksgiving (winter 10) before 17:00 the town's people are out (group
+ * $27): Ann's father by his store, the trainee, Eve's fan. Married to one
+ * of them, that one is him: out with them, not at home. */
+static bool husband_in_town(void)
+{
+  int h = husband();
+  return (h == 0 || h == 2 || h == 4) && date_is(WINTER, 10) && g_ram[HM_HOUR] < 17;
+}
+/* (from the picture hook) the wife's place at home empty while he is out:
+ * at the store (his days) or in town */
+static bool husband_away(uint32_t at)
+{
+  if (!married_to_him() || !wife_slot(at) || !home_map(g_ram[HM_MAP_ID]) || (!dad_at_store() && !husband_in_town())) return false;
+  if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
+  g_ram[at + SLOT_FLAGS] |= 0x40;
+  return true;
+}
 /* her father's pictures as hers: front, back, side, two each, then a side */
 static int ann_picture(int sprite) { int k = sprite - DAD_FROM; return ANN_FROM + (k < 6 ? k : 4); }
 /* (from the picture hook) the slot at the counter is her; her own elsewhere is
@@ -1590,11 +1632,6 @@ static bool ann_store_picture(uint32_t at)
 {
   if (husband() != 2 || a_wife() || !married_to_him()) return false;
   int sprite = slot16(at, SLOT_SPRITE), map = g_ram[HM_MAP_ID];
-  if (wife_slot(at) && dad_at_store() && home_map(map)) {   /* his day at the store: not at home */
-    if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
-    g_ram[at + SLOT_FLAGS] |= 0x40;
-    return true;
-  }
   if (dad_store_day() && g_ram[HM_HOUR] >= DAD_GOES_FROM) return false;   /* he keeps it: the store and Ann as the game has them */
   if (map == STORE_MAP && sprite >= DAD_FROM && sprite <= DAD_TO && !wife_slot(at)) {
     s_counter_slot = at;
@@ -1617,7 +1654,7 @@ static bool ann_store_picture(uint32_t at)
 static void dressed(uint8_t *ram, uint32_t at)
 {
   if (s_prev_picture && s_prev_picture != dressed) s_prev_picture(ram, at);
-  if (left_out(at) || partner_picture(at) || ann_store_picture(at) || wedding_ann(at) || ending_people(at)) return;
+  if (left_out(at) || partner_picture(at) || husband_away(at) || ann_store_picture(at) || wedding_ann(at) || ending_people(at)) return;
   if (married_to_him() && wife_slot(at)) {          /* the wife the game places is him */
     int to = wife_picture(&kSuitors[husband()], slot16(at, SLOT_SPRITE));
     if (to < 0) return;
@@ -1685,7 +1722,8 @@ static bool ann_talk(int *slot)
     if (town_day() && s_ann_heard_day != today()) { s_ann_heard_day = today(); return false; }   /* the game's first */
     s_ann_day = today();
     *slot = n;
-    say(town_day() ? kAnnFest[children()][today() & 1] : kAnn[children()][today() & 1]);
+    say(date_is(WINTER, 10) ? kAnnThanks[children()] : date_is(AUTUMN, 20) ? kAnnEggs[children()] :
+        town_day() ? kAnnFest[children()][today() & 1] : kAnn[children()][today() & 1]);
     return true;
   }
   return false;
@@ -1728,6 +1766,10 @@ uint16_t suitors_pad(uint16_t pad)
   else if (star_night_with(who)) star_night_talk(who);
   else if (festival_map() && !(g_hm_suitor[who] & TALKED)) {   /* the festival: his line for it */
     say(kFestival[who][g_ram[HM_MAP_ID] == HARVEST_FESTIVAL]);
+    g_hm_suitor[who] |= TALKED; add_love(who, TALK_LOVE);
+  }
+  else if (date_is(SPRING, 1) && who != husband() && !(g_hm_suitor[who] & TALKED)) {   /* the New Year's word */
+    say(kNewYear[who]);
     g_hm_suitor[who] |= TALKED; add_love(who, TALK_LOVE);
   }
   else talk(who);
