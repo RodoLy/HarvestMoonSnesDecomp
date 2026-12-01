@@ -296,6 +296,8 @@ static void propose(void)
   say("A Golden Feather... for me? Yes. Yes, I'll marry you! In a week, at the church.");
 }
 
+static void wedding_pose(void);
+static void married_pose(void);
 void goddess_frame(void)
 {
   g_hm_goddess_on = g_cfg.goddess;
@@ -304,7 +306,7 @@ void goddess_frame(void)
   g_hm_script_text = g_cfg.goddess ? scene_text : NULL;
   g_hm_night_wife = g_cfg.goddess ? night_wife : NULL;
   if (g_cfg.goddess && hm_diary_loaded(g_ram)) { seller_sunday(); golden_shown(); lend_for_ending(g_ram); }
-  if (g_cfg.goddess) bride_lift();
+  if (g_cfg.goddess) { bride_lift(); wedding_pose(); married_pose(); }
   if (s_feather_used) {
     s_feather_used = false;
     if (g_cfg.goddess && hm_diary_loaded(g_ram) && facing_her_pond() && s_scene == NO_SCENE) {
@@ -393,6 +395,177 @@ static void bride_lift(void)
     if (x < sx - 16 || x > sx + 8 || y < sy - 40 || y > sy + 8) continue;
     g_ppu->oam[2 * i] = (uint16_t)(x | (y - BRIDE_LIFT) << 8);
   }
+}
+/* Her poses, drawn for the native build: the game has her only from the
+ * front, her hands together ($315). From the side (looking left; the
+ * object's flip looks right), from the back, and from the front with her
+ * eyes shut as the others' (now and then, as a blink). Her object keeps the
+ * game's picture, two pieces of 16x16; its pieces' tiles in the picture
+ * chip's memory are written with the pose every frame (the front: the
+ * game's own, written back), and the flip set in its object list, after
+ * the game made it and before the frame is drawn (as bride_lift). One
+ * letter a pixel: the colour in her palette, '.' none; the rows from 14
+ * pixels over her feet' line (-14) down to 9 under it. */
+enum { POSE_FRONT, POSE_BLINK, POSE_SIDE, POSE_BACK, POSES, POSE_TOP = -14 };
+static const char *const kPose[POSES][24] = {
+  { /* the game's own */
+    "......eeeee.....",
+    "....ee76667ee...",
+    "...e766363367e..",
+    "..e76366766367e.",
+    "..e63667776636e.",
+    ".e76367ccc76367e",
+    ".e7667cbabc7667e",
+    ".e677cbaaabc776e",
+    ".e6eebeeaeebee6e",
+    ".eebbcababacbbee",
+    ".e7eecbbebbcee7e",
+    ".e667ecbebce766e",
+    ".e67eeedddeee66e",
+    ".e7eff1ebe1ffe6e",
+    ".ee1ffebebeff1ee",
+    ".ee1febbebbef1ee",
+    ".e6eebbefebbee6e",
+    ".e6ebbe111ebbe6e",
+    ".e77ee1fff1ee77e",
+    "..ee11fffff11ee.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+  { /* her eyes closed as the others' */
+    "......eeeee.....",
+    "....ee76667ee...",
+    "...e766363367e..",
+    "..e76366766367e.",
+    "..e63667776636e.",
+    ".e76367ccc76367e",
+    ".e7667cbabc7667e",
+    ".e677cbaaabc776e",
+    ".e6ebbeeaeebbe6e",
+    ".eebbcabaabcbbee",
+    ".e7eecbbabbcee7e",
+    ".e667ecbcbce766e",
+    ".e67eeedddeee66e",
+    ".e7eff1ebe1ffe6e",
+    ".ee1ffebebeff1ee",
+    ".ee1febbebbef1ee",
+    ".e6eebbefebbee6e",
+    ".e6ebbe111ebbe6e",
+    ".e77ee1fff1ee77e",
+    "..ee11fffff11ee.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+  { /* from the side, looking left */
+    "......eeeee.....",
+    "....ee66666ee...",
+    "...e666677666e..",
+    "..e66667666767e.",
+    "..e66676667667e.",
+    "..eaab76676667e.",
+    ".eaaab76676767e.",
+    ".eaeeb76676767e.",
+    "eaaaab76676767e.",
+    ".eaacb76676767e.",
+    ".ecaab76676767e.",
+    "..ecbb76676767e.",
+    "...eeb76676767e.",
+    "..ebbe76676767e.",
+    ".ebbaee6676767e.",
+    ".ebbbe1e676677e.",
+    "..eee1ffe67677e.",
+    "...e1fffe6677e..",
+    "...e1ffffe77e...",
+    "..e1ffffff1e....",
+    "..e1fffffff1e...",
+    ".e11ffffff11e...",
+    "..ee11fff11ee...",
+    "....eeeeeee.....",
+  },
+  { /* from the back */
+    "......eeeee.....",
+    "....ee66666ee...",
+    "...e6666666666e.",
+    "..e66666666666e.",
+    "..e66676667666e.",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7766766676677e",
+    ".ee776766676677e",
+    ".e1e76766676e1ee",
+    ".e1fe7766677ef1e",
+    ".e1fe7766677ef1e",
+    "..e1fe76667ef1e.",
+    "...e1fe777ef1e..",
+    "..e1fffeeefff1e.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+};
+static void pose_tiles(uint16_t attr, int pose, int piece_y)   /* piece_y: -16 the upper piece, 0 the lower */
+{
+  int tile = attr & 0xFF, name = (attr >> 8) & 1;
+  uint32_t base = name ? PPU_objTileAdr2(g_ppu) : PPU_objTileAdr1(g_ppu);
+  for (int ty = 0; ty < 2; ty++)
+    for (int tx = 0; tx < 2; tx++) {
+      int t = ((tile + 16 * ty) & 0xF0) | ((tile + tx) & 0x0F);
+      uint32_t a = (base + (uint32_t)t * 16) & 0x7FFF;
+      for (int y = 0; y < 8; y++) {
+        int row = piece_y + 8 * ty + y - POSE_TOP;
+        uint8_t p[4] = { 0 };
+        for (int x = 0; x < 8; x++) {
+          char ch = row >= 0 && row < 24 ? kPose[pose][row][8 * tx + x] : '.';
+          int c = ch == '.' ? 0 : ch <= '9' ? ch - '0' : ch - 'a' + 10;
+          for (int b = 0; b < 4; b++) if (c >> b & 1) p[b] |= (uint8_t)(0x80 >> x);
+        }
+        g_ppu->vram[(a + y) & 0x7FFF] = (uint16_t)(p[0] | p[1] << 8);
+        g_ppu->vram[(a + 8 + y) & 0x7FFF] = (uint16_t)(p[2] | p[3] << 8);
+      }
+    }
+}
+/* her slot's two pieces (in her palette, around the slot) drawn in a pose */
+static void draw_pose(uint32_t slot, int palette, int pose, bool right)
+{
+  if (!g_ppu || !g_ram[slot]) return;
+  int sprite = slot16(slot, SLOT_SPRITE);
+  if (sprite != GODDESS_SPRITE && sprite != GODDESS_SPRITE + 1) return;
+  int sx = slot16(slot, SLOT_X) - hm_rd16(g_ram, HM_CAM_X), sy = slot16(slot, SLOT_Y) - hm_rd16(g_ram, HM_CAM_Y);
+  int found[2], n = 0;
+  for (int i = 0; i < 128 && n < 2; i++) {
+    uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
+    int x = pos & 0xFF, y = pos >> 8;
+    if (((attr >> 9) & 7) != palette || y >= 224) continue;
+    if (abs((int8_t)(uint8_t)(x - (sx - 8))) > 2 || y < sy - 40 || y > sy + 8) continue;
+    found[n++] = i;
+  }
+  if (n != 2) return;
+  int y0 = g_ppu->oam[2 * found[0]] >> 8, y1 = g_ppu->oam[2 * found[1]] >> 8;
+  int upper = y0 <= y1 ? found[0] : found[1], lower = y0 <= y1 ? found[1] : found[0];
+  pose_tiles(g_ppu->oam[2 * upper + 1], pose, -16);
+  pose_tiles(g_ppu->oam[2 * lower + 1], pose, 0);
+  for (int k = 0; k < 2; k++) {
+    int i = k ? lower : upper;
+    g_ppu->oam[2 * i + 1] = (uint16_t)((g_ppu->oam[2 * i + 1] & ~0x4000) | (right ? 0x4000 : 0));
+  }
+}
+static int s_pose = POSE_FRONT;
+static bool s_pose_right;
+static void wedding_pose(void)                 /* the bride's: turned to the groom (on her left) as the scene turns her */
+{
+  if (s_wedding != WEDDING_ON) return;
+  uint32_t bride = 0xB586u + 64u * SLOT_BRIDE;
+  draw_pose(bride, 0, slot16(bride, SLOT_SPRITE) == GODDESS_SPRITE + 1 ? POSE_SIDE : POSE_FRONT, false);
 }
 /* every frame; true while the wedding is being started or played */
 static bool wedding(uint8_t *ram)
@@ -1011,7 +1184,14 @@ static void float_frame(uint8_t *ram, bool hobby)
   int x = G.x / GLIDE_SUBPIXELS, y = G.y / GLIDE_SUBPIXELS - 2 - bob;   /* a little off the ground */
   move_slot(HER_SLOT, x, y);
   if (hobby && slot_runs_idle(SPARKLE_SLOT)) move_slot(SPARKLE_SLOT, x, y - 4);
-  int sprite = (G.frame % 150) < 12 ? GODDESS_SPRITE + 1 : GODDESS_SPRITE;
+  /* which way she floats: her pose (married_pose draws it) */
+  static int last_x = -1, last_y, still;
+  int vx = last_x < 0 ? 0 : G.x - last_x, vy = last_x < 0 ? 0 : G.y - last_y;
+  last_x = G.x; last_y = G.y;
+  if (abs(vx) > abs(vy) && abs(vx) > 2) { s_pose = POSE_SIDE; s_pose_right = vx > 0; still = 0; }
+  else if (abs(vy) > 2) { s_pose = vy < 0 ? POSE_BACK : POSE_FRONT; still = 0; }
+  else if (++still > 20) s_pose = POSE_FRONT;      /* resting: facing out */
+  int sprite = GODDESS_SPRITE;                       /* (her other picture, the blink, is drawn: married_pose) */
   if (slot16(HER_SLOT, SLOT_SPRITE) != sprite) {
     ram[HER_SLOT + SLOT_SPRITE] = (uint8_t)sprite; ram[HER_SLOT + SLOT_SPRITE + 1] = (uint8_t)(sprite >> 8);
     ram[HER_SLOT + SLOT_FLAGS] |= 0x04;
@@ -1021,6 +1201,14 @@ static void float_frame(uint8_t *ram, bool hobby)
     ram[SPARKLE_SLOT + SLOT_FLAGS] |= 0x04;
     ram[SPARKLE_SLOT + SLOT_LAST_SPRITE] ^= 1;       /* so the game redraws it */
   }
+}
+
+/* her pose, where she floats as a wife; from the front, now and then a blink */
+static void married_pose(void)
+{
+  if (!g_cfg.goddess || !(g_hm_goddess_flags & GODDESS_MARRIED) || !slot_runs_idle(HER_SLOT)) return;
+  int pose = s_pose == POSE_FRONT && (G.frame % 180) < 10 ? POSE_BLINK : s_pose;
+  draw_pose(HER_SLOT, HER_PALETTE, pose, pose == POSE_SIDE && s_pose_right);
 }
 
 /* Her day, as a wife's: at home in the morning (in one place, floating),
