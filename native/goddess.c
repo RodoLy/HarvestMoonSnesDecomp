@@ -261,7 +261,16 @@ static void call_her_out(void)
   g_hm_slot_picture = scene_picture;
 }
 static bool s_feather_used;
-static void feather_used(void) { s_feather_used = true; }
+/* Promised to her (or wed), the feather is hers: the girls are not to see
+ * it. The game marks it shown ($7F1F5E bit $0040) for the girls' scripts
+ * of this frame (Event_FacePlayerIfSpokenTo) and clears it once they ran;
+ * taken back here, at once, they never do. */
+static void feather_used(void)
+{
+  s_feather_used = true;
+  if (g_cfg.goddess && (g_hm_goddess_flags & (GODDESS_ENGAGED | GODDESS_MARRIED)))
+    hm_wr16(g_ram, HM_FLAGS_5E, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_5E) & ~0x0040));
+}
 
 static bool facing_her_pond(void)
 {

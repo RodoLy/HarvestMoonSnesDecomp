@@ -1073,7 +1073,14 @@ static void star_night_talk(int who)
  * nobody else, it is a yes, and the wedding is a week later. */
 static bool s_feather_used;
 static void (*s_prev_feather)(void);
-static void feather_used(void) { s_feather_used = true; if (s_prev_feather) s_prev_feather(); }
+static void feather_used(void)
+{
+  s_feather_used = true;
+  if (s_prev_feather) s_prev_feather();
+  /* promised to him (or wed): the girls are not to see it (as goddess.c) */
+  if (husband() >= 0 || (g_hm_suitor_wed & WED_ENGAGED))
+    hm_wr16(g_ram, HM_FLAGS_5E, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_5E) & ~0x0040));
+}
 static void propose(int who)
 {
   if (husband() == who) { say("I still keep your feather by the bed."); return; }

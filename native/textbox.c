@@ -16,6 +16,8 @@
  *
  * Words are in English, as the game's: its font has no accents.
  */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "config.h"
@@ -123,8 +125,20 @@ void textbox_talk_open(TextboxTalk *t)
   t->frame = 0;
 }
 
+/* tests (HM_TEXT_LOG set): each page, as it starts, to stderr */
+static void log_page(const TextboxTalk *t)
+{
+  static int on = -1;
+  if (on < 0) on = getenv("HM_TEXT_LOG") != NULL;
+  if (!on || t->page >= t->pages) return;
+  fprintf(stderr, "text:");
+  for (int i = 0; i < TEXTBOX_LINES; i++) if (t->lines[t->page][i]) fprintf(stderr, " %s", t->lines[t->page][i]);
+  fprintf(stderr, "\n");
+}
+
 bool textbox_talk_update(TextboxTalk *t, const UiInput *in)
 {
+  if (t->printer.shown == 0 && t->printer.tick == 0) log_page(t);
   t->frame++;
   if (!textbox_print(&t->printer, page_letters(t), in)) return false;
   if (!(in->accept || in->click || in->back || in->rclick)) return false;

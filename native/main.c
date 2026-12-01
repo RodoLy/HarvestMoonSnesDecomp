@@ -169,10 +169,10 @@ static void script_load(const char *path)
       e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
       e->timeout = n >= 4 ? atoi(a3) : 1200;
     }
-    else if (!strcmp(cmd, "suitor")) {             /* tests: suitor <who 0-4> <love> | suitor events <hex> | suitor wed <hex> | suitor bag <item hex> | suitor goddess <flags hex> | suitor show */
+    else if (!strcmp(cmd, "suitor")) {             /* tests: suitor <who 0-4> <love> | suitor events <hex> | suitor wed <hex> | suitor bag <item hex> | suitor goddess <flags hex> | suitor ghearts <n> | suitor gday <n> | suitor show */
       e->kind = S_SUITOR;
-      e->addr = !strcmp(a1, "events") ? 100 : !strcmp(a1, "wed") ? 101 : !strcmp(a1, "show") ? 102 : !strcmp(a1, "bag") ? 103 : !strcmp(a1, "goddess") ? 104 : (uint32_t)atoi(a1);
-      e->value = (uint16_t)strtoul(a2, NULL, e->addr >= 100 ? 16 : 10);
+      e->addr = !strcmp(a1, "events") ? 100 : !strcmp(a1, "wed") ? 101 : !strcmp(a1, "show") ? 102 : !strcmp(a1, "bag") ? 103 : !strcmp(a1, "goddess") ? 104 : !strcmp(a1, "ghearts") ? 105 : !strcmp(a1, "gday") ? 106 : (uint32_t)atoi(a1);
+      e->value = (uint16_t)strtoul(a2, NULL, e->addr >= 100 && e->addr < 105 ? 16 : 10);
     }          /* --script-menus: the pause menu, as M opens it */
     else if (!strcmp(cmd, "mouse")) {
       e->kind = S_MOUSE; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
@@ -312,11 +312,13 @@ static uint16_t script_tick(void)
       if (e->kind == S_LOAD) s_load_slot = (int)e->value;   /* loaded at the frame's end, as the menu's Load */
       if (e->kind == S_PAUSE) s_script_pause = true;
       if (e->kind == S_SUITOR) {
-        if (e->addr == 102) fprintf(stderr, "script f=%llu suitors love %u %u %u %u %u events %02X wed %02X goddess %02X\n", (unsigned long long)s_frame,
-                                    g_hm_suitor[0] & 0x3FF, g_hm_suitor[1] & 0x3FF, g_hm_suitor[2] & 0x3FF, g_hm_suitor[3] & 0x3FF, g_hm_suitor[4] & 0x3FF, g_hm_suitor_events, g_hm_suitor_wed, g_hm_goddess_flags);
+        if (e->addr == 102) fprintf(stderr, "script f=%llu suitors love %u %u %u %u %u events %02X wed %02X goddess %02X hearts %u day %u\n", (unsigned long long)s_frame,
+                                    g_hm_suitor[0] & 0x3FF, g_hm_suitor[1] & 0x3FF, g_hm_suitor[2] & 0x3FF, g_hm_suitor[3] & 0x3FF, g_hm_suitor[4] & 0x3FF, g_hm_suitor_events, g_hm_suitor_wed, g_hm_goddess_flags, g_hm_goddess_hearts, g_hm_goddess_day);
         else if (e->addr == 100) g_hm_suitor_events = (uint8_t)e->value;
         else if (e->addr == 101) g_hm_suitor_wed = (uint8_t)e->value;
         else if (e->addr == 104) { g_hm_goddess_flags = (uint8_t)e->value; g_hm_goddess_hearts = 1000; }   /* the Goddess: her flags, her ten hearts */
+        else if (e->addr == 105) g_hm_goddess_hearts = e->value;   /* the Goddess's hearts alone */
+        else if (e->addr == 106) g_hm_goddess_day = e->value;      /* her day (the last offering, the proposal) */
         else if (e->addr == 103) { int i = 0; while (i < 8 && g_hm_bag[i]) i++; g_hm_bag[i] = (uint8_t)e->value; }   /* into the crop bag ("bag" takes it out) */
         else if (e->addr < HM_SUITORS) g_hm_suitor[e->addr] = (uint16_t)((g_hm_suitor[e->addr] & ~0x3FF) | (e->value & 0x3FF));
         else fprintf(stderr, "script f=%llu suitor %u = %u\n", (unsigned long long)s_frame, (unsigned)e->addr, (unsigned)e->value);
@@ -1374,6 +1376,7 @@ static void script_menu(int kind)
 {
   if (kind == MENU_WIFE) wife_dialog_open();
   else if (kind == MENU_SUITOR) suitors_dialog_open();
+  else if (kind == MENU_GODDESS) goddess_dialog_open();
   else pause_open();
   memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw;
   s_in_menu = true;
@@ -1381,7 +1384,7 @@ static void script_menu(int kind)
   memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
   uint16_t prev = 0;
   fprintf(stderr, "script f=%llu menu %s opened\n", (unsigned long long)s_frame,
-          kind == MENU_WIFE ? "wife" : kind == MENU_SUITOR ? "suitor" : "pause");
+          kind == MENU_WIFE ? "wife" : kind == MENU_SUITOR ? "suitor" : kind == MENU_GODDESS ? "goddess" : "pause");
   for (int guard = 0; guard < 36000; guard++) {
     uint16_t held = s_nsteps ? script_tick() : 0;
     if (s_quit) quit_now();
@@ -1394,6 +1397,7 @@ static void script_menu(int kind)
     bool done;
     if (kind == MENU_WIFE) done = wife_dialog_update(&in);
     else if (kind == MENU_SUITOR) done = suitors_dialog_update(&in);
+    else if (kind == MENU_GODDESS) done = goddess_dialog_update(&in);
     else {
       if (in.back) pause_action('B');
       else {
@@ -1413,6 +1417,7 @@ static void script_menu(int kind)
     if (!done) {
       if (kind == MENU_WIFE) wife_dialog_draw(s_ui, s_fw);
       else if (kind == MENU_SUITOR) suitors_dialog_draw(s_ui, s_fw);
+      else if (kind == MENU_GODDESS) goddess_dialog_draw(s_ui, s_fw);
       else pause_draw(s_ui, s_fw);
     }
     video_frame((const uint8_t *)s_ui);
@@ -1513,6 +1518,7 @@ static void end_of_frame(uint8_t *ram)
   }
   if (s_headless && s_script_menus) {               /* tests: the host's dialogs, driven by the script */
     if (s_mods && wife_dialog_wanted()) { script_menu(MENU_WIFE); native_set_pads(0, 0); }
+    if (s_mods && goddess_dialog_wanted()) { script_menu(MENU_GODDESS); native_set_pads(0, 0); }
     if (s_mods && suitors_dialog_wanted()) { script_menu(MENU_SUITOR); native_set_pads(0, 0); }
     if (s_script_pause) {
       s_script_pause = false;
