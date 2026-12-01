@@ -398,15 +398,16 @@ static void bride_lift(void)
 }
 /* Her poses, drawn for the native build: the game has her only from the
  * front, her hands together ($315). From the side (looking left; the
- * object's flip looks right), from the back, and from the front with her
- * eyes shut as the others' (now and then, as a blink). Her object keeps the
+ * object's flip looks right; her ear showing), from the back, and her eyes
+ * as the others': at home open, now and then shut (a blink); out on the
+ * farm her own, as the game draws her. Her object keeps the
  * game's picture, two pieces of 16x16; its pieces' tiles in the picture
  * chip's memory are written with the pose every frame (the front: the
  * game's own, written back), and the flip set in its object list, after
  * the game made it and before the frame is drawn (as bride_lift). One
  * letter a pixel: the colour in her palette, '.' none; the rows from 14
  * pixels over her feet' line (-14) down to 9 under it. */
-enum { POSE_FRONT, POSE_BLINK, POSE_SIDE, POSE_BACK, POSES, POSE_TOP = -14 };
+enum { POSE_FRONT, POSE_BLINK, POSE_OPEN, POSE_SIDE, POSE_SIDE_OPEN, POSE_BACK, POSES, POSE_TOP = -14 };
 static const char *const kPose[POSES][24] = {
   { /* the game's own */
     "......eeeee.....",
@@ -434,7 +435,7 @@ static const char *const kPose[POSES][24] = {
     "...ee11fff11ee..",
     ".....eeeeeee....",
   },
-  { /* her eyes closed as the others' */
+  { /* her eyes shut as the others' */
     "......eeeee.....",
     "....ee76667ee...",
     "...e766363367e..",
@@ -460,17 +461,69 @@ static const char *const kPose[POSES][24] = {
     "...ee11fff11ee..",
     ".....eeeeeee....",
   },
-  { /* from the side, looking left */
+  { /* her eyes open */
+    "......eeeee.....",
+    "....ee76667ee...",
+    "...e766363367e..",
+    "..e76366766367e.",
+    "..e63667776636e.",
+    ".e76367ccc76367e",
+    ".e7667cbabc7667e",
+    ".e677cbaaabc776e",
+    ".e6ebbebabebbe6e",
+    ".eebbcebabecbbee",
+    ".e7eecbbabbcee7e",
+    ".e667ecbcbce766e",
+    ".e67eeedddeee66e",
+    ".e7eff1ebe1ffe6e",
+    ".ee1ffebebeff1ee",
+    ".ee1febbebbef1ee",
+    ".e6eebbefebbee6e",
+    ".e6ebbe111ebbe6e",
+    ".e77ee1fff1ee77e",
+    "..ee11fffff11ee.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+  { /* from the side, looking left, her eye shut */
     "......eeeee.....",
     "....ee66666ee...",
     "...e666677666e..",
     "..e66667666767e.",
     "..e66676667667e.",
     "..eaab76676667e.",
-    ".eaaab76676767e.",
-    ".eaeeb76676767e.",
-    "eaaaab76676767e.",
-    ".eaacb76676767e.",
+    ".eaaab7ee66767e.",
+    ".eaeeb7ebc6767e.",
+    "eaaaab7ebc6767e.",
+    ".eaacb76ee6767e.",
+    ".ecaab76676767e.",
+    "..ecbb76676767e.",
+    "...eeb76676767e.",
+    "..ebbe76676767e.",
+    ".ebbaee6676767e.",
+    ".ebbbe1e676677e.",
+    "..eee1ffe67677e.",
+    "...e1fffe6677e..",
+    "...e1ffffe77e...",
+    "..e1ffffff1e....",
+    "..e1fffffff1e...",
+    ".e11ffffff11e...",
+    "..ee11fff11ee...",
+    "....eeeeeee.....",
+  },
+  { /* from the side, her eye open */
+    "......eeeee.....",
+    "....ee66666ee...",
+    "...e666677666e..",
+    "..e66667666767e.",
+    "..e66676667667e.",
+    "..eaab76676667e.",
+    ".eaaab7ee66767e.",
+    ".eaeab7ebc6767e.",
+    "eaaeab7ebc6767e.",
+    ".eaacb76ee6767e.",
     ".ecaab76676767e.",
     "..ecbb76676767e.",
     "...eeb76676767e.",
@@ -1203,12 +1256,17 @@ static void float_frame(uint8_t *ram, bool hobby)
   }
 }
 
-/* her pose, where she floats as a wife; from the front, now and then a blink */
+/* her pose, where she floats as a wife: at home her eyes open (a blink now
+ * and then), on the farm the game's own */
 static void married_pose(void)
 {
   if (!g_cfg.goddess || !(g_hm_goddess_flags & GODDESS_MARRIED) || !slot_runs_idle(HER_SLOT)) return;
-  int pose = s_pose == POSE_FRONT && (G.frame % 180) < 10 ? POSE_BLINK : s_pose;
-  draw_pose(HER_SLOT, HER_PALETTE, pose, pose == POSE_SIDE && s_pose_right);
+  int map = g_ram[HM_MAP_ID];
+  bool home = map >= 0x15 && map <= 0x17, blink = (G.frame % 180) < 10;
+  int pose = s_pose;
+  if (home && s_pose == POSE_FRONT) pose = blink ? POSE_BLINK : POSE_OPEN;
+  if (home && s_pose == POSE_SIDE) pose = blink ? POSE_SIDE : POSE_SIDE_OPEN;
+  draw_pose(HER_SLOT, HER_PALETTE, pose, s_pose == POSE_SIDE && s_pose_right);
 }
 
 /* Her day, as a wife's: at home in the morning (in one place, floating),
