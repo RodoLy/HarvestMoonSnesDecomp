@@ -672,9 +672,11 @@ static void give(int who, uint8_t it)
 }
 
 /* the slot is suitor `who`'s, by its picture (and, for the carpenter, its
- * script: his, not his brother's; on the Star Night, the first of the two at
+ * script: his, not his brother's: on the mountain by the house at (664,
+ * 504), the first visit's ($B3:EE81) and every weekday's after it
+ * ($B3:AB9B, the same place); on the Star Night, the first of the two at
  * the bar, $B4:84B2) */
-enum { STAR_CARPENTER_FROM = 0x84B2, STAR_CARPENTER_TO = 0x84C9 };
+enum { STAR_CARPENTER_FROM = 0x84B2, STAR_CARPENTER_TO = 0x84C9, DAY_CARPENTER_FROM = 0xAB9B, DAY_CARPENTER_TO = 0xABDA };
 static bool is_him(uint32_t at, int who)
 {
   const Suitor *s = &kSuitors[who];
@@ -683,6 +685,7 @@ static bool is_him(uint32_t at, int who)
   if (!s->script_from || ours(at)) return true;
   int pc = slot16(at, SLOT_SCRIPT);
   if (g_ram[at + SLOT_SCRIPT_BANK] == 0xB4 && pc >= STAR_CARPENTER_FROM && pc < STAR_CARPENTER_TO) return true;
+  if (g_ram[at + SLOT_SCRIPT_BANK] == 0xB3 && pc >= DAY_CARPENTER_FROM && pc < DAY_CARPENTER_TO) return true;
   return g_ram[at + SLOT_SCRIPT_BANK] == 0xB3 && pc >= s->script_from && pc < s->script_to;
 }
 static int who_in_slot(uint32_t at)
@@ -1320,8 +1323,8 @@ static void suitors_night(uint8_t *ram, bool done)
 enum { HOP = 8, ROOM = 40, CRIB_X = 390, CRIB_Y = 152, BABY_IN_CRIB = 0x301, NAME_FIRST_CHILD = 5 };
 static struct { int stage; unsigned frames; int x, y, tx, ty, panned; bool camera_along; } A;
 /* their way round the walls (find_way): not kept in a save state */
-enum { PATH_MAX = 48, GRID = 8, GRID_W = 128, GRID_H = 128 };
-static struct { int n, at, tx, ty; int pt[PATH_MAX][2]; } W;
+enum { WAY_MAX = 48, GRID = 8, GRID_W = 128, GRID_H = 128 };
+static struct { int n, at, tx, ty; int pt[WAY_MAX][2]; } W;
 /* the two of them (and the baby they carry) a step towards (A.tx, A.ty): true once there */
 static int spread(void);
 static void find_way(int fx, int fy, int tx, int ty);
@@ -1381,7 +1384,7 @@ static void find_way(int fx, int fy, int tx, int ty)
     int cells[GRID_W * 2], n = 0;                     /* back from the goal: the corners only */
     for (int c = goal; c != start && n < GRID_W * 2; c = from[c]) cells[n++] = c;
     int dir_was = -1;
-    for (int i = n - 1; i >= 0 && W.n < PATH_MAX - 1; i--) {
+    for (int i = n - 1; i >= 0 && W.n < WAY_MAX - 1; i--) {
       int c = cells[i], prev = i == n - 1 ? start : cells[i + 1];
       int dir = c - prev;
       if (dir != dir_was && i != n - 1) { W.pt[W.n][0] = (prev % GRID_W) * GRID + ox; W.pt[W.n][1] = (prev / GRID_W) * GRID + oy; W.n++; }
@@ -1619,16 +1622,16 @@ static bool husband_away(uint32_t at)
   return true;
 }
 /* (from the picture hook) the game's own him, in his places (the bar at
- * night, the town, the mountain, the store), while he is at home: gone.
- * The wife's day is his (married_tick): at home but from 11:00 to 15:00;
- * then, and at the store on his days, in town on Thanksgiving and with the
- * town on its days, the one out there is him. */
+ * night, the town, the mountain, the store): gone. The wife's day is his
+ * (married_tick): at home, and about midday at her chores on the farm; so
+ * he is not out there, but at the store on his days, in town on
+ * Thanksgiving and with the town on its days (then the one out there is
+ * him). */
 static bool husband_elsewhere(uint32_t at)
 {
   int h = husband();
   if (!married_to_him() || wife_slot(at) || ours(at) || !is_him(at, h)) return false;
-  int hour = g_ram[HM_HOUR];
-  if ((hour >= 11 && hour < 15) || dad_at_store() || husband_in_town() || town_day()) return false;
+  if (dad_at_store() || husband_in_town() || town_day()) return false;
   if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
   g_ram[at + SLOT_FLAGS] |= 0x40;
   return true;

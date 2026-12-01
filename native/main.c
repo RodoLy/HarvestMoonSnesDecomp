@@ -157,6 +157,10 @@ static void script_load(const char *path)
       e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2); e->width = -1;
       e->timeout = 1200; e->nbytes = n >= 4 ? atoi(a3) : 20;   /* how far from him (across a counter: more) */
     }
+    else if (!strcmp(cmd, "approachn")) {          /* tests: approachn <slot hex> [dist]: to whoever is in that slot, where he is now */
+      e->kind = S_GOTO; e->addr = (uint32_t)strtoul(a1, NULL, 16); e->value = (uint16_t)e->addr; e->width = -2;
+      e->timeout = 1200; e->nbytes = n >= 3 ? atoi(a2) : 20; e->ne = true;
+    }
     else if (!strcmp(cmd, "approachsp")) {         /* tests: approachsp <sprite from> <to> [dist] (hex): to whoever shows one of those, where he is now */
       e->kind = S_GOTO; e->addr = (uint32_t)strtoul(a1, NULL, 16); e->value = (uint16_t)strtoul(a2, NULL, 16); e->width = -2;
       e->timeout = 1200; e->nbytes = n >= 4 ? atoi(a3) : 20;
@@ -343,7 +347,7 @@ static uint16_t script_tick(void)
         for (int n = 0; n < 0x20 && !found; n++) {
           uint32_t at = 0xB586 + 0x40u * (uint32_t)n;
           int sp = g_ram[at + 0x16] | g_ram[at + 0x17] << 8;
-          if (g_ram[at] && sp >= (int)e->addr && sp <= (int)e->value) {
+          if (g_ram[at] && (e->ne ? n == (int)e->addr : (sp >= (int)e->addr && sp <= (int)e->value))) {
             e->addr = (uint32_t)(g_ram[at + 0x1A] | g_ram[at + 0x1B] << 8); e->value = (uint16_t)(g_ram[at + 0x1C] | g_ram[at + 0x1D] << 8);
             e->width = -1; found = 1;
           }
