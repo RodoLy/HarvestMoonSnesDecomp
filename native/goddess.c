@@ -938,7 +938,8 @@ static bool ending_day(uint8_t *ram)
   return ram[HM_YEAR] == 2 && ram[HM_SEASON] == 1 && ram[HM_DAY] == 30;
 }
 static void ending_picture(uint8_t *ram, uint32_t at);
-enum { SLOTS = 0x20, WIFE_TURNED = 0x233, WIFE_TURNED_2 = 0x258 };
+enum { SLOTS = 0x20, WIFE_TURNED = 0x233, WIFE_TURNED_2 = 0x258,
+       ENDING_WIFE = 0x0010 };                 /* Eve's bit: her walk ends in the mountain's woods */
 static int8_t s_end_pose[SLOTS];          /* per slot: the pose of the wife's picture it shows, -1 none */
 static bool s_end_right[SLOTS];
 static bool s_end_elf[SLOTS];             /* per slot: one of her family (an elf) */
@@ -946,7 +947,7 @@ static void lend_for_ending(uint8_t *ram)
 {
   if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram)) return;
   s_lent_for_ending = true;
-  hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | LENT_WIFE));
+  hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | ENDING_WIFE));
   memset(s_end_pose, -1, sizeof s_end_pose);
   memset(s_end_elf, 0, sizeof s_end_elf);
   g_hm_slot_picture = ending_picture;
@@ -961,7 +962,8 @@ static void lend_for_ending(uint8_t *ram)
 static bool marias_people(int sprite)
 {
   return (sprite >= 0x293 && sprite <= 0x295) || (sprite >= 0x2C5 && sprite <= 0x2C9) ||
-         (sprite >= 0x2DB && sprite <= 0x2DE) || (sprite >= 0x2E0 && sprite <= 0x2E1);
+         (sprite >= 0x2DB && sprite <= 0x2DE) || (sprite >= 0x2E0 && sprite <= 0x2E1) ||
+         (sprite >= 0x27C && sprite <= 0x281) || (sprite >= 0x25C && sprite <= 0x25F);   /* (the woods': the old man, the carpenter) */
 }
 static int s_elf_x[SLOTS], s_elf_y[SLOTS];
 static unsigned s_end_frames;
@@ -997,9 +999,11 @@ static void ending_picture(uint8_t *ram, uint32_t at)
   ram[at + SLOT_SPRITE] = (uint8_t)GODDESS_SPRITE; ram[at + SLOT_SPRITE + 1] = (uint8_t)(GODDESS_SPRITE >> 8);
   ram[at + SLOT_FLAGS] |= 0x04;                          /* the picture changed */
 }
+static void ending_elves(void);
 /* every frame of the last day: her pieces drawn in their poses */
 static void ending_pose(void)
 {
+  ending_elves();
   if (!s_lent_for_ending) return;
   s_end_frames++;
   for (unsigned n = 0; n < SLOTS; n++) {
@@ -1067,6 +1071,23 @@ static void take_away(uint32_t at)
   if (!slot_runs_idle(at)) return;
   if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return; }
   g_ram[at + SLOT_FLAGS] |= 0x40;
+}
+/* three more elves waiting at the fire in the woods (slots $19-$1B, still
+ * pictures, as the Imp's) */
+static const int kFireElves[][2] = { { 668, 520 }, { 572, 464 }, { 640, 536 } };
+static bool in_the_woods(void) { int m = g_ram[HM_MAP_ID]; return m >= 0x10 && m <= 0x13; }
+static void ending_elves(void)
+{
+  for (int i = 0; i < (int)(sizeof kFireElves / sizeof kFireElves[0]); i++) {
+    uint32_t at = 0xB586u + 64u * (0x19u + (unsigned)i);
+    if (!s_lent_for_ending || !in_the_woods()) { take_away(at); continue; }
+    if (!slot_runs_idle(at)) {
+      if (g_ram[at]) continue;                       /* the slot is the game's now */
+      put(at, 0x19 + i, ELF_FRONT, 6, kFireElves[i][0], kFireElves[i][1]);
+    }
+    bool step = ((s_end_frames + (unsigned)i * 29u) / 20u) % 4u == 0;
+    dress(at, ELF_FRONT + step, false, 6);
+  }
 }
 /* her colours in OBJ palette 3: in the colours the game shows ($7F:0D00,
  * copied to the picture chip's every frame, src/palette.c), the night's
@@ -1286,7 +1307,7 @@ static void move_slot(uint32_t at, int x, int y)
 enum {
   IMP_SPRITE = 0x308,
   WEDDING_GUEST_X = 424, WEDDING_GUEST_Y = 224,   /* the wedding: on the right, between the elves */
-  FAMILY_HOUSE_X = 206, FAMILY_HOUSE_Y = 182,   /* the ending: in front of the house, where her family waits */
+  WOODS_FIRE_X = 648, WOODS_FIRE_Y = 496,   /* the ending: by the fire in the woods, where her family waits */
   BEDSIDE_X = 336, BEDSIDE_Y = 120,    /* where a girl's family stands at the birth */
   TOWN_SQUARE = 0x05,
   NO_PALETTE = -1, IMP_PALETTE = 1,
@@ -1301,8 +1322,8 @@ static bool imp_place(uint8_t *ram, int *x, int *y)
   }
   int map = ram[HM_MAP_ID];
   if (in_childbed(ram) && map >= 0x15 && map <= 0x17) { *x = BEDSIDE_X; *y = BEDSIDE_Y; return true; }
-  if (s_lent_for_ending && map == TOWN_SQUARE) {     /* waiting at the family's house */
-    *x = FAMILY_HOUSE_X; *y = FAMILY_HOUSE_Y;
+  if (s_lent_for_ending && map >= 0x10 && map <= 0x13) {   /* waiting with the elves at the fire, in the woods */
+    *x = WOODS_FIRE_X; *y = WOODS_FIRE_Y;
     return true;
   }
   return false;
