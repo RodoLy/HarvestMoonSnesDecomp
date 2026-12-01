@@ -178,8 +178,11 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    acostado desde las 18:00 (como ella:
    su cabeza de perfil en la almohada, la cobija encima), trabajando en la granja a las 11:00, 13:00 y
    20:00; aparece en su lugar como ella, y solo camina cuando "La esposa
-   ayuda" lo pone a hacer una tarea. Su cariño lo mantiene en casa (la
-   esposa se va con menos de 200; el de él nunca se presta más bajo).
+   ayuda" lo pone a hacer una tarea. Como la esposa del juego, si en la
+   mañana su cariño está abajo de 200 y todavía no hay hijos, ese día se va
+   a su lugar de antes (el bar, la montaña con sus hermanos, su tienda, su
+   ruta) y ahí te lo dice; hablarle cada día y los regalos le suben el
+   cariño.
    Lo que dice cambia con la familia: recién casados, un hijo en camino
    (esperando a los Duendes), un hijo, dos hijos. Si es el papá de Ann,
    habla de Ann; y Ann, la primera vez que le hablas cada día, habla de la
