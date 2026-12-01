@@ -1114,6 +1114,7 @@ static void wedding_tick(void)
   if (s_wedding == NO_WEDDING) {
     if (!(g_hm_suitor_wed & WED_ENGAGED) || (g_hm_suitor_wed >> WED_NIGHTS_SHIFT)) return;
     if (map > 3 || !player_free(false) || a_wife()) return;
+    if (town_day()) return;                          /* the town's own days (its festivals): the day after */
     hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | LENT_WIFE));
     ram[HM_TRANSITION_MAP] = WEDDING_MAP;
     hm_wr16(ram, HM_WEATHER_FLAGS, (uint16_t)(hm_rd16(ram, HM_WEATHER_FLAGS) | 0x4000));
