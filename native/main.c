@@ -1788,6 +1788,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[i], "--mods")) cli_mods = true;
     else if (!strcmp(argv[i], "--widescreen")) cli_ws = true;
     else if (!strcmp(argv[i], "--wav") && i + 1 < argc) s_wav = fopen(argv[++i], "wb");
+    else if (!strcmp(argv[i], "--game") && i + 1 < argc) rom_arg = argv[++i];   /* the ROM, named (as RecompLauncher passes it) */
     else if (argv[i][0] != '-') rom_arg = argv[i];
   }
   if (s_headless && !cli_mods) {
@@ -1839,6 +1840,7 @@ int main(int argc, char **argv)
       return 1;
     }
     window_icon();
+    SDL_RaiseWindow(s_window);   /* started by another program (RecompLauncher): in front, so the pad reaches it */
     /* the pace: on a 60 Hz screen, the game at the screen's own rate (each
      * frame shown once, evenly; the sound follows, 0.16 % off at most),
      * with vsync unless it is turned off; on other screens, our own clock */

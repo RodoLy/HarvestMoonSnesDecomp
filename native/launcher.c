@@ -35,6 +35,7 @@
 #include "second.h"
 #include "touch.h"
 #include "ui.h"
+#include "update.h"
 
 enum { P_MAIN, P_GAMES, P_OPTIONS, P_CONTROLS, P_MODS, P_PACKS, P_STATES, NPAGES };
 enum { K_ACTION, K_TOGGLE, K_CHOICE, K_SLIDER, K_KEY, K_PAD };
@@ -86,6 +87,16 @@ static struct {
   struct Hit tabhits[4];  /* the header's tabs (a click or a tap there) */
   int ntabhits;
   struct { int x, y, w, h, v; } chits[2];
+  /* a newer release (update.c), and "what's new" after updating */
+  bool has_update;
+  bool update_dismissed;           /* "Later": hidden until the program opens again */
+  bool banner_focus;               /* the pad / keys are on the banner, not the menu */
+  int banner_sel;                  /* 0 Update, 1 Later */
+  char update_ver[32], update_url[256];
+  struct Hit banner_hits[2];
+  bool whatsnew;
+  char whatsnew_ver[16], whatsnew_text[2048];
+  struct Hit whatsnew_ok;
 } L;
 
 /* ── The ROMs ────────────────────────────────────────────────────────── */
@@ -586,12 +597,20 @@ static void move_sel(int d)
   *s = (*s + n + d) % n;
 }
 
+static void whatsnew_fit(char *text, size_t cap, int w, int max_lines);
+
 void launcher_open(bool in_game)
 {
   L.in_game = in_game;
   L.page = P_MAIN;
   L.sel[P_MAIN] = 0;
   L.wait = 0; L.confirm = 0;
+  L.banner_focus = false;
+  update_check_start();   /* launcher_update() polls update_available() each frame until it lands */
+  if (!L.whatsnew) {
+    L.whatsnew = whatsnew_pending(L.whatsnew_ver, sizeof L.whatsnew_ver, L.whatsnew_text, sizeof L.whatsnew_text);
+    if (L.whatsnew) whatsnew_fit(L.whatsnew_text, sizeof L.whatsnew_text, 228 - 20, 13);
+  }
   if (!in_game && (!g_cfg.rom[0] || !launcher_rom_ok(g_cfg.rom, NULL, 0))) {
     /* no ROM yet: one of the ones found, if any */
     scan_games();
@@ -633,10 +652,29 @@ static void capture(const UiInput *in)
 
 static int page_tabs(int page) { return page == P_CONTROLS ? 3 : page == P_MODS || page == P_STATES ? 2 : 0; }
 
+/* the new-version banner: only on the start screen's main page (where the
+ * free space under the menu is; in the game the menu is longer), and not
+ * once "Later" was chosen this run */
+static bool banner_on(void)
+{
+  return L.has_update && !L.update_dismissed && !L.in_game && L.page == P_MAIN;
+}
+static void banner_choose(int k)
+{
+  if (k == 0) SDL_OpenURL(L.update_url);
+  else { L.update_dismissed = true; L.banner_focus = false; }
+}
+
 int launcher_update(const UiInput *in)
 {
   L.frame++;
   act_result = LA_NONE;
+  /* the GitHub check runs on its own thread; keep asking until it lands
+   * (or never does) instead of the one try at launcher_open() time, which
+   * almost always loses the race against the network */
+  /* no pop-up on its own: just the banner (draw_main), which the player
+   * presses when they feel like it to see this dialog */
+  if (!L.has_update) L.has_update = update_available(L.update_ver, sizeof L.update_ver, L.update_url, sizeof L.update_url);
   char picked[1024];
   if (host_rom_dialog_result(picked, sizeof picked)) {
     config_add_game(picked);
@@ -647,6 +685,12 @@ int launcher_update(const UiInput *in)
     if (!launcher_rom_ok(picked, why, sizeof why)) host_toast(why);
   }
   if (L.wait) { capture(in); return LA_NONE; }
+  if (L.whatsnew) {
+    bool on = in->mouse_x >= L.whatsnew_ok.x && in->mouse_x < L.whatsnew_ok.x + L.whatsnew_ok.w &&
+              in->mouse_y >= L.whatsnew_ok.y && in->mouse_y < L.whatsnew_ok.y + L.whatsnew_ok.h;
+    if (in->accept || in->back || in->rclick || (in->click && on)) { L.whatsnew = false; whatsnew_dismiss(); }
+    return LA_NONE;
+  }
   if (L.confirm) {
     int yes = -1;
     if (in->pressed & (B_LEFT | B_RIGHT | B_UP | B_DOWN)) L.confirm_sel ^= 1;
@@ -682,6 +726,36 @@ int launcher_update(const UiInput *in)
       build();
       return LA_NONE;
     }
+  /* the new-version banner under the main menu: its two buttons are right
+   * there in it (no window over the screen). The mouse picks one directly;
+   * with keys or a pad, Down past the last item (or Up past the first)
+   * steps onto it, Left / Right choose, and Up / Down step back off */
+  if (banner_on()) {
+    for (int k = 0; k < 2; k++)
+      if (in->mouse_x >= L.banner_hits[k].x && in->mouse_x < L.banner_hits[k].x + L.banner_hits[k].w &&
+          in->mouse_y >= L.banner_hits[k].y && in->mouse_y < L.banner_hits[k].y + L.banner_hits[k].h) {
+        if (in->mouse_moved || in->click) { L.banner_focus = true; L.banner_sel = k; }
+        if (in->click) { banner_choose(k); return LA_NONE; }
+      }
+    if (L.banner_focus) {
+      for (int h = 0; h < L.nhits; h++)
+        if (in->mouse_moved && in->mouse_x >= L.hits[h].x && in->mouse_x < L.hits[h].x + L.hits[h].w &&
+            in->mouse_y >= L.hits[h].y && in->mouse_y < L.hits[h].y + L.hits[h].h) {
+          L.banner_focus = false; *sel = L.hits[h].i;
+          return LA_NONE;
+        }
+      if (in->pressed & (B_LEFT | B_RIGHT)) L.banner_sel ^= 1;
+      else if (in->pressed & B_UP) { L.banner_focus = false; *sel = L.nitems - 1; }
+      else if (in->pressed & B_DOWN) { L.banner_focus = false; *sel = 0; }
+      else if (in->accept) banner_choose(L.banner_sel);
+      else if (in->back || in->rclick) L.banner_focus = false;
+      return LA_NONE;
+    }
+    if (((in->pressed & B_DOWN) && *sel == L.nitems - 1) || ((in->pressed & B_UP) && *sel == 0)) {
+      L.banner_focus = true; L.banner_sel = 0;
+      return LA_NONE;
+    }
+  }
   /* the mouse */
   for (int h = 0; h < L.nhits; h++)
     if (in->mouse_x >= L.hits[h].x && in->mouse_x < L.hits[h].x + L.hits[h].w &&
@@ -727,6 +801,22 @@ static void hit(int x, int y, int w, int h, int i)
   if (L.nhits < (int)(sizeof L.hits / sizeof L.hits[0])) L.hits[L.nhits++] = (struct Hit){ x, y, w, h, i };
 }
 
+/* the line at the bottom: with a gamepad in use, its own names for the
+ * buttons that choose and go back (the SNES A and B, wherever they are on
+ * that pad), so a player who came with only a controller (RecompLauncher,
+ * a TV) knows which ones; long generic names keep the plain line */
+static const char *nav_hint(void)
+{
+  static char line[160];
+  SDL_GamepadButton choose = g_cfg.pad[0], back = g_cfg.pad[1];   /* kButtons: A, then B */
+  if (host_gamepad_current() < 0 || choose == SDL_GAMEPAD_BUTTON_INVALID || back == SDL_GAMEPAD_BUTTON_INVALID)
+    return T("A / Enter: choose  ·  B / Esc: back  ·  < >: change");
+  const char *c = host_gamepad_label(choose), *b = host_gamepad_label(back);
+  if (strlen(c) > 8 || strlen(b) > 8) return T("A / Enter: choose  ·  B / Esc: back  ·  < >: change");
+  snprintf(line, sizeof line, T("%s: choose  ·  %s: back  ·  < >: change"), c, b);
+  return line;
+}
+
 static void textbox(const char *desc, const char *hint)
 {
   int x = s_ox + 4;
@@ -752,12 +842,35 @@ static void draw_main(void)
   int bx = cx - bw / 2;
   ui_frame(bx, by, bw, bh, C_PAPER);
   int sel = L.sel[P_MAIN];
+  bool on_banner = banner_on() && L.banner_focus;   /* the hand is down on the banner instead */
   for (int i = 0; i < rows; i++) {
     int ry = by + 6 + i * rh;
-    if (i == sel) ui_rect(bx + 5, ry, bw - 10, rh, C_SELECT);
-    ui_text(UI_BODY, bx + 20, ry + 10, L.items[i].label, i == sel ? C_INK : C_INK_SOFT);
-    if (i == sel) ui_hand(bx + 7 + (int)((L.frame / 10) & 1), ry + 3);
+    bool s = i == sel && !on_banner;
+    if (s) ui_rect(bx + 5, ry, bw - 10, rh, C_SELECT);
+    ui_text(UI_BODY, bx + 20, ry + 10, L.items[i].label, s ? C_INK : C_INK_SOFT);
+    if (s) ui_hand(bx + 7 + (int)((L.frame / 10) & 1), ry + 3);
     hit(bx, ry, bw, rh, i);
+  }
+  /* a newer release: a small sign of its own in the free strip between the
+   * menu and the text box, with its two choices right in it */
+  if (banner_on()) {
+    char msg[48]; snprintf(msg, sizeof msg, T("New version v%s!"), L.update_ver);
+    const char *opt[2] = { T("Update"), T("Later") };
+    int mw = ui_text_w(UI_SMALL, msg), ow[2], gap = 6;
+    for (int k = 0; k < 2; k++) ow[k] = ui_text_w(UI_SMALL, opt[k]) + 20;
+    int w = 10 + mw + 10 + ow[0] + gap + ow[1] + 8, h = 22;
+    int x0 = cx - w / 2, y0 = by + bh + 5;
+    ui_frame(x0, y0, w, h, C_PAPER);
+    ui_text(UI_SMALL, x0 + 10, y0 + 14, msg, C_INK);
+    int x = x0 + 10 + mw + 10;
+    for (int k = 0; k < 2; k++) {
+      bool s = on_banner && L.banner_sel == k;
+      ui_rect(x, y0 + 5, ow[k], 12, s ? C_SELECT : C_PAPER_DARK);
+      if (s) ui_hand(x + 2 + (int)((L.frame / 10) & 1), y0 + 7);
+      ui_text(UI_SMALL, x + 14, y0 + 14, opt[k], s ? C_INK : C_INK_SOFT);
+      L.banner_hits[k] = (struct Hit){ x, y0 + 5, ow[k], 12, k };
+      x += ow[k] + gap;
+    }
   }
   /* the ROM in use, in the text box */
   char line[200];
@@ -765,7 +878,10 @@ static void draw_main(void)
   const char *b = strrchr(rom, '/'), *b2 = strrchr(rom, '\\');
   if (b2 > b) b = b2;
   snprintf(line, sizeof line, "%s %s", T("ROM:"), *rom ? (b ? b + 1 : rom) : T("(none chosen)"));
-  const char *desc = L.nitems ? L.items[sel].desc : "";
+  const char *desc = !L.nitems ? ""
+                   : !on_banner ? L.items[sel].desc
+                   : L.banner_sel == 0 ? T("Opens the page of the new version in your browser, to download it.")
+                   : T("Hides this notice until the next time you open the program.");
   textbox(desc, line);
 }
 
@@ -911,6 +1027,81 @@ static void draw_confirm(void)
   }
 }
 
+/* same "longest run of whole words" rule ui_text_wrap() draws by, but
+ * counting instead of drawing, word by word through the public ui_text_w()
+ * rather than ui.c's own glyph table: how many lines `t` would take at
+ * pixel width `w`. */
+static int wrap_count(const char *t, int w)
+{
+  int lines = 0;
+  while (*t) {
+    const char *p = t;
+    int width = 0;
+    while (*p && *p != '\n') {
+      const char *q = p;
+      while (*q && *q != ' ' && *q != '\n') q++;
+      size_t wl = (size_t)(q - p);
+      char word[128]; if (wl >= sizeof word) wl = sizeof word - 1;
+      memcpy(word, p, wl); word[wl] = 0;
+      int piece = ui_text_w(UI_SMALL, word) + (p != t ? ui_text_w(UI_SMALL, " ") : 0);
+      if (width + piece > w && p != t) break;
+      width += piece;
+      p = (*q == ' ') ? q + 1 : q;   /* always takes at least the first word, however wide */
+    }
+    lines++;
+    t = p;
+    while (*t == '\n') t++;
+  }
+  return lines;
+}
+
+/* whatsnew_pending() hands back every bullet CHANGELOG.md lists for this
+ * version; a release with more than a handful doesn't fit the fixed box
+ * (there's no scrolling here). Trim it at a whole bullet -- never mid-
+ * sentence the way the plain max-lines cap in ui_text_wrap() would -- and
+ * say so, rather than silently dropping the rest of the list. */
+static void whatsnew_fit(char *text, size_t cap, int w, int max_lines)
+{
+  if (wrap_count(text, w) <= max_lines) return;
+  const char *more = T("...and more -- see CHANGELOG.md.");
+  int budget = max_lines - wrap_count(more, w);
+  if (budget < 1) budget = 1;
+  size_t keep = 0, n = strlen(text);
+  while (keep < n) {
+    size_t next = keep;
+    do { next++; } while (next < n && !(text[next - 1] == '\n' && text[next] == '-' && text[next + 1] == ' '));
+    if (next >= n) next = n;
+    char saved = text[next]; text[next] = 0;
+    int lines = wrap_count(text, w);
+    text[next] = saved;
+    if (lines > budget) break;
+    keep = next;
+  }
+  if (keep == 0) keep = n;   /* even the first bullet alone is too long: show it anyway */
+  if (keep < n) {
+    while (keep > 0 && text[keep - 1] == '\n') keep--;
+    size_t room = cap - 1 - keep;
+    snprintf(text + keep, room + 1, "\n%s", more);
+  }
+}
+
+static void draw_whatsnew(void)
+{
+  int x = s_ox + 14, y = 20, w = 228, h = 184;
+  ui_dim(0, 0, g_ui_w, g_ui_h, 1);
+  ui_frame(x, y, w, h, C_PAPER);
+  char title[40]; snprintf(title, sizeof title, T("What's new in v%s"), L.whatsnew_ver);
+  ui_text_c(UI_BODY, x + w / 2, y + 16, title, C_INK);
+  ui_text_wrap(UI_SMALL, x + 10, y + 32, w - 20, 10, 13, L.whatsnew_text, C_INK);
+  const char *ok = T("OK");
+  int bw = ui_text_w(UI_BODY, ok) + 34;         /* wide enough for the hand and a translated label ("Aceptar", not just "OK") */
+  int ox = x + w / 2 - bw / 2, oy = y + h - 20;
+  ui_rect(ox, oy, bw, 14, C_SELECT);
+  ui_hand(ox + 7 + (int)((L.frame / 10) & 1), oy + 4);
+  ui_text_c(UI_BODY, ox + bw / 2 + 5, oy + 11, ok, C_INK);
+  L.whatsnew_ok = (struct Hit){ ox, oy, bw, 14, 0 };
+}
+
 void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t frame)
 {
   ui_target(dst, w, h);
@@ -924,7 +1115,7 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
   L.nhits = 0; L.ntabhits = 0;
   build();
   if (L.sel[L.page] >= L.nitems) L.sel[L.page] = L.nitems ? L.nitems - 1 : 0;
-  const char *hint = T("A / Enter: choose  ·  B / Esc: back  ·  < >: change");
+  const char *hint = nav_hint();
   switch (L.page) {
   case P_MAIN: draw_main(); break;
   case P_GAMES: {
@@ -972,4 +1163,5 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
   }
   if (L.wait) draw_wait();
   if (L.confirm) draw_confirm();
+  if (L.whatsnew) draw_whatsnew();
 }
