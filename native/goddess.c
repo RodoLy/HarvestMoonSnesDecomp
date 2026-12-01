@@ -10,6 +10,8 @@
  * lowers) her hearts by what the thing is worth, read from the game's own
  * sale table ($81:A094, the money a sale pays), and her favourites — the
  * dear ones — count much more. Later offerings that day only get a line.
+ * Each time she comes out of the water to say it, in her scene at the pond
+ * (as for the feather: see The proposal, below).
  *
  *   favourites  Fullmoon Berry, Large Milk, Cake
  *   disliked    Poison Mushroom
@@ -57,9 +59,10 @@
  *     ($317, in slot $14, a child's: she has none). Only then.
  * She is a goddess: she does not walk, she floats. She bobs up and down
  * (a pixel or two, slowly) and glides from one of a few places to another
- * (around the barn's door; at home: the bed, the
- * table, the TV), resting a while at each. She
- * keeps still while the player is close, so she can be talked to.
+ * (around the barn's door), resting a while at each; at home she keeps to
+ * one place, by the table (in the house extended twice, the wives' own,
+ * and she comes out of the bedroom to it, as they would). She keeps still
+ * while the player is close, so she can be talked to.
  * Her pictures use OBJ palette 0 and her sparkles palette 3; with her as
  * the wife there is no other wife or child to need palette 3, so both are
  * drawn with it (the flip word's palette bits, $06 for her) and it is given
@@ -168,10 +171,12 @@ static void say(const char *words)
   }
 }
 
+static bool s_offered;                               /* she comes out to answer (goddess_frame) */
 static void offer(uint8_t *ram, uint8_t item)
 {
   (void)ram;
   if (!g_cfg.goddess || item == 0) return;
+  s_offered = true;
   if (g_hm_goddess_flags & GODDESS_ENGAGED) {
     say("I'm getting ready for our wedding. See you soon!");
     return;
@@ -316,6 +321,10 @@ void goddess_frame(void)
   g_hm_night_wife = g_cfg.goddess ? night_wife : NULL;
   if (g_cfg.goddess && hm_diary_loaded(g_ram)) { seller_sunday(); golden_shown(); lend_for_ending(g_ram); }
   if (g_cfg.goddess) { bride_lift(); wedding_pose(); married_pose(); }
+  if (s_offered) {                                   /* an offering: she comes out of her pond to answer */
+    s_offered = false;
+    if (g_cfg.goddess && hm_diary_loaded(g_ram) && s_scene == NO_SCENE) call_her_out();
+  }
   if (s_feather_used) {
     s_feather_used = false;
     if (g_cfg.goddess && hm_diary_loaded(g_ram) && facing_her_pond() && s_scene == NO_SCENE) {
@@ -1013,6 +1022,15 @@ static const Spot kFieldSpots[] = { { 20 * 16, 34 * 16 }, { 24 * 16, 35 * 16 }, 
 static const Spot kHouseSpots[] = { { 0x60, 0x62 } };
 /* the doors she goes out and comes in by: the house's, inside, and the house's on the farm */
 static const Spot kHouseDoor = { 0x78, 0xC0 }, kFarmDoor = { 0x148, 0x1C0 };
+/* The house extended twice ($17) has its bedroom on the right, its wall to
+ * the kitchen open only along the bottom. The wives keep to it (in bed from
+ * 18:00; in the morning in the kitchen, by the table at (168, 120)): so does
+ * she. Each time she is put at home there, she comes out of it: from beside
+ * the bed, round the wall, to the wives' place by the table; and she goes
+ * out round the chair to the door. */
+enum { BIG_HOUSE = 0x17 };
+static const Spot kBedroomWay[] = { { 296, 136 }, { 296, 184 }, { 200, 184 } };
+static const Spot kBigHouseSpot = { 168, 120 }, kBigHouseOut = { 176, 184 };
 
 /* where she is now: 1 the farm, 2 the house, 0 neither (as the day goes) */
 static bool bad_weather(void)
@@ -1061,6 +1079,8 @@ static struct {
   int place;                       /* where she was put (her_place), 0 none */
   int map;                         /* the map of the last frame */
   bool leaving;                    /* off to the door, to go out or home */
+  bool past;                       /* leaving the big house: round the chair already */
+  int way;                         /* coming out of the bedroom: the next of kBedroomWay */
   bool hobby;                      /* blessing the field (midday, her farm days) */
   int x, y;                        /* where she floats, in 1/16 pixels */
   int spot, rest;                  /* the place she floats to; frames still resting */
@@ -1307,14 +1327,15 @@ void goddess_married_tick(uint8_t *ram)
   Spot door = map <= 3 ? kFarmDoor : kHouseDoor;
 
   /* her hour to go, with the player here: to the door first */
-  if (!place && G.place && same_map && slot_runs_idle(HER_SLOT)) G.leaving = true;
+  if (!place && G.place && same_map && slot_runs_idle(HER_SLOT) && !G.leaving) { G.leaving = true; G.past = false; }
   if (G.leaving) {
     if (place || !same_map || !slot_runs_idle(HER_SLOT)) G.leaving = false;   /* the player went off, or she stays */
     else {
       take_away(SPARKLE_SLOT);
       her_colours();
       G.frame++;
-      if (glide_to(door)) { take_away(HER_SLOT); G.place = 0; G.leaving = false; return; }
+      if (map == BIG_HOUSE && !G.past) G.past = glide_to(kBigHouseOut);
+      else if (glide_to(door)) { take_away(HER_SLOT); G.place = 0; G.leaving = false; return; }
       float_frame(ram, false);
       return;
     }
@@ -1330,6 +1351,8 @@ void goddess_married_tick(uint8_t *ram)
     bool by_the_door = G.place == 0 && same_map;     /* her hour came with the player here */
     G.place = place;
     Spot from = by_the_door ? door : spots[0];
+    G.way = COUNT(kBedroomWay);
+    if (place == 2 && map == BIG_HOUSE) { from = kBedroomWay[0]; G.way = 1; }   /* out of the bedroom */
     G.x = from.x * GLIDE_SUBPIXELS; G.y = from.y * GLIDE_SUBPIXELS;
     G.spot = by_the_door ? 0 : 1 % n; G.rest = by_the_door ? 0 : REST_FRAMES;
     if (!slot_runs_idle(HER_SLOT)) put(HER_SLOT, 0x13, GODDESS_SPRITE, HER_PALETTE ^ 0, from.x, from.y);
@@ -1339,7 +1362,10 @@ void goddess_married_tick(uint8_t *ram)
     put(SPARKLE_SLOT, 0x14, SPARKLE_SPRITE, 0, G.x / GLIDE_SUBPIXELS, G.y / GLIDE_SUBPIXELS - 4);
   her_colours();
   G.frame++;
-  if (n > 1) glide(spots, n);
+  if (place == 2 && map == BIG_HOUSE) {
+    if (G.way < COUNT(kBedroomWay)) { if (glide_to(kBedroomWay[G.way])) G.way++; }
+    else glide_to(kBigHouseSpot);
+  } else if (n > 1) glide(spots, n);
   else glide_to(spots[0]);                          /* home: her one place (or on her way to it) */
   float_frame(ram, hobby);
 }
