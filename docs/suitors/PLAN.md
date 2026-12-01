@@ -137,7 +137,9 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
 2. **Hearts and gifts.** Press A in front of each: Eve's fan (the bar, at
    night), the carpenter (the mountain, by his house), Ann's father (the
    tool shop), the two shipping workers (the bar, at night). Hold one of his
-   favourites and press A: it leaves your hands. The pause menu's Hearts
+   favourites and press A: it leaves your hands (across a counter too, as
+   to Ann's father in his store). One a day: the second he turns down, and
+   it stays in your hands. The pause menu's Hearts
    page shows theirs with Up / Down.
 3. **Heart event.** At five hearts (500), on a visitor day (2-7, 13-17,
    25-28, as the girls' in the game) of good weather and no festival, the
@@ -191,4 +193,12 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    lay it there, say goodbye and leave by the door. Then you name the baby
    on the game's names screen, as after a birth, and from then on it is the
    game's own child, in the crib. Nobody comes or goes but by the door.
-9. **The ending** (summer 30 of the third year): he walks it with you.
+9. **The ending** (summer 30 of the third year): he is in the wife's place
+   in every scene (at home, walking, turned), and the walk takes you both
+   to his people, by the way of the girl whose walk goes there: Eve's fan,
+   to the mountain lake where he wrote his song, Eve there (in the old man
+   of the mountain's place) and the carpenter, a regular of the bar; the
+   carpenter, to his brother at their tent; Ann's father, to his store and
+   then to the church, where Ann waits (in her father's place); each
+   shipper, to the fire on the mountain where the trainee once got lost,
+   the other one there. The babies stay the babies.
