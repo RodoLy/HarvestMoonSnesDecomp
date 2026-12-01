@@ -84,6 +84,7 @@
 #include "native.h"
 #include "config.h"
 #include "i18n.h"
+#include "suitors.h"
 #include "host.h"
 #include "goddess.h"
 
@@ -283,6 +284,7 @@ static void propose(void)
   if (g_hm_goddess_flags & GODDESS_MARRIED) { say("I still have your feather, dear. It's by the pond."); return; }
   if (g_hm_goddess_flags & GODDESS_ENGAGED) { say("I'm getting ready for our wedding. See you soon!"); return; }
   if (hm_rd16(g_ram, HM_FLAGS_66) & 0x001F) { say("A feather...? You already gave your heart to someone. Be good to her."); return; }
+  if (suitors_taken()) { say("A feather...? You already gave your heart to someone. Be good to him."); return; }   /* (male suitors, suitors.c) */
   if (g_hm_goddess_hearts < 1000) { say("A feather...? How pretty. But we hardly know each other yet."); return; }
   if (!(g_hm_goddess_flags & GODDESS_GOLDEN_FEATHER)) {
     say("A Blue Feather...? It's lovely, but it's for the girls in town. A goddess's feather shines like gold.");

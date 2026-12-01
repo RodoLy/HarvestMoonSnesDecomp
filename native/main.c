@@ -169,9 +169,9 @@ static void script_load(const char *path)
       e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
       e->timeout = n >= 4 ? atoi(a3) : 1200;
     }
-    else if (!strcmp(cmd, "suitor")) {             /* tests: suitor <who 0-4> <love> | suitor events <hex> | suitor wed <hex> | suitor bag <item hex> | suitor show */
+    else if (!strcmp(cmd, "suitor")) {             /* tests: suitor <who 0-4> <love> | suitor events <hex> | suitor wed <hex> | suitor bag <item hex> | suitor goddess <flags hex> | suitor show */
       e->kind = S_SUITOR;
-      e->addr = !strcmp(a1, "events") ? 100 : !strcmp(a1, "wed") ? 101 : !strcmp(a1, "show") ? 102 : !strcmp(a1, "bag") ? 103 : (uint32_t)atoi(a1);
+      e->addr = !strcmp(a1, "events") ? 100 : !strcmp(a1, "wed") ? 101 : !strcmp(a1, "show") ? 102 : !strcmp(a1, "bag") ? 103 : !strcmp(a1, "goddess") ? 104 : (uint32_t)atoi(a1);
       e->value = (uint16_t)strtoul(a2, NULL, e->addr >= 100 ? 16 : 10);
     }          /* --script-menus: the pause menu, as M opens it */
     else if (!strcmp(cmd, "mouse")) {
@@ -312,10 +312,11 @@ static uint16_t script_tick(void)
       if (e->kind == S_LOAD) s_load_slot = (int)e->value;   /* loaded at the frame's end, as the menu's Load */
       if (e->kind == S_PAUSE) s_script_pause = true;
       if (e->kind == S_SUITOR) {
-        if (e->addr == 102) fprintf(stderr, "script f=%llu suitors love %u %u %u %u %u events %02X wed %02X\n", (unsigned long long)s_frame,
-                                    g_hm_suitor[0] & 0x3FF, g_hm_suitor[1] & 0x3FF, g_hm_suitor[2] & 0x3FF, g_hm_suitor[3] & 0x3FF, g_hm_suitor[4] & 0x3FF, g_hm_suitor_events, g_hm_suitor_wed);
+        if (e->addr == 102) fprintf(stderr, "script f=%llu suitors love %u %u %u %u %u events %02X wed %02X goddess %02X\n", (unsigned long long)s_frame,
+                                    g_hm_suitor[0] & 0x3FF, g_hm_suitor[1] & 0x3FF, g_hm_suitor[2] & 0x3FF, g_hm_suitor[3] & 0x3FF, g_hm_suitor[4] & 0x3FF, g_hm_suitor_events, g_hm_suitor_wed, g_hm_goddess_flags);
         else if (e->addr == 100) g_hm_suitor_events = (uint8_t)e->value;
         else if (e->addr == 101) g_hm_suitor_wed = (uint8_t)e->value;
+        else if (e->addr == 104) { g_hm_goddess_flags = (uint8_t)e->value; g_hm_goddess_hearts = 1000; }   /* the Goddess: her flags, her ten hearts */
         else if (e->addr == 103) { int i = 0; while (i < 8 && g_hm_bag[i]) i++; g_hm_bag[i] = (uint8_t)e->value; }   /* into the crop bag ("bag" takes it out) */
         else if (e->addr < HM_SUITORS) g_hm_suitor[e->addr] = (uint16_t)((g_hm_suitor[e->addr] & ~0x3FF) | (e->value & 0x3FF));
         else fprintf(stderr, "script f=%llu suitor %u = %u\n", (unsigned long long)s_frame, (unsigned)e->addr, (unsigned)e->value);
