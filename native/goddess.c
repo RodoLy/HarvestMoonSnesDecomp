@@ -312,6 +312,7 @@ static void propose(void)
 
 static void wedding_pose(void);
 static void married_pose(void);
+static void ending_pose(void);
 void goddess_frame(void)
 {
   g_hm_goddess_on = g_cfg.goddess;
@@ -320,7 +321,7 @@ void goddess_frame(void)
   g_hm_script_text = g_cfg.goddess ? scene_text : NULL;
   g_hm_night_wife = g_cfg.goddess ? night_wife : NULL;
   if (g_cfg.goddess && hm_diary_loaded(g_ram)) { seller_sunday(); golden_shown(); lend_for_ending(g_ram); }
-  if (g_cfg.goddess) { bride_lift(); wedding_pose(); married_pose(); }
+  if (g_cfg.goddess) { bride_lift(); wedding_pose(); married_pose(); ending_pose(); }
   if (s_offered) {                                   /* an offering: she comes out of her pond to answer */
     s_offered = false;
     if (g_cfg.goddess && hm_diary_loaded(g_ram) && s_scene == NO_SCENE) call_her_out();
@@ -924,18 +925,59 @@ static void night_wife(uint8_t *ram, bool done)
 /* The ending (summer 30 of the third year, from the morning: StartEnding,
  * src/animals.c, event group $2E) walks the wife and her family through
  * the farm and the town by the wife's bit. For the Goddess, Maria's bit is
- * lent for the whole last day (the ending ends the game), and the wife's
- * hair (OBJ palette 3, the same sprites as in bed) is her green. */
+ * lent for the whole last day (the ending ends the game), and wherever its
+ * scenes show the wife (her pictures $2E2-$2EF: front, back, side, two
+ * each, then her gestures as the front, her chores as the side, her back;
+ * and her turned poses $233, $258-$259) they show the Goddess: her own
+ * picture ($315, through g_hm_slot_picture), drawn in the pose the wife's
+ * picture had (ending_pose, as the married poses: front, side as she
+ * faces, back), in her colours. */
 static bool s_lent_for_ending;
 static bool ending_day(uint8_t *ram)
 {
   return ram[HM_YEAR] == 2 && ram[HM_SEASON] == 1 && ram[HM_DAY] == 30;
 }
+static void ending_picture(uint8_t *ram, uint32_t at);
+enum { SLOTS = 0x20, WIFE_TURNED = 0x233, WIFE_TURNED_2 = 0x258 };
+static int8_t s_end_pose[SLOTS];          /* per slot: the pose of the wife's picture it shows, -1 none */
+static bool s_end_right[SLOTS];
 static void lend_for_ending(uint8_t *ram)
 {
   if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram)) return;
   s_lent_for_ending = true;
   hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | LENT_WIFE));
+  memset(s_end_pose, -1, sizeof s_end_pose);
+  g_hm_slot_picture = ending_picture;
+}
+static void ending_picture(uint8_t *ram, uint32_t at)
+{
+  if (!s_lent_for_ending) return;
+  unsigned n = (at - 0xB586u) / 64u;
+  if (n >= SLOTS) return;
+  int sprite = slot16(at, SLOT_SPRITE), pose;
+  if (sprite == WIFE_TURNED || sprite == WIFE_TURNED_2 || sprite == WIFE_TURNED_2 + 1) pose = POSE_SIDE;
+  else if (sprite >= 0x2E2 && sprite <= 0x2EF) {
+    int k = sprite - 0x2E2;
+    pose = k < 2 || (k >= 6 && k < 10) ? POSE_FRONT : k < 4 || k >= 14 ? POSE_BACK : POSE_SIDE;
+  } else {
+    if (sprite != GODDESS_SPRITE) s_end_pose[n] = -1;   /* someone else's now */
+    return;
+  }
+  s_end_pose[n] = (int8_t)pose;
+  s_end_right[n] = ram[at + SLOT_ANIMATION] & 0x40;      /* the side picture, flipped: facing right */
+  ram[at + SLOT_SPRITE] = (uint8_t)GODDESS_SPRITE; ram[at + SLOT_SPRITE + 1] = (uint8_t)(GODDESS_SPRITE >> 8);
+  ram[at + SLOT_FLAGS] |= 0x04;                          /* the picture changed */
+}
+/* every frame of the last day: her pieces drawn in their poses */
+static void ending_pose(void)
+{
+  if (!s_lent_for_ending) return;
+  for (unsigned n = 0; n < SLOTS; n++) {
+    uint32_t at = 0xB586u + 64u * n;
+    if (s_end_pose[n] < 0 || !g_ram[at] || slot16(at, SLOT_SPRITE) != GODDESS_SPRITE) continue;
+    for (int pal = 0; pal < 8; pal += HER_PALETTE)   /* her picture's own palette 0, or the wife's 3 */
+      draw_pose(at, pal, s_end_pose[n], s_end_pose[n] == POSE_SIDE && s_end_right[n]);
+  }
 }
 static bool expecting(uint8_t *ram)
 {
@@ -1314,8 +1356,8 @@ void goddess_married_tick(uint8_t *ram)
   bool same_map = map == G.map;
   G.map = map;
   int place = (g_hm_goddess_flags & GODDESS_MARRIED) && hm_diary_loaded(ram) ? her_place(map, ram[HM_HOUR]) : 0;
-  if (s_lent_for_ending) {                            /* the game's wife till the game ends */
-    childbed_colours();
+  if (s_lent_for_ending) {                            /* the game's wife till the game ends: in her colours */
+    her_colours();
     take_away(HER_SLOT); take_away(SPARKLE_SLOT); G.place = 0; G.leaving = false;
     return;
   }
