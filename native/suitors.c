@@ -643,28 +643,10 @@ static bool take_from_hands(uint8_t it)
 }
 
 static int children(void);
-/* Married, with his love below 200 in the morning and no child home yet,
- * he spends the day away, back in his old place, as the game's wife goes
- * back to her family's house that day (src/mapevents.c, the house: her
- * heart below 200 at 6:00, unless a child). There he says so. */
-static int s_upset_day = -1;
-static bool husband_upset(void) { return s_upset_day == today() && husband() >= 0; }
-static const char *const kUpset[HM_SUITORS] = {
-  "I came back to the bar for a night. ...The songs don't sound the same without you listening.",
-  "I'm helping my brothers today. A man needs to feel useful. ...And noticed.",
-  "I'm keeping the shop today. Ann says I've been moping. ...Have I?",
-  "I took my old route today. Some days I wonder if you'd notice I'm gone.",
-  "I'm back with my boss today... I just needed to think. Never give up, right? Even on us.",
-};
 static void talk(int who)
 {
   const Suitor *s = &kSuitors[who];
-  if (who == husband()) {
-    say(husband_upset() ? kUpset[who] : kMarried[who][children()][on_farm() ? 1 : 0]);
-    wife_talked_to();
-    if (!(g_hm_suitor[who] & TALKED)) { g_hm_suitor[who] |= TALKED; add_love(who, TALK_LOVE); }   /* talked to: his love up, as hers */
-    return;
-  }
+  if (who == husband()) { say(kMarried[who][children()][on_farm() ? 1 : 0]); wife_talked_to(); return; }
   if (star_night_eve() && !(g_hm_suitor[who] & TALKED) && love(who) >= STAR_HINT_LOVE) say(kStarNight[who].tomorrow);
   else say(s->talk[tier(who)][(g_hm_suitor[who] & TALKED) ? 1 : 0]);   /* the second line once talked to today */
   if (!(g_hm_suitor[who] & TALKED)) { g_hm_suitor[who] |= TALKED; add_love(who, TALK_LOVE); }
@@ -1611,7 +1593,7 @@ static void ensure_shown(uint32_t at)
  * 17:00 he is not at home or on the farm, and Ann has her own day (she
  * keeps the store until he comes). */
 enum { DAD_GOES_FROM = 11 };
-static bool dad_store_day(void) { int d = g_ram[HM_WEEKDAY]; return d == 3 || d == 5 || husband_upset(); }
+static bool dad_store_day(void) { int d = g_ram[HM_WEEKDAY]; return d == 3 || d == 5; }
 static bool ann_at_store(void)
 {
   return husband() == 2 && !a_wife() && !town_day() && g_ram[HM_WEEKDAY] != 0 && g_ram[HM_WEEKDAY] != 6 &&
@@ -1634,7 +1616,7 @@ static bool husband_in_town(void)
  * at the store (his days) or in town */
 static bool husband_away(uint32_t at)
 {
-  if (!married_to_him() || !wife_slot(at) || !home_map(g_ram[HM_MAP_ID]) || (!dad_at_store() && !husband_in_town() && !husband_upset())) return false;
+  if (!married_to_him() || !wife_slot(at) || !home_map(g_ram[HM_MAP_ID]) || (!dad_at_store() && !husband_in_town())) return false;
   if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
   g_ram[at + SLOT_FLAGS] |= 0x40;
   return true;
@@ -1649,7 +1631,7 @@ static bool husband_elsewhere(uint32_t at)
 {
   int h = husband();
   if (!married_to_him() || wife_slot(at) || ours(at) || !is_him(at, h)) return false;
-  if (dad_at_store() || husband_in_town() || town_day() || husband_upset()) return false;
+  if (dad_at_store() || husband_in_town() || town_day()) return false;
   if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return true; }
   g_ram[at + SLOT_FLAGS] |= 0x40;
   return true;
@@ -2034,7 +2016,6 @@ void suitors_frame(void)
   if (day != today()) {                              /* a new day: nobody talked to or given anything yet */
     day = today();
     for (int i = 0; i < HM_SUITORS; i++) g_hm_suitor[i] &= (uint16_t)~(TALKED | GIFTED | DANCED | GAME_HEARD | STARRED);
-    if (married_to_him() && love(husband()) < LEAST_WIFE_LOVE && children() < ONE_CHILD && !town_day()) s_upset_day = today();
   }
   /* the game's hooks, shared with the Goddess (goddess.c sets hers first, every frame) */
   if (g_hm_feather_used != feather_used) { s_prev_feather = g_hm_feather_used; g_hm_feather_used = feather_used; }
