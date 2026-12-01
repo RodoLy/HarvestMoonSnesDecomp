@@ -339,6 +339,14 @@ static const char *const kCrib[HM_SUITORS] = {
   "Your husband leans over the crib. \"Welcome home, little one. Handle with care.\"",
   "Your husband leans over the crib. \"Hi! I'm your dad! ...Wow. I'm a dad.\"",
 };
+/* ...and when it is the second: the first one is there too */
+static const char *const kCrib2[HM_SUITORS] = {
+  "Your husband leans over the crib, the older one on his knee. \"Listen... your little brother or sister. Now we're a trio.\"",
+  "Your husband leans over the crib, the older one holding his hand. \"See? I built it big enough for two.\"",
+  "Your husband leans over the crib. \"Hello, little one. Two big ones are waiting for you: Ann, and this one here. Ann will cry again, you'll see.\"",
+  "Your husband leans over the crib, the older one peeking. \"Second delivery of the season. Handle with even more care.\"",
+  "Your husband leans over the crib, the older one on his shoulders. \"Two! I'm a dad twice! Never give up... on naps.\"",
+};
 
 /* Ann, once the player has married her father: what she says to the player
  * (the first talk of a day; then her own lines, the game's), by what the
@@ -556,6 +564,9 @@ static void take_away(int number)
 {
   uint32_t at = SLOT_AT(number);
   if (!ours(at)) return;
+  /* never made (its object still to be made): only freed; dropping its
+   * object would drop object 0, someone else's */
+  if (g_ram[at + SLOT_FLAGS] & 0x02) { g_ram[at + SLOT_IN_USE] = 0; return; }
   if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return; }
   g_ram[at + SLOT_FLAGS] |= 0x40;
 }
@@ -1393,8 +1404,13 @@ static void adoption_tick(void)
   if (hm_rd16(g_ram, HM_FLAGS_6E) & BIRTH_DAYS) s_adoption_due = true;   /* also from a loaded diary */
   if (s_talk_of_child && (on_farm() || in_house()) && player_free(false) && !A.stage) {
     s_talk_of_child = false;
-    say("I've been thinking... This house is big enough now, and there's so much love in it. What if we gave a home to a child who has none?");
-    say("The Harvest Sprites know every little one in the valley. I'll ask them. It may take a season.");
+    if (hm_rd16(g_ram, HM_FLAGS_6E) & SECOND_CHILD) {   /* the second: one is home already */
+      say("I've been thinking... Our little one is growing so fast, and keeps asking for someone to play with. What if we gave a home to another child?");
+      say("I'll ask the Harvest Sprites again. They said they'd come back if we ever asked. It may take a season.");
+    } else {
+      say("I've been thinking... This house is big enough now, and there's so much love in it. What if we gave a home to a child who has none?");
+      say("The Harvest Sprites know every little one in the valley. I'll ask them. It may take a season.");
+    }
     return;
   }
   if (!s_adoption_due && !A.stage) return;
@@ -1429,7 +1445,7 @@ static void adoption_tick(void)
     put(BABY_SLOT, BABY_IN_CRIB, false, CRIB_X, CRIB_Y);   /* in the crib, as the game shows its child */
     set16(SLOT_AT(BABY_SLOT), SLOT_X, CRIB_X); set16(SLOT_AT(BABY_SLOT), SLOT_Y, CRIB_Y);   /* (put keeps people off furniture) */
     say("The Harvest Sprites lay the little one in the crib, very gently.");
-    say(kCrib[who]);
+    say(newborn_age() == HM_KID2_AGE ? kCrib2[who] : kCrib[who]);
     say("The Harvest Sprites wave goodbye.");
     A.tx = house_door().x; A.ty = house_door().y - ROOM; free_spot(&A.tx, &A.ty);
     A.stage = 3;
@@ -1791,14 +1807,21 @@ static const int kWeddingGuests[HM_SUITORS][2] = {   /* their side pictures (loo
 /* on the right of the path looking left at it; on the left, looking right */
 static const int kWeddingSpots[2][3] = { { 432, 224, 0 }, { 312, 172, 1 } };
 static int s_guest_y[2];
+static bool s_guests_there;
 static void wedding_guests(void)
 {
   int who = (g_hm_suitor_wed & WED_WHO) - 1, map = g_ram[HM_MAP_ID];
   bool on = s_wedding == WEDDING_ON && map >= 4 && map <= 7 && who >= 0 && who < HM_SUITORS;
+  if (!on) {                                         /* the scene over: they go (only then: the slots are others' too) */
+    if (s_guests_there) for (int k = 0; k < 2; k++) take_away(GUEST_SLOT + k);
+    s_guests_there = false;
+    return;
+  }
+  s_guests_there = true;
   for (int k = 0; k < 2; k++) {
     int n = GUEST_SLOT + k;
     uint32_t at = SLOT_AT(n);
-    if (!on || !kWeddingGuests[who][k]) { take_away(n); continue; }
+    if (!kWeddingGuests[who][k]) { take_away(n); continue; }
     if (!ours(at)) {
       if (g_ram[at]) continue;
       put(n, kWeddingGuests[who][k], kWeddingSpots[k][2], kWeddingSpots[k][0], kWeddingSpots[k][1]);
@@ -1973,6 +1996,7 @@ void suitors_state_loaded(bool kept)
   memset(&Q, 0, sizeof Q);
   s_want_dialog = false;
   s_game_turn.who = -1;
+  s_guests_there = s_wedding == WEDDING_ON;          /* the wedding's guests out only during it */
   if (kept) {
     M.words = E.who < 0 ? NULL : M.next_morning ? kSuitors[E.who].event.next_day : kSuitors[E.who].event.call;
     return;
@@ -1992,7 +2016,7 @@ void suitors_reset(void)
   s_danced_day = -1;
   P.who = -1; P.asked = P.on = false;
   s_wedding = NO_WEDDING;
-  s_lent_for_ending = false;
+  s_lent_for_ending = false; s_guests_there = false;
   s_adoption_due = false;
   memset(&A, 0, sizeof A);
   s_game_turn.who = -1;
