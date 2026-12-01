@@ -180,11 +180,17 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    town's days after her own line, and festival words); then her own lines,
    the game's. And as her father lives on the farm, Ann keeps the family's
    store (the door at (408, 856) in town): she is at the counter, in her
-   father's place (the sale is the game's), and from Monday to Saturday,
-   9:00 to 17:00, she is not in town or at home. Across the counter she
-   says the store's words; hers only close by. On Wednesdays and Saturdays
+   father's place (the sale is the game's), and from Monday to Friday,
+   9:00 to 17:00 (the game's store shuts on Saturdays and Sundays), she
+   is not in town or at home. Across the counter she
+   says the store's words; hers only close by. On Wednesdays and Fridays
    her father keeps the store from 11:00 to 17:00 (not at home or on the
    farm) and Ann has her own day (she keeps it until he comes).
+   He is in one place only: while he is at home (in the morning, from
+   15:00 and at night) he is not in his old places (the bar, the town, the
+   mountain); from 11:00 to 15:00, on his store days, on Thanksgiving
+   (before 17:00 the game has him in town, and then he is not at home) and
+   with the town on its days, the one out there is him.
 8. **The baby.** As the game's own: his love (450), 20 days married and the
    house extended twice. The morning after the night the game counts a
    child on its way, he talks of adopting; 60 days later, when you wake up,
