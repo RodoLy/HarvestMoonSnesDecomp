@@ -1468,8 +1468,9 @@ static void adoption_tick(void)
     if (s_said_pages) return;
     if (!A.camera_along) { A.camera_along = true; A.panned = pan_camera(CRIB_X + 40 - 256 - hm_rd16(g_ram, HM_CAMERA_X)); }
     if (!hop_on(true)) return;
-    put(BABY_SLOT, BABY_IN_CRIB, false, CRIB_X, CRIB_Y);   /* in the crib, as the game shows its child */
-    set16(SLOT_AT(BABY_SLOT), SLOT_X, CRIB_X); set16(SLOT_AT(BABY_SLOT), SLOT_Y, CRIB_Y);   /* (put keeps people off furniture) */
+    show(BABY_SLOT, BABY_IN_CRIB, false);            /* in the crib, as the game shows its child (the same slot and object:
+                                                      * made again, the one carried would be left at the crib's foot) */
+    set16(SLOT_AT(BABY_SLOT), SLOT_X, CRIB_X); set16(SLOT_AT(BABY_SLOT), SLOT_Y, CRIB_Y);
     say("The Harvest Sprites lay the little one in the crib, very gently.");
     say(newborn_age() == HM_KID2_AGE ? kCrib2[who] : kCrib[who]);
     say("The Harvest Sprites wave goodbye.");
