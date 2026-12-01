@@ -20,6 +20,15 @@
 
 - **The Goddess of Spring** (an improvement, off by default): offerings at her small pond on the mountain raise her hearts (her favourites, the dear things, much more); at ten hearts, with the house built up, a **Golden Feather** (sold for 5,000 G by the Blue Feather's seller, on Sundays in town; held up in gold) **shown at her pond** calls her out of the water, in the game's own scene (the one the axe calls there, with her sparkles instead of the gold axe), and gets a yes (everything she says is in the game's own text box, with its letter sound). **A week later the wedding plays in front of the church** — the game's own wedding scene, with her as the bride (her original sprite) and the **seven Harvest Sprites as the guests**. Married, she is there as herself, **floating** (a goddess does not walk), with a wife's day: at home in the morning, in one place by the table; out on the farm from 9:00, around the barn's door, going out and coming in by the house's door; home again at 18:00, and all day when it rains or snows; at midday she has her own chore, blessing the field with the sparkles of her pond scene. **Talk to her** and she answers in the game's own text box, letter by letter with its sound. With the house at its second extension she can **have children**, by the game's own rules and scenes: she is the wife in bed on the birth's days (with her green hair), and has her own lines while expecting and as a mother. Her family is the **Water Imp**, the spring's spirit (his own sprite from the ROM): he comes to the wedding and to the birth, and in the ending he waits in front of the family's house, as a wife's family does. In the **game's ending** she is the wife who walks with you through the town and on the hill. Her **face from the ROM** and her hearts are in the pause menu's Hearts tab.
 
+## 1.0.0
+
+The first full version: the whole game on its code rewritten in C, on Windows, Mac, Linux and Android.
+
+- **Picture filters** (Options → Filter): scanlines, CRT, and green (four shades, as on the first handheld screens).
+- **Smooth pixels** (Options → Picture): a soft, rounded look (Scale2x twice, then a soft scale); it goes with any filter.
+- **RecompLauncher**: every download has a `recomplauncher.json`, so [RecompLauncher](https://recomplauncher.com) can install the game, check your ROM and start it, with fullscreen, widescreen, window size, v-sync and sprite flicker on the game's page. The program takes the ROM as `--game <path>` too (as before, a path on its own works the same).
+- **Controllers in the launcher**: its bottom line names the connected pad's own buttons for choosing and going back, and the window comes to the front at start, so a pad works right away when another program opens the game.
+
 ## 0.2.0-beta
 
 - **Ready-made downloads** for Windows, Mac (Apple Silicon and Intel), Linux and **Android** — no need to build anything.
@@ -66,6 +75,15 @@ cheats. Built on your own computer with `build.bat`.
 ## Sin publicar (rama `harvest-goddess`)
 
 - **La Diosa de la Primavera** (una mejora, apagada de fábrica): las ofrendas en su estanque pequeño de la montaña le suben los corazones (sus favoritas, las cosas caras, mucho más); con sus diez corazones y la casa ampliada, una **Golden Feather** (la vende en 5000 G el mismo vendedor de la Blue Feather, los domingos en el pueblo; se levanta en dorado) **mostrada en su estanque** la hace salir del agua, con la escena del propio juego (la que llama el hacha ahí, con sus destellos en lugar del hacha de oro), y consigue un sí (todo lo que dice sale en la caja de texto del propio juego, con su sonido de letras). **Una semana después la boda es frente a la iglesia**: la escena de boda del propio juego, con ella de novia (su sprite original) y los **siete duendes de la cosecha como invitados**. Ya casados, ella está ahí en persona, **flotando** (una diosa no camina), con el día de una esposa: en casa por la mañana, en un solo lugar junto a la mesa; afuera en la granja desde las 9:00, alrededor de la puerta del establo, saliendo y entrando por la puerta de la casa; de vuelta en casa a las 18:00, y todo el día cuando llueve o nieva; a mediodía tiene su propio quehacer, bendecir el campo con los destellos de su escena del estanque. **Háblale** y contesta en la caja de texto del propio juego, letra por letra y con su sonido. Con la casa en su segunda ampliación puede **tener hijos**, con las reglas y escenas del propio juego: en los días del parto ella es la esposa en cama (con su pelo verde), y tiene sus propias frases embarazada y ya de mamá. Su familia es el **Water Imp**, el espíritu del manantial (su propio sprite de la ROM): va a la boda y al parto, y en el final espera frente a la casa de la familia, como la familia de una esposa. En el **final del juego** ella es la esposa que camina contigo por el pueblo y en la colina. **Su cara de la ROM** y sus corazones están en la pestaña Corazones del menú de pausa.
+
+## 1.0.0
+
+La primera versión completa: todo el juego sobre su código reescrito en C, en Windows, Mac, Linux y Android.
+
+- **Filtros de imagen** (Opciones → Filtro): Scanlines (líneas de barrido), CRT y Verde (cuatro tonos, como las primeras pantallas portátiles).
+- **Píxeles suaves** (Opciones → Imagen): un aspecto suave y redondeado (Scale2x dos veces y luego un escalado suave); va con cualquier filtro.
+- **RecompLauncher**: cada descarga trae un `recomplauncher.json`, para que [RecompLauncher](https://recomplauncher.com) pueda instalar el juego, revisar tu ROM y arrancarlo, con pantalla completa, panorámica, tamaño de ventana, v-sync y parpadeo de sprites en la página del juego. El programa también acepta la ROM como `--game <ruta>` (como antes, la ruta sola funciona igual).
+- **Controles en el lanzador**: la línea de abajo dice qué botones del control conectado eligen y regresan, y la ventana se pone al frente al abrir, para que el control funcione de inmediato cuando otro programa abre el juego.
 
 ## 0.2.0-beta
 

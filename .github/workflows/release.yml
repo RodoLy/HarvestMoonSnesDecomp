@@ -3,8 +3,8 @@
 # the source, tagged vVERSION. Nothing from the ROM is in them: each player
 # chooses their own copy of the game the first time.
 #
-# Started by pushing a tag vVERSION (git tag v0.2.0-beta; git push origin
-# v0.2.0-beta), or by hand from the Actions page (Release -> Run workflow);
+# Started by pushing a tag vVERSION (git tag v1.0.0; git push origin
+# v1.0.0), or by hand from the Actions page (Release -> Run workflow);
 # never by an ordinary push: a release is a decision. VERSION must match HM_NATIVE_VERSION in
 # native/native.h (the launcher shows it) and versionName in
 # android/app/build.gradle.
@@ -21,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, as in native/native.h (e.g. 0.2.0-beta)'
+        description: 'Version, as in native/native.h (e.g. 1.0.0)'
         type: string
-        default: '0.2.0-beta'
+        default: '1.0.0'
       prerelease:
         description: 'Mark it as a pre-release (beta)'
         type: boolean
@@ -74,7 +74,7 @@ jobs:
         run: |
           N=HarvestMoon-$V-Windows
           mkdir -p "$N/mods"
-          cp b/HarvestMoonNative.exe HOW_TO_PLAY.txt LICENSE README.md README.es.md "$N/"
+          cp b/HarvestMoonNative.exe HOW_TO_PLAY.txt LICENSE README.md README.es.md CHANGELOG.md recomplauncher.json "$N/"
           cp docs/MODS.md docs/MODS.es.md "$N/mods/"
           zip -q -r "$N.zip" "$N"
       - uses: actions/upload-artifact@v4
@@ -102,7 +102,7 @@ jobs:
         run: |
           N=HarvestMoon-$V-Linux
           mkdir -p "$N/mods"
-          cp b/HarvestMoonNative HOW_TO_PLAY.txt LICENSE README.md README.es.md "$N/"
+          cp b/HarvestMoonNative HOW_TO_PLAY.txt LICENSE README.md README.es.md CHANGELOG.md recomplauncher.json "$N/"
           cp docs/MODS.md docs/MODS.es.md "$N/mods/"
           tar -czf "$N.tar.gz" "$N"
       - uses: actions/upload-artifact@v4
@@ -110,7 +110,7 @@ jobs:
 
   mac:
     needs: check
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: The version
@@ -124,7 +124,7 @@ jobs:
         run: |
           N=HarvestMoon-$V-Mac
           mkdir -p "$N/mods"
-          cp b/HarvestMoonNative HOW_TO_PLAY.txt LICENSE README.md README.es.md "$N/"
+          cp b/HarvestMoonNative HOW_TO_PLAY.txt LICENSE README.md README.es.md CHANGELOG.md recomplauncher.json "$N/"
           cp docs/MODS.md docs/MODS.es.md "$N/mods/"
           printf '#!/bin/bash\n# Double-click to play / Doble clic para jugar.\ncd "$(dirname "$0")" && exec ./HarvestMoonNative "$@"\n' > "$N/Harvest Moon.command"
           chmod +x "$N/Harvest Moon.command" "$N/HarvestMoonNative"

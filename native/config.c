@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "config.h"
+#include "native.h"
 
 Config g_cfg;
 
@@ -73,6 +74,7 @@ void config_defaults(Config *c)
   config_default_keys(c);
   config_default_pad(c);
   default_language(c);
+  snprintf(c->last_seen_version, sizeof c->last_seen_version, "%s", HM_NATIVE_VERSION);
 }
 
 static void trim(char *t)
@@ -143,7 +145,7 @@ void config_load(void)
   config_defaults(&g_cfg);
   char path[1100]; path_of(path, sizeof path, "config.ini");
   FILE *f = fopen(path, "r");
-  bool have_language = false;
+  bool have_language = false, have_last_seen = false;
   if (f) {
     char line[1400], section[32] = "";
     while (fgets(line, sizeof line, f)) {
@@ -174,6 +176,7 @@ void config_load(void)
         if (!strcmp(k, "language") && *v) { snprintf(c->language, sizeof c->language, "%s", v); have_language = true; }
         else if (!strcmp(k, "showlauncher")) c->show_launcher = yes(v);
         else if (!strcmp(k, "fastforward")) { c->ff_speed = atoi(v); if (c->ff_speed < 2 || c->ff_speed > 8) c->ff_speed = 3; }
+        else if (!strcmp(k, "lastseenversion") && *v) { snprintf(c->last_seen_version, sizeof c->last_seen_version, "%s", v); have_last_seen = true; }
       } else if (!strcmp(section, "[improvements]")) {
         if (!strcmp(k, "fasttext")) c->fast_text = yes(v);
         else if (!strcmp(k, "daylength")) { c->day_length = atoi(v); if (c->day_length < 0 || c->day_length > 4) c->day_length = 0; }
@@ -211,6 +214,9 @@ void config_load(void)
     fclose(f);
   }
   if (!have_language) default_language(&g_cfg);
+  /* no key yet (a new install, or one from before this): nothing was
+   * skipped, so "what's new" must not show for it either */
+  if (!have_last_seen) snprintf(g_cfg.last_seen_version, sizeof g_cfg.last_seen_version, "%s", HM_NATIVE_VERSION);
   keys_load();
 }
 
@@ -222,7 +228,8 @@ void config_save(void)
     const Config *c = &g_cfg;
     fprintf(f, "# Harvest Moon (native build). The launcher (Esc) writes this file;\n"
                "# it can be edited by hand too.\n\n");
-    fprintf(f, "[General]\nLanguage = %s\nShowLauncher = %d\nFastForward = %d\n\n", c->language, c->show_launcher, c->ff_speed);
+    fprintf(f, "[General]\nLanguage = %s\nShowLauncher = %d\nFastForward = %d\nLastSeenVersion = %s\n\n",
+            c->language, c->show_launcher, c->ff_speed, c->last_seen_version);
     fprintf(f, "[Games]\nRom = %s\n", c->rom);
     for (int i = 0; i < c->ngames; i++) fprintf(f, "Game%d = %s\n", i + 1, c->games[i]);
     fprintf(f, "\n[Video]\nFullscreen = %d\nScale = %d\nVSync = %d\nSpriteLimits = %d\nWidescreen = %d\nExactPixels = %d\nSmoothPixels = %d\n# Filter: 0 none, 1 scanlines, 2 CRT, 3 green\nFilter = %d\n\n",
