@@ -941,13 +941,40 @@ static void ending_picture(uint8_t *ram, uint32_t at);
 enum { SLOTS = 0x20, WIFE_TURNED = 0x233, WIFE_TURNED_2 = 0x258 };
 static int8_t s_end_pose[SLOTS];          /* per slot: the pose of the wife's picture it shows, -1 none */
 static bool s_end_right[SLOTS];
+static bool s_end_elf[SLOTS];             /* per slot: one of her family (an elf) */
 static void lend_for_ending(uint8_t *ram)
 {
   if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram)) return;
   s_lent_for_ending = true;
   hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | LENT_WIFE));
   memset(s_end_pose, -1, sizeof s_end_pose);
+  memset(s_end_elf, 0, sizeof s_end_elf);
   g_hm_slot_picture = ending_picture;
+}
+/* Her family in the ending is the Harvest Sprites: where Maria's people
+ * come (her parents at the house in the morning, $2DB-$2DE and $2E0-$2E1;
+ * and with two more, $293-$295 and $2C5-$2C9, waiting at their house in
+ * the town) the elves are, as at the wedding: front, back or side as they
+ * move (side flipped going right), standing still face front with a hop
+ * now and then; in her colours (OBJ palette 3: the elves' palette 5 XOR
+ * 6), which are theirs too. */
+static bool marias_people(int sprite)
+{
+  return (sprite >= 0x293 && sprite <= 0x295) || (sprite >= 0x2C5 && sprite <= 0x2C9) ||
+         (sprite >= 0x2DB && sprite <= 0x2DE) || (sprite >= 0x2E0 && sprite <= 0x2E1);
+}
+static int s_elf_x[SLOTS], s_elf_y[SLOTS];
+static unsigned s_end_frames;
+static void ending_elf(uint32_t at, unsigned n)
+{
+  int x = slot16(at, SLOT_X), y = slot16(at, SLOT_Y), dx = x - s_elf_x[n], dy = y - s_elf_y[n];
+  bool fresh = !s_end_elf[n];
+  s_end_elf[n] = true; s_elf_x[n] = x; s_elf_y[n] = y;
+  bool moving = !fresh && (dx || dy) && abs(dx) < 8 && abs(dy) < 8;
+  bool step = moving ? (s_end_frames / 8u) % 2u : ((s_end_frames + n * 13u) / 20u) % 4u == 0;
+  if (moving && abs(dx) >= abs(dy)) dress(at, ELF_SIDE + step, dx > 0, 6);
+  else if (moving && dy < 0) dress(at, ELF_BACK + step, false, 6);
+  else dress(at, ELF_FRONT + step, false, 6);
 }
 static void ending_picture(uint8_t *ram, uint32_t at)
 {
@@ -955,6 +982,8 @@ static void ending_picture(uint8_t *ram, uint32_t at)
   unsigned n = (at - 0xB586u) / 64u;
   if (n >= SLOTS) return;
   int sprite = slot16(at, SLOT_SPRITE), pose;
+  if (marias_people(sprite) || (s_end_elf[n] && sprite >= ELF_FRONT && sprite <= ELF_SIDE + 1)) { ending_elf(at, n); return; }
+  s_end_elf[n] = false;
   if (sprite == WIFE_TURNED || sprite == WIFE_TURNED_2 || sprite == WIFE_TURNED_2 + 1) pose = POSE_SIDE;
   else if (sprite >= 0x2E2 && sprite <= 0x2EF) {
     int k = sprite - 0x2E2;
@@ -972,6 +1001,7 @@ static void ending_picture(uint8_t *ram, uint32_t at)
 static void ending_pose(void)
 {
   if (!s_lent_for_ending) return;
+  s_end_frames++;
   for (unsigned n = 0; n < SLOTS; n++) {
     uint32_t at = 0xB586u + 64u * n;
     if (s_end_pose[n] < 0 || !g_ram[at] || slot16(at, SLOT_SPRITE) != GODDESS_SPRITE) continue;
