@@ -1541,9 +1541,14 @@ static bool ending_day(void) { return g_ram[HM_YEAR] == 2 && g_ram[HM_SEASON] ==
  *     of the two.) */
 enum { GIRL_ANN = 0x0002, GIRL_EVE = 0x0010 };
 static const uint16_t kEndingGirl[HM_SUITORS] = { GIRL_EVE, GIRL_EVE, GIRL_ANN, GIRL_EVE, GIRL_EVE };
+static uint32_t s_ending_him;
 static void ending_tick(void)
 {
-  if (s_lent_for_ending || !ending_day() || husband() < 0 || a_wife()) return;
+  if (s_lent_for_ending) {                           /* a slot freed is nobody's now */
+    for (int n = 0; n < SLOT_COUNT; n++) if (!g_ram[SLOT_AT(n)]) s_ending_him &= ~(1u << n);
+    return;
+  }
+  if (!ending_day() || husband() < 0 || a_wife()) return;
   s_lent_for_ending = true;
   hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | kEndingGirl[husband()]));
 }
@@ -1553,23 +1558,21 @@ static void ending_tick(void)
 static void ensure_shown(uint32_t at);
 static int ann_picture(int sprite);
 enum { OLD_MAN_FROM = 0x27C, EVE_FROM = 0x244, SHIPPER_FROM = 0x270, TRAINEE_FROM = 0x276 };
-static uint32_t s_ending_him;                        /* the slots shown as him (the wife's) in this map */
-static int s_ending_map = -1;
+/* the slots shown as him (the wife's pictures made his): a slot keeps its
+ * mark from map to map as long as it shows him; freed, or showing someone
+ * else, it loses it (ending_people, ending_tick) */
 static int slot_number(uint32_t at) { return (int)((at - SLOT_AT(0)) / (SLOT_AT(1) - SLOT_AT(0))); }
-static void ending_him(uint32_t at)
-{
-  if (g_ram[HM_MAP_ID] != s_ending_map) { s_ending_map = g_ram[HM_MAP_ID]; s_ending_him = 0; }
-  s_ending_him |= 1u << slot_number(at);
-}
+static void ending_him(uint32_t at) { s_ending_him |= 1u << slot_number(at); }
 static bool ending_people(uint32_t at)
 {
   static const int kFrom[HM_SUITORS] = { OLD_MAN_FROM, 0, DAD_FROM, OLD_MAN_FROM, OLD_MAN_FROM };
   static const int kTo[HM_SUITORS] = { EVE_FROM, 0, ANN_FROM, TRAINEE_FROM, SHIPPER_FROM };
   int who = husband();
   if (!s_lent_for_ending || who < 0 || !kFrom[who] || ours(at)) return false;
-  if (g_ram[HM_MAP_ID] != s_ending_map) { s_ending_map = g_ram[HM_MAP_ID]; s_ending_him = 0; }
-  if (s_ending_him & (1u << slot_number(at))) return false;   /* him (Ann's father as the wife), not her father */
   int sprite = slot16(at, SLOT_SPRITE), last = who == 2 ? DAD_TO : kFrom[who] + 5;
+  uint32_t bit = 1u << slot_number(at);
+  if (sprite < kSuitors[who].sprite_from || sprite > kSuitors[who].sprite_to) s_ending_him &= ~bit;   /* someone else now */
+  else if (s_ending_him & bit) return false;         /* him (Ann's father as the wife), not her father */
   int to_last = who == 2 ? ANN_TO : kTo[who] + 5;
   if (sprite >= kTo[who] && sprite <= to_last) { ensure_shown(at); return false; }
   if (sprite < kFrom[who] || sprite > last) return false;
@@ -1585,6 +1588,7 @@ static bool ending_people(uint32_t at)
  * goddess.c's Imp) */
 static void ensure_shown(uint32_t at)
 {
+  if (g_ram[at + SLOT_FLAGS] & 0x02) return;         /* its object not made yet */
   int obj = slot16(at, SLOT_OBJECT);
   if (obj < 0 || obj >= 40) return;
   uint32_t rec = HM_GAME_OBJECTS + 0x24u * (uint32_t)obj;
@@ -1673,7 +1677,7 @@ static void dressed(uint8_t *ram, uint32_t at)
   if (left_out(at) || partner_picture(at) || husband_away(at) || ann_store_picture(at) || husband_elsewhere(at) || wedding_ann(at) || ending_people(at)) return;
   if (married_to_him() && wife_slot(at)) {          /* the wife the game places is him */
     int to = wife_picture(&kSuitors[husband()], slot16(at, SLOT_SPRITE));
-    if (to < 0) return;
+    if (to < 0) { ensure_shown(at); return; }        /* his already: and the object showing it (not hers, refused once) */
     set16(at, SLOT_SPRITE, to);
     g_ram[at + SLOT_ANIMATION] &= (uint8_t)~0x0E;    /* his own colours, not hers */
     g_ram[at + SLOT_FLAGS] |= 0x04;
@@ -1686,7 +1690,12 @@ static void dressed(uint8_t *ram, uint32_t at)
   /* the bride's: standing, walking (animated), then turned to the groom (two side poses) */
   if (sprite >= BRIDE_SPRITES && sprite < BRIDE_SPRITES + 4) to = sprite == BRIDE_SPRITES ? s->front : sprite == BRIDE_SPRITES + 1 ? s->front + 1 : s->side;
   else if (s_lent_for_ending && (to = wife_picture(s, sprite)) >= 0) ending_him(at);   /* the wife of the ending's scenes */
-  if (to < 0) return;
+  if (to < 0) {                                      /* his already: and the object showing it (a change refused once stays refused) */
+    if (sprite >= s->sprite_from && sprite <= s->sprite_to &&
+        ((s_wedding == WEDDING_ON && at == SLOT_AT(SLOT_BRIDE)) || (s_lent_for_ending && (s_ending_him & (1u << slot_number(at))))))
+      ensure_shown(at);
+    return;
+  }
   g_ram[at + SLOT_SPRITE] = (uint8_t)to; g_ram[at + SLOT_SPRITE + 1] = (uint8_t)(to >> 8);
   g_ram[at + SLOT_ANIMATION] &= (uint8_t)~0x0E;      /* his own colours, not hers */
   g_ram[at + SLOT_FLAGS] |= 0x04;
@@ -1863,16 +1872,16 @@ bool suitors_is_husband(int who) { return who == husband(); }
 /* At the wedding, his own people among the guests (the game's are the
  * town's, Maria's family's): Eve for her fan, his two brothers for the
  * carpenter, each shipper the other; Ann's father is one of the game's
- * guests, so for his own wedding that place is Ann's. Still pictures of
- * ours in the festival guests' slots (free in the scene), on each side of
- * the path the couple walks down, turned to it. */
+ * guests, so for his own wedding that place is Ann's. Pictures of ours in
+ * the festival guests' slots (free in the scene), on each side of the path
+ * the couple walks down, turned to it, stepping in place (their side walk)
+ * as the game's guests do. */
 enum { EVE_SIDE = 0x248 };
-static const int kWeddingGuests[HM_SUITORS][2] = {   /* their side pictures (looking left) */
-  { EVE_SIDE, 0 }, { 0x25E, 0x25E }, { 0, 0 }, { 0x27A, 0 }, { 0x274, 0 },
+static const int kWeddingGuests[HM_SUITORS][2] = {   /* their side pictures (looking left), stepping in place as the game's guests do */
+  { EVE_SIDE + 1, 0 }, { 0x25F, 0x25F }, { 0, 0 }, { 0x27B, 0 }, { 0x275, 0 },
 };
 /* on the right of the path looking left at it; on the left, looking right */
 static const int kWeddingSpots[2][3] = { { 432, 224, 0 }, { 312, 172, 1 } };
-static int s_guest_y[2];
 static bool s_guests_there;
 static void wedding_guests(void)
 {
@@ -1891,12 +1900,9 @@ static void wedding_guests(void)
     if (!ours(at)) {
       if (g_ram[at]) continue;
       put(n, kWeddingGuests[who][k], kWeddingSpots[k][2], kWeddingSpots[k][0], kWeddingSpots[k][1]);
-      s_guest_y[k] = slot16(at, SLOT_Y);
       continue;
     }
-    /* glad, as the game's guests: a little hop now and then, each at his own time */
-    unsigned t = s_wedding_frames + (unsigned)k * 23u;
-    set16(at, SLOT_Y, s_guest_y[k] - ((t / 12u) % 3u == 0 ? 3 : 0));
+    ensure_shown(at);                                /* (made with it; shown, should a change come) */
   }
 }
 /* (from the picture hook) Ann's father among the guests of his own wedding: Ann */
