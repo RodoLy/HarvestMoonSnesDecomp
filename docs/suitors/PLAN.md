@@ -171,8 +171,10 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    scripts: at home in the morning, out from 11:00 to 15:00, in bed from
    18:00 (as she is: his head in profile on the pillow, the blanket over him), on the farm at work at 11:00, 13:00 and 20:00; he appears in his
    place as she does, and only walks when "Wife helps" has him doing a
-   chore. His love keeps him at home (the wife's leaves below 200; his is
-   never lent lower).
+   chore. As the game's wife, if his love is below 200 in the morning and
+   there is no child yet, he spends that day away, in his old place (the
+   bar, the mountain with his brothers, his store, his route), and says so
+   there; talking to him every day and gifts raise his love.
    What he says follows the family: newly married, a child on its way
    (the Harvest Sprites still to come), one child, two. Ann's father
    speaks of Ann; and Ann, the first time you talk to her each day, speaks
