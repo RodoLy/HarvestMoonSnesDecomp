@@ -90,7 +90,7 @@ try {
   & "$llvmDir\bin\x86_64-w64-mingw32-windres.exe" -I native\win native\win\utf8.rc -O coff -o $res
   if ($LASTEXITCODE -eq 0) { $src += $res }
   Write-Host "Building / Compilando: $($src.Count) files..."
-  & $cc -O2 -std=gnu11 -w -Inative -Isrc -Inative\chips -Inative\chips\snes "-I$sdl\include" @src "-L$sdl\lib" -lSDL3 -mwindows -o HarvestMoonNative.exe
+  & $cc -O2 -std=gnu11 -w -Inative -Isrc -Inative\chips -Inative\chips\snes "-I$sdl\include" @src "-L$sdl\lib" -lSDL3 -lwinhttp -mwindows -o HarvestMoonNative.exe
   if ($LASTEXITCODE -ne 0) { throw 'The build failed, see the messages above / La compilacion fallo, mira los mensajes de arriba.' }
   Copy-Item "$sdl\bin\SDL3.dll" $root -Force
   Write-Host ''
