@@ -398,7 +398,7 @@ static void bride_lift(void)
 }
 /* Her poses, drawn for the native build: the game has her only from the
  * front, her hands together ($315). From the side (looking left; the
- * object's flip looks right; her ear showing), from the back, and her eyes
+ * object's flip looks right; her pointed ear over her hair, as from the front), from the back, and her eyes
  * as the others': at home open, now and then shut (a blink); out on the
  * farm her own, as the game draws her. Her object keeps the
  * game's picture, two pieces of 16x16; its pieces' tiles in the picture
@@ -494,11 +494,11 @@ static const char *const kPose[POSES][24] = {
     "..e66667666767e.",
     "..e66676667667e.",
     "..eaab76676667e.",
-    ".eaaab7ee66767e.",
-    ".eaeeb7ebc6767e.",
-    "eaaaab7ebc6767e.",
-    ".eaacb76ee6767e.",
-    ".ecaab76676767e.",
+    ".eaaabeee76767e.",
+    ".eaeebebbee767e.",
+    "eaaaabebbbbe67e.",
+    ".eaacbecbee767e.",
+    ".ecaabeee76767e.",
     "..ecbb76676767e.",
     "...eeb76676767e.",
     "..ebbe76676767e.",
@@ -520,11 +520,11 @@ static const char *const kPose[POSES][24] = {
     "..e66667666767e.",
     "..e66676667667e.",
     "..eaab76676667e.",
-    ".eaaab7ee66767e.",
-    ".eaeab7ebc6767e.",
-    "eaaeab7ebc6767e.",
-    ".eaacb76ee6767e.",
-    ".ecaab76676767e.",
+    ".eaaabeee76767e.",
+    ".eaeabebbee767e.",
+    "eaaeabebbbbe67e.",
+    ".eaacbecbee767e.",
+    ".ecaabeee76767e.",
     "..ecbb76676767e.",
     "...eeb76676767e.",
     "..ebbe76676767e.",
