@@ -585,7 +585,13 @@ static void put(int number, int sprite, bool flip, int x, int y)
   g_ram[at + SLOT_SCRIPT_BANK] = 0xB3;
   g_ram[at + SLOT_NUMBER] = (uint8_t)number;
 }
-/* gone: the game drops its object, and the slot is freed the frame after */
+/* gone: the game drops its object (flag $40), and the slot is freed once
+ * it has: UpdateSlotSprite writes the last sprite (+18) when it runs the
+ * slot, marked $FFFF meanwhile. Freed before (a frame the game runs no
+ * slots: a text box, a menu), its object would stay on the map. The
+ * Goddess's slots (goddess.c) run the same idle script and are taken away
+ * the same way: this keeps from freeing hers too soon as well. */
+enum { DROPPING = 0xFFFF };
 static void take_away(int number)
 {
   uint32_t at = SLOT_AT(number);
@@ -593,8 +599,9 @@ static void take_away(int number)
   /* never made (its object still to be made): only freed; dropping its
    * object would drop object 0, someone else's */
   if (g_ram[at + SLOT_FLAGS] & 0x02) { g_ram[at + SLOT_IN_USE] = 0; return; }
-  if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return; }
+  if (g_ram[at + SLOT_FLAGS] & 0x40) { if (slot16(at, SLOT_LAST_SPRITE) != DROPPING) g_ram[at + SLOT_IN_USE] = 0; return; }
   g_ram[at + SLOT_FLAGS] |= 0x40;
+  set16(at, SLOT_LAST_SPRITE, DROPPING);
 }
 /* a new picture for a slot of ours (or the flip) */
 static void show(int number, int sprite, bool flip)

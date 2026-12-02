@@ -664,6 +664,7 @@ static bool wedding(uint8_t *ram)
   if (s_wedding == NO_WEDDING) {
     if (!(g_hm_goddess_flags & GODDESS_ENGAGED) || (g_hm_goddess_flags & GODDESS_MARRIED)) return false;
     if (today() < g_hm_goddess_day + 7 || map > 3 || !player_free()) return false;
+    if (ram[HM_HOUR] < 6 || ram[HM_HOUR] >= 18 || (hm_rd16(ram, HM_TIME_RUNNING) & 0x0002)) return false;   /* not as the day ends */
     if (hm_rd16(ram, HM_FLAGS_66) & 0x001F) return false;   /* married to a girl since: no wedding */
     /* as the girls' yes does it: her bit, then Event_TransitionToMap $2D */
     hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | LENT_WIFE));
@@ -693,7 +694,11 @@ static bool wedding(uint8_t *ram)
     }
   }
   if (s_wedding == WEDDING_ON) {
-    if (town) return true;
+    static unsigned home_frames;
+    if (town) { home_frames = 0; return true; }
+    bool dark = !g_ppu || PPU_forcedBlank(g_ppu) || PPU_brightness(g_ppu) < 15;
+    if (!player_free() || dark) home_frames = 0;
+    if (++home_frames < 30) return true;               /* the screen lit and the player free a moment first */
     /* the scene is over (the next morning at home) */
     s_wedding = NO_WEDDING;
     g_hm_slot_picture = NULL;
@@ -1082,13 +1087,31 @@ static void put(uint32_t at, int number, int sprite, int palette_xor, int x, int
   g_ram[at + SLOT_SCRIPT_BANK] = 0xB3;
   g_ram[at + SLOT_NUMBER] = (uint8_t)number;
 }
-/* gone: the game drops its object (flag $40), and the slot is freed the
- * frame after */
+/* gone: the game drops its object (flag $40), and the slot is freed once
+ * it has (UpdateSlotSprite writes the last sprite, +18, when it runs the
+ * slot: it is marked $FFFF meanwhile). Freed before that, the object would
+ * stay on the map with nobody to drop it (frames the game runs no slots:
+ * a text box, a menu, the day's end). suitors.c frees its own (the same
+ * idle script) the same way, so neither frees the other's too soon. */
+enum { DROPPING = 0xFFFF };
 static void take_away(uint32_t at)
 {
   if (!slot_runs_idle(at)) return;
-  if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return; }
+  if (g_ram[at + SLOT_FLAGS] & 0x40) {
+    if (slot16(at, SLOT_LAST_SPRITE) != DROPPING) g_ram[at + SLOT_IN_USE] = 0;
+    return;
+  }
   g_ram[at + SLOT_FLAGS] |= 0x40;
+  g_ram[at + SLOT_LAST_SPRITE] = g_ram[at + SLOT_LAST_SPRITE + 1] = 0xFF;
+}
+/* wanted again while being taken away: kept (not dropped yet), or freed to
+ * be put anew (dropped) */
+static void keep(uint32_t at)
+{
+  if (!slot_runs_idle(at) || !(g_ram[at + SLOT_FLAGS] & 0x40)) return;
+  if (slot16(at, SLOT_LAST_SPRITE) != DROPPING) { g_ram[at + SLOT_IN_USE] = 0; return; }
+  g_ram[at + SLOT_FLAGS] &= (uint8_t)~0x40;
+  memcpy(&g_ram[at + SLOT_LAST_SPRITE], &g_ram[at + SLOT_SPRITE], 2);
 }
 /* three more elves waiting at the fire in the woods (slots $19-$1B, still
  * pictures, as the Imp's) */
@@ -1222,13 +1245,13 @@ static struct {
 
 /* the player's buttons, before the game reads them: A in front of her
  * opens her talk (and is kept from the game until let go) */
+static bool s_hold_a;               /* A kept from the game until let go */
 uint16_t goddess_pad(uint16_t pad)
 {
   static uint16_t prev;
-  static bool hold;
   bool pressed = (pad & B_A) && !(prev & B_A);
   prev = pad;
-  if (hold) { if (pad & B_A) return (uint16_t)(pad & ~B_A); hold = false; }
+  if (s_hold_a) { if (pad & B_A) return (uint16_t)(pad & ~B_A); s_hold_a = false; }
   if (!pressed || !g_cfg.goddess || !(g_hm_goddess_flags & GODDESS_MARRIED) || !slot_runs_idle(HER_SLOT)) return pad;
   if (!player_free() || (hm_rd16(g_ram, HM_FLAGS_5A) & 0x4000)) return pad;   /* a box is open */
   static const int ahead[4][2] = { { 0, 16 }, { 0, -16 }, { 16, 0 }, { -16, 0 } };
@@ -1237,7 +1260,7 @@ uint16_t goddess_pad(uint16_t pad)
   int dx = slot16(HER_SLOT, SLOT_X) - fx, dy = slot16(HER_SLOT, SLOT_Y) - fy;
   if (dx < -12 || dx > 12 || dy < -12 || dy > 12) return pad;   /* not in front of her */
   G.want_dialog = true;
-  hold = true;
+  s_hold_a = true;
   return (uint16_t)(pad & ~B_A);
 }
 
@@ -1276,7 +1299,7 @@ void goddess_dialog_open(void)
   }
   bool farm = g_ram[HM_MAP_ID] <= 3;
   const Line *lines = farm ? kFarmLines : kHomeLines;
-  int n = farm ? COUNT(kFarmLines) : COUNT(kHomeLines);
+  int n = farm ? COUNT(kFarmLines) : COUNT(kHomeLines) - (g_ram[HM_HOUR] < AWAY_FROM);   /* "Rest well tonight": the last, at night */
   if (expecting(g_ram)) { lines = kExpectingLines; n = COUNT(kExpectingLines); }
   else if (a_mother(g_ram) && G.talks % 2 == 0) { lines = kMotherLines; n = COUNT(kMotherLines); }
   unsigned first = ((unsigned)today() * 2654435761u >> 16) % (unsigned)n;
@@ -1304,6 +1327,8 @@ bool goddess_dialog_update(const UiInput *in)
   if (over && G.cake) {                              /* Thanksgiving: the cake in his hands, as the wives give it */
     G.cake = false;
     g_ram[HM_ITEM_ON_HAND] = IT_CAKE;
+    g_hm_bag_take = 1;                             /* picked up from nowhere: the tile in front is left as it is */
+    s_hold_a = true;                               /* the A that closed her box: not a throw */
     hm_wr16(g_ram, HM_PLAYER_ACTION, 4);
     unsigned h = hm_rd16(g_ram, HM_HAPPINESS) + 10u;
     hm_wr16(g_ram, HM_HAPPINESS, (uint16_t)(h > 999 ? 999 : h));
@@ -1369,6 +1394,16 @@ enum {
   NO_PALETTE = -1, IMP_PALETTE = 1,
 };
 static int s_imp_palette = NO_PALETTE;
+/* someone the game brings into the house (a slot below the wife's with a
+ * picture): its colours may be palette 1's, the Imp's; he waits outside */
+static bool visitor(void)
+{
+  for (uint32_t n = 0; n < 0x13; n++) {
+    uint32_t at = 0x0B586u + 0x40u * n;
+    if (g_ram[at] && (g_ram[at + SLOT_FLAGS] & 0x01)) return true;
+  }
+  return false;
+}
 
 static bool imp_place(uint8_t *ram, int *x, int *y)
 {
@@ -1377,7 +1412,7 @@ static bool imp_place(uint8_t *ram, int *x, int *y)
     return true;
   }
   int map = ram[HM_MAP_ID];
-  if (in_childbed(ram) && map >= 0x15 && map <= 0x17) { *x = BEDSIDE_X; *y = BEDSIDE_Y; return true; }
+  if (in_childbed(ram) && map >= 0x15 && map <= 0x17 && !visitor()) { *x = BEDSIDE_X; *y = BEDSIDE_Y; return true; }
   if (s_lent_for_ending && map >= 0x10 && map <= 0x13) {   /* waiting with the elves at the fire, in the woods */
     *x = WOODS_FIRE_X; *y = WOODS_FIRE_Y;
     return true;
@@ -1394,6 +1429,7 @@ static void imp_tick(uint8_t *ram)
   }
   s_imp_palette = s_wedding == WEDDING_ON ? 0 : IMP_PALETTE;
   if (s_wedding != WEDDING_ON) colours_in(s_imp_palette, IMP_COLOURS);
+  keep(IMP_SLOT);
   if (!slot_runs_idle(IMP_SLOT)) {
     if (ram[IMP_SLOT]) return;                       /* the slot is the game's now */
     put(IMP_SLOT, 0x17, IMP_SPRITE, s_imp_palette, x, y);
@@ -1492,7 +1528,9 @@ void goddess_married_tick(uint8_t *ram)
   }
   if (!place) { take_away(HER_SLOT); take_away(SPARKLE_SLOT); G.place = 0; return; }
 
+  keep(HER_SLOT);
   bool hobby = place == 1 && ram[HM_HOUR] >= HOBBY_FROM && ram[HM_HOUR] < HOBBY_TO;
+  if (hobby) keep(SPARKLE_SLOT);
   const Spot *spots = hobby ? kFieldSpots : place == 1 ? kFarmSpots : kHouseSpots;
   int n = hobby ? COUNT(kFieldSpots) : place == 1 ? COUNT(kFarmSpots) : COUNT(kHouseSpots);
   if (hobby != G.hobby) { G.hobby = hobby; G.spot = 0; G.rest = 0; }   /* off to the field, or back */
