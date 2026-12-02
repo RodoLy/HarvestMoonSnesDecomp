@@ -68,6 +68,16 @@
  * drawn with it (the flip word's palette bits, $06 for her) and it is given
  * her colours while she is on the map.
  *
+ * The town's days. The game only leaves the wife out of its festivals
+ * (each girl's script there skips the one married); the Goddess is never
+ * at them, so nothing changes there. On each of those days her first line
+ * is about it, and on Thanksgiving (winter 10) she gives the player a cake,
+ * as the wives do (text $292: in his hands, and 10 happiness more).
+ *
+ * Under 200 hearts (a poisoned offering or a few) she goes back to her
+ * spring, as a wife to her parents' house: she is not at home nor on the
+ * farm until offerings bring her back to 200.
+ *
  * Everything she says, at the pond too (offerings, the hint, the
  * proposal), is in the game's own text box with its letter sound.
  *
@@ -95,6 +105,7 @@ extern Ppu *g_ppu;
 #include "textbox.h"
 #include "ui.h"
 
+enum { LEAST_LOVE = 200 };            /* married, under it she goes back to her spring (as a wife to her parents) */
 #define SALE_TABLE 0x81A094            /* per item 3 bytes: its text, then the money */
 /* GODDESS_HINTED/ENGAGED/MARRIED: goddess.h. Engaged: the wedding is a week
  * after the proposal (the day of the last offering). */
@@ -198,9 +209,16 @@ static void offer(uint8_t *ram, uint8_t item)
     return;
   }
   int tier = g_hm_goddess_hearts < 300 ? 0 : g_hm_goddess_hearts < 600 ? 1 : g_hm_goddess_hearts < 900 ? 2 : 3;
+  bool was_away = g_hm_goddess_hearts < LEAST_LOVE;
   g_hm_goddess_day = (uint16_t)today();
   add_hearts(d);
   say(kLines[tier][like]);
+  if (g_hm_goddess_flags & GODDESS_MARRIED) {          /* married: under 200 she keeps to her spring */
+    bool away = g_hm_goddess_hearts < LEAST_LOVE;
+    if (away && !was_away) say("I need some time at my spring... I won't be home for a while.");
+    else if (away) say("I'm not ready to come home yet.");
+    else if (was_away) say("...I've missed our home. I'll be waiting there for you.");
+  }
   if (g_hm_goddess_hearts >= 1000 && !(g_hm_goddess_flags & GODDESS_HINTED)) {
     g_hm_goddess_flags |= GODDESS_HINTED;
     say("...If you ever showed me a Golden Feather here, I might say something important.");
@@ -1167,6 +1185,23 @@ static const Line kMotherLines[] = {
   { 1, { { "Who knew a goddess could", "be this happy?" } } },
 };
 #define COUNT(a) (int)(sizeof (a) / sizeof (a)[0])
+/* the town's days: her first line that day (season, day) */
+enum { THANKSGIVING = 5 };
+static const struct { int season, day; Line line; } kFestivals[] = {
+  { 0, 1,  { 2, { { "Happy New Year, dear!" }, { "May the spring keep you", "well all year long." } } } },
+  { 0, 23, { 2, { { "It's the Flower Festival!", "Go on, dear, have fun." }, { "I'll watch from here.", "The flowers tell me", "everything anyway." } } } },
+  { 2, 12, { 2, { { "The Harvest Festival!", "The town gives thanks", "for the crops today." }, { "I'll bless ours while", "you're there." } } } },
+  { 2, 20, { 2, { { "The egg hunt is today!" }, { "I won't tell you where", "they hid them...", "I know, though." } } } },
+  { 3, 24, { 2, { { "It's the Star Night." }, { "Wherever you go tonight,", "look up. I'll be looking", "too." } } } },
+  { 3, 10, { 2, { { "It's Thanksgiving today.", "Here you are, dear:", "a cake, made by me!" }, { "Thank you for working so", "hard for us every day." } } } },
+};
+static const Line kHandsFull = { 1, { { "It's Thanksgiving! I have", "something for you... once", "your hands are free." } } };
+static int festival_today(void)
+{
+  for (int i = 0; i < COUNT(kFestivals); i++)
+    if ((g_ram[HM_SEASON] & 3) == kFestivals[i].season && g_ram[HM_DAY] == kFestivals[i].day) return i;
+  return -1;
+}
 
 static struct {
   int place;                       /* where she was put (her_place), 0 none */
@@ -1178,6 +1213,8 @@ static struct {
   int x, y;                        /* where she floats, in 1/16 pixels */
   int spot, rest;                  /* the place she floats to; frames still resting */
   int day, talks;                  /* talks today, for the next line */
+  int festival_day;                /* the day her festival line (and Thanksgiving's cake) was said */
+  bool cake;                       /* the cake: given as her line closes */
   bool want_dialog;
   TextboxTalk talk;
   unsigned frame;
@@ -1225,6 +1262,18 @@ void goddess_dialog_open(void)
     return;
   }
   if (G.day != today()) { G.day = today(); G.talks = 0; }
+  int fest = festival_today();
+  if (fest >= 0 && G.festival_day != today()) {      /* the town's day: her line for it first */
+    const Line *l = &kFestivals[fest].line;
+    if (fest == THANKSGIVING && g_ram[HM_ITEM_ON_HAND]) l = &kHandsFull;   /* the cake later */
+    else { G.festival_day = today(); G.cake = fest == THANKSGIVING; }
+    memset(&G.talk, 0, sizeof G.talk);
+    G.talk.pages = l->pages;
+    for (int p = 0; p < l->pages; p++)
+      for (int i = 0; i < TEXTBOX_LINES; i++) G.talk.lines[p][i] = l->page[p][i];
+    textbox_talk_open(&G.talk);
+    return;
+  }
   bool farm = g_ram[HM_MAP_ID] <= 3;
   const Line *lines = farm ? kFarmLines : kHomeLines;
   int n = farm ? COUNT(kFarmLines) : COUNT(kHomeLines);
@@ -1252,6 +1301,13 @@ bool goddess_dialog_update(const UiInput *in)
   }
   bool over = textbox_talk_update(&G.talk, in);
   if (over) { s_said_pages = 0; memset(s_said, 0, sizeof s_said); }   /* heard */
+  if (over && G.cake) {                              /* Thanksgiving: the cake in his hands, as the wives give it */
+    G.cake = false;
+    g_ram[HM_ITEM_ON_HAND] = IT_CAKE;
+    hm_wr16(g_ram, HM_PLAYER_ACTION, 4);
+    unsigned h = hm_rd16(g_ram, HM_HAPPINESS) + 10u;
+    hm_wr16(g_ram, HM_HAPPINESS, (uint16_t)(h > 999 ? 999 : h));
+  }
   return over;
 }
 void goddess_dialog_draw(uint32_t *dst, int w) { if (s_shop == SHOP_OPEN) shop_draw(dst, w); else textbox_talk_draw(&G.talk, dst, w); }
@@ -1406,7 +1462,8 @@ void goddess_married_tick(uint8_t *ram)
   int map = ram[HM_MAP_ID];
   bool same_map = map == G.map;
   G.map = map;
-  int place = (g_hm_goddess_flags & GODDESS_MARRIED) && hm_diary_loaded(ram) ? her_place(map, ram[HM_HOUR]) : 0;
+  int place = (g_hm_goddess_flags & GODDESS_MARRIED) && hm_diary_loaded(ram) && g_hm_goddess_hearts >= LEAST_LOVE ?
+              her_place(map, ram[HM_HOUR]) : 0;
   if (s_lent_for_ending) {                            /* the game's wife till the game ends: in her colours */
     her_colours();
     take_away(HER_SLOT); take_away(SPARKLE_SLOT); G.place = 0; G.leaving = false;
