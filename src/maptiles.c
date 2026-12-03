@@ -108,6 +108,7 @@ static void jsr(uint8_t *ram, HmRegs *r, uint16_t ret, void (*fn)(uint8_t *, HmR
 
 void hm_ChangeMapTileNoVram(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A7CE);
   uint16_t change = r->a, x = r->x, y = r->y;
   push16(ram, r, y); push16(ram, r, x); push16(ram, r, change);
   jsl(ram, r, RET_7CE_FIRST, 0x81, hm_ReadTileChange);
@@ -141,6 +142,7 @@ void hm_ChangeMapTileNoVram(uint8_t *ram, HmRegs *r)
 
 void hm_SetTileTypesFromChange(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82B0A7);
   hm_dp_w16(ram, r, TYPES_X, r->x);
   hm_dp_w16(ram, r, TYPES_Y, r->y);
   jsl(ram, r, RET_0A7_ENTRY, 0x81, hm_ReadTileChange);
@@ -195,6 +197,7 @@ void hm_SetTileTypesFromChange(uint8_t *ram, HmRegs *r)
 
 void hm_DrawShelfItem(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81B2BB);
   uint16_t item = r->a, list = r->x, how = r->y;
   push16(ram, r, how); push16(ram, r, item);              /* PHY; PHA */
   static const uint16_t lists[4] = { SHED_LIST, FLOWER_SHOP_LIST, GENERAL_STORE_LIST, ANIMAL_SHOP_LIST };
@@ -295,6 +298,7 @@ static bool cmp8(HmRegs *r, uint8_t v, uint8_t k) { r->c = v >= k; return v == k
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReplaceTilesFarm(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81AAB6);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0002)) stamp_typed(ram, r, 0x60, 0x0310, 0x0360, 0xAAD0, 0xAAD9);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0001)) stamp_typed(ram, r, 0x5F, 0x0240, 0x02F0, 0xAAF4, 0xAAFD);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0080))      stamp_typed(ram, r, 0x54, 0x0060, 0x0100, 0xAB1A, 0xAB23);
@@ -329,6 +333,7 @@ void hm_ReplaceTilesFarm(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReplaceTilesMountain(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81AC80);
   if (flag(ram, r, db_(r, HM_WEATHER_FLAGS), 0x0002) || flag(ram, r, db_(r, HM_WEATHER_FLAGS), 0x0008))
     stamp(ram, r, 0xE2, 0x0180, 0x0020, 0xACC5);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0002)) stamp_typed(ram, r, 0xE1, 0x0170, 0x0270, 0xACAC, 0xACB5);
@@ -354,16 +359,19 @@ static void house(uint8_t *ram, HmRegs *r, const House *h)
 }
 void hm_ReplaceTilesHouse1(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81ACCC);
   static const House h = { 0x0090, 0x0040, 0x00A0, 0x0030, { 0xACE2, 0xACFA, 0xAD09, 0xAD21 } };
   house(ram, r, &h);
 }
 void hm_ReplaceTilesHouse2(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81AD23);
   static const House h = { 0x0090, 0x0040, 0x00A0, 0x0030, { 0xAD39, 0xAD51, 0xAD60, 0xAD78 } };
   house(ram, r, &h);
 }
 void hm_ReplaceTilesHouse3(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81AD7A);
   static const House h = { 0x0140, 0x0050, 0x0150, 0x0040, { 0xAD90, 0xADA8, 0xADB7, 0xADCF } };
   house(ram, r, &h);
 }
@@ -388,6 +396,7 @@ static void seed_shelf(uint8_t *ram, HmRegs *r, uint16_t from, uint16_t to, uint
 }
 void hm_ReplaceTilesFlowerShop(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81ADD5);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_68), 0x0001)) return;
   uint8_t season = get8(ram, r, WRAM_LONG(HM_SEASON));
   if (cmp8(r, season, 1)) seed_shelf(ram, r, 0, 2, 0xAE02);
@@ -411,6 +420,7 @@ void hm_ReplaceTilesFlowerShop(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReplaceTilesGeneralStore(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81AE6F);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_68), 0x0001)) return;
   if (!carrying(ram, r, 0x0D) && flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0080)) item(ram, r, 1, 2, 0, 0xAEA5);
   if (!carrying(ram, r, 0x0E)) item(ram, r, 2, 2, 0, 0xAEC3);
@@ -442,6 +452,7 @@ void hm_ReplaceTilesGeneralStore(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReplaceTilesAnimalShop(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81AFC0);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_68), 0x0001)) return;
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0004) && flag(ram, r, WRAM_LONG(HM_FLAGS_6E), 0x1000) &&
       !cmp8(r, get8(ram, r, WRAM_LONG(HM_COW_N)), 0x0C) && !carrying(ram, r, 0x0A))
@@ -458,6 +469,7 @@ void hm_ReplaceTilesAnimalShop(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReplaceTilesToolShed(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81B064);
   for (uint16_t y = 0; y != 0x18; y++) {
     push16(ram, r, y);                                    /* PHY */
     item(ram, r, (uint16_t)(y + 1), 0, 1, 0xB076);
@@ -500,11 +512,13 @@ static void by_bits(uint8_t *ram, HmRegs *r, uint16_t n, uint32_t bits, uint32_t
 }
 void hm_ReplaceTilesBarn(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81B0A8);
   item(ram, r, 0x1A, 0, 1, 0xB0B5);
   by_bits(ram, r, 13, FEED_BOX_BITS, db_(r, HM_COW_TROUGHS), BARN_TROUGHS, 0x99, 0xB0E2);
 }
 void hm_ReplaceTilesCoop(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81B121);
   item(ram, r, 0x19, 0, 1, 0xB12E);
   by_bits(ram, r, 12, FEED_BOX_BITS, db_(r, HM_CHICKEN_TROUGHS), COOP_TROUGHS, 0x99, 0xB15D);
   by_bits(ram, r, 13, HEN_BITS, WRAM_LONG(HM_HEN_EGGS), CHICKEN_PLACES, 0xF1, 0xB194);
@@ -518,6 +532,7 @@ void hm_ReplaceTilesCoop(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReplaceTilesMountainCave(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81B1CF);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_6C), 0x0011)) return;
   stamp_kept(ram, r, 0xE4, 0x0070, 0x0160, 0xB1E9);
   stamp_kept(ram, r, 0xE4, 0x0070, 0x0130, 0xB200);
@@ -525,12 +540,14 @@ void hm_ReplaceTilesMountainCave(uint8_t *ram, HmRegs *r)
 }
 void hm_ReplaceTilesElfTunnel(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81B21E);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0002)) return;
   stamp_typed(ram, r, 0xEF, 0x0030, 0x0180, 0xB23B, 0xB244);
   stamp_typed(ram, r, 0xEF, 0x0020, 0x01B0, 0xB256, 0xB25F);
 }
 void hm_ReplaceTilesMap37(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81B26D);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_5A), 0x0001)) return;
   r->a = (uint16_t)(rd16(ram, WRAM_LONG(HM_FLAGS_5A)) | 0x0001);
   hm_bus_wr16(ram, WRAM_LONG(HM_FLAGS_5A), r->a);
@@ -548,6 +565,7 @@ void hm_ReplaceTilesNothing(uint8_t *ram, HmRegs *r) { (void)ram; (void)r; }
 
 void hm_RunMapExtras(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A9E5);
   r->a = *hm_dp(ram, r, HM_MAP_ID);
   r->c = (r->a >> 15) & 1;                                /* ASL */
   r->a = (uint16_t)(r->a << 1);
@@ -582,6 +600,7 @@ void hm_RunMapExtras(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_GetBackgroundData(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A7AE);
   r->x = (uint16_t)(*hm_dp(ram, r, HM_MAP_ID) << 1);
   r->c = 0;
   uint16_t record = rd16(ram, MAPS_GRAPHICS_TABLE + r->x);

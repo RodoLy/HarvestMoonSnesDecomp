@@ -33,6 +33,7 @@ static uint8_t noise(uint8_t *ram, uint16_t x) { return hm_bus_rd8(ram, (TOOL_NO
 
 void hm_ToolUsedSound1(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828FB1);
   uint16_t sound = hm_bus_rd8(ram, db_(r, HM_TOOL_SOUND_CHOICE));
   r->a = sound;
   r->c = sound >= 2;                                       /* CMP #2 */
@@ -69,6 +70,7 @@ void hm_ToolUsedSound1(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ToolUsedSound2(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828FF3);
   uint8_t entry = r->p;
   uint8_t tool = hm_bus_rd8(ram, db_(r, HM_TOOL_SELECTED));
   r->a = tool;                                             /* LDA #0; XBA; LDA $0921 */

@@ -213,18 +213,29 @@ static void gold_step(uint8_t *ram, HmRegs *r, uint8_t tiles, uint16_t ret)
  * idle (milking happens elsewhere). ToolUsedUnusedTool ($82:A570): nothing at
  * all (an RTS). Leftover A = 0.
  * ───────────────────────────────────────────────────────────────────────── */
-void hm_ToolUsedNoAction(uint8_t *ram, HmRegs *r) { idle(ram, r); }
-void hm_ToolUsedMilker(uint8_t *ram, HmRegs *r)   { idle(ram, r); }
-void hm_ToolUsedUnusedTool(uint8_t *ram, HmRegs *r)      { (void)ram; (void)r; }
+void hm_ToolUsedNoAction(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x82931E);
+  idle(ram, r); }
+void hm_ToolUsedMilker(uint8_t *ram, HmRegs *r)   {
+  HM_ROM_ENTRY(ram, r, 0x829CC0);
+  idle(ram, r); }
+void hm_ToolUsedUnusedTool(uint8_t *ram, HmRegs *r)      {
+  HM_ROM_ENTRY(ram, r, 0x82A570);
+  (void)ram; (void)r; }
 
 /* ToolUsedBell ($82:9B51), ToolUsedBrush ($82:9CC8): idle, 1 stamina. */
-void hm_ToolUsedBell(uint8_t *ram, HmRegs *r)  { tool_finished(ram, r, 0xFF, 0x9B5F); }
-void hm_ToolUsedBrush(uint8_t *ram, HmRegs *r) { tool_finished(ram, r, 0xFF, 0x9CD6); }
+void hm_ToolUsedBell(uint8_t *ram, HmRegs *r)  {
+  HM_ROM_ENTRY(ram, r, 0x829B51);
+  tool_finished(ram, r, 0xFF, 0x9B5F); }
+void hm_ToolUsedBrush(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x829CC8);
+  tool_finished(ram, r, 0xFF, 0x9CD6); }
 
 /* ToolUsedBlueFeather ($82:A3FD): idle and $7F1F5E bit $0040 (the proposal
  * code reads it). Leftover A = the flags. */
 void hm_ToolUsedBlueFeather(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A3FD);
   idle(ram, r);
   set_flag(ram, r, HM_FLAGS_5E, 0x0040);
   if (g_hm_feather_used) g_hm_feather_used();     /* the native build's (hm_decomp.h) */
@@ -242,8 +253,12 @@ static void give_to_cow(uint8_t *ram, HmRegs *r, uint16_t flag, uint16_t ret)
   lose_stamina(ram, r, 0xFF, ret);
   set_flag(ram, r, HM_FLAGS_5A, flag);
 }
-void hm_ToolUsedCowMedicine(uint8_t *ram, HmRegs *r)   { give_to_cow(ram, r, 0x0080, 0x9B22); }
-void hm_ToolUsedMiraclePotion(uint8_t *ram, HmRegs *r) { give_to_cow(ram, r, 0x0100, 0x9B42); }
+void hm_ToolUsedCowMedicine(uint8_t *ram, HmRegs *r)   {
+  HM_ROM_ENTRY(ram, r, 0x829B11);
+  give_to_cow(ram, r, 0x0080, 0x9B22); }
+void hm_ToolUsedMiraclePotion(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x829B31);
+  give_to_cow(ram, r, 0x0100, 0x9B42); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Cutting (sickle and gold sickle). On the farm: a weed (tile 03) becomes
@@ -288,6 +303,7 @@ frog:
 /* ToolUsedSickle ($82:9328) */
 void hm_ToolUsedSickle(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829328);
   static const CutRets ret = { 0x937C, 0x9394, 0x93C5, 0x93D1, 0x9402, 0x9428, 0x9439, 0x9442 };
   if (tool_works(ram, r, 0x932C, hm_PreCheckToolSuccess)
       && !is(r, load8(r, ram[HM_SEASON]), WINTER))
@@ -300,6 +316,7 @@ void hm_ToolUsedSickle(uint8_t *ram, HmRegs *r)
  * advancing the step (A = 3 from the season). */
 void hm_ToolUsedGoldSickle(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829D42);
   static const CutRets ret = { 0x9D9A, 0x9DB2, 0x9DE3, 0x9DEF, 0x9E20, 0x9E46, 0x9E57, 0x9E60 };
   if (tool_works_at_step(ram, r, 0x9D4E, hm_PreCheckToolSuccessSquare)) {
     if (is(r, load8(r, ram[HM_SEASON]), WINTER)) return;
@@ -366,6 +383,7 @@ static void dig(uint8_t *ram, HmRegs *r, const DigRets *ret, bool mole_clears_09
 /* ToolUsedHoe ($82:9460) */
 void hm_ToolUsedHoe(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829460);
   static const DigRets ret = { 0x9478, 0x949E, 0x94AF, 0x94E0, 0x94FC, 0x950D, 0x9518,
                                0x9536, 0x9547, 0x9551, 0x95AD };
   if (tool_works(ram, r, 0x9464, hm_PreCheckToolSuccess))
@@ -377,6 +395,7 @@ void hm_ToolUsedHoe(uint8_t *ram, HmRegs *r)
  * first one it can't till; 8 stamina at the end. */
 void hm_ToolUsedGoldHoe(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829E8E);
   static const DigRets ret = { 0x9EAE, 0x9ED6, 0x9EE7, 0x9F13, 0x9F2F, 0x9F40, 0x9F4B,
                                0x9F69, 0x9F7A, 0x9F84, 0x9FE0 };
   if (!tool_works_at_step(ram, r, 0x9E9A, hm_PreCheckToolSuccessLine)) {
@@ -493,12 +512,14 @@ done:
 /* ToolUsedHammer ($82:95C0), ToolUsedGoldHammer ($82:A005) */
 void hm_ToolUsedHammer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8295C0);
   static const HammerRets ret = { 0x95C4, 0x95FE, 0x962F, 0x9641, 0x96C2, 0x96FB, 0x972E,
                                   0x973D, 0x976B, 0x9773, 0x97AC };
   hammer(ram, r, &ret, false);
 }
 void hm_ToolUsedGoldHammer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A005);
   static const HammerRets ret = { 0xA009, 0xA046, 0xA077, 0xA089, 0xA0F7, 0xA130, 0,
                                   0xA13F, 0xA16D, 0xA175, 0xA1AE };
   hammer(ram, r, &ret, true);
@@ -543,6 +564,7 @@ static void chop(uint8_t *ram, HmRegs *r, const AxeRets *ret, bool check_no_find
 /* ToolUsedAxe ($82:97BD) */
 void hm_ToolUsedAxe(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8297BD);
   static const AxeRets ret = { 0x9863, 0x989E, 0x98D3, 0x990C, 0x9915 };
   if (!tool_works(ram, r, 0x97C1, hm_PreCheckToolSuccess)) {
     uint8_t map = load8(r, map_id(ram, r));
@@ -567,6 +589,7 @@ done:
 /* ToolUsedGoldAxe ($82:A1BF) */
 void hm_ToolUsedGoldAxe(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A1BF);
   static const AxeRets ret = { 0xA244, 0xA27F, 0xA2B4, 0xA2ED, 0xA2F6 };
   if (tool_works(ram, r, 0xA1C3, hm_PreCheckToolSuccess))
     chop(ram, r, &ret, false);
@@ -633,27 +656,32 @@ static void sow_crop(uint8_t *ram, HmRegs *r, const Sowing *s, uint16_t crop, ui
 
 void hm_ToolUsedCornSeeds(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829999);
   static const Sowing s = { HM_SEEDS_CORN_N, 0x99A5, 0x99C9, 0x99F6 };
   sow_crop(ram, r, &s, 0x0019, SUMMER);
 }
 void hm_ToolUsedTomatoSeeds(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8299F8);
   static const Sowing s = { HM_SEEDS_TOMATO_N, 0x9A04, 0x9A28, 0x9A55 };
   sow_crop(ram, r, &s, 0x001A, SUMMER);
 }
 void hm_ToolUsedPotatoSeeds(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829A57);
   static const Sowing s = { HM_SEEDS_POTATO_N, 0x9A63, 0x9A85, 0x9AB2 };
   sow_crop(ram, r, &s, 0x001B, SPRING);
 }
 void hm_ToolUsedTurnipSeeds(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829AB4);
   static const Sowing s = { HM_SEEDS_TURNIP_N, 0x9AC0, 0x9AE2, 0x9B0F };
   sow_crop(ram, r, &s, 0x001C, SPRING);
 }
 
 void hm_ToolUsedGrassSeeds(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829B61);
   static const Sowing s = { HM_SEEDS_GRASS_N, 0x9B6D, 0x9B9C, 0x9BC9 };
   bool one = g_hm_single_seed;
   bool works = one ? sow_one_works(ram, r, &s) : tool_works_at_step(ram, r, s.ret_check, hm_PreCheckToolSuccessSquare);
@@ -677,6 +705,7 @@ void hm_ToolUsedGrassSeeds(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ToolUsedPaint(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829BCB);
   static const struct { uint16_t flag, change, x, ret_happy, ret_tile; } PART[4] = {
     { 0x0200, 0x0059, 0x0080, 0x9BFD, 0x9C0C },   /* C3 (any other) */
     { 0x0400, 0x0058, 0x0060, 0x9C31, 0x9C40 },   /* E2 */
@@ -705,6 +734,7 @@ void hm_ToolUsedPaint(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ToolUsedMagicBeans(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A377);
   if (below(r, load8(r, ram[HM_HOUR]), 0x11) && is(r, load8(r, map_id(ram, r)), 0x31)) {
     set_flag(ram, r, HM_FLAGS_68, 0x0200);
     r->a = 0x0042;
@@ -716,6 +746,7 @@ void hm_ToolUsedMagicBeans(uint8_t *ram, HmRegs *r)
 
 void hm_ToolUsedGemSeed(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A3AA);
   if (below(r, load8(r, ram[HM_HOUR]), 0x11) && is(r, load8(r, map_id(ram, r)), 0x34)) {
     r->a = 1; r->x = 0; r->y = 0;
     jsl(ram, r, 0xA3CA, 0x81, hm_CalculateTileInFront);
@@ -778,12 +809,14 @@ portion:
 
 void hm_ToolUsedChickenFeed(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A414);
   static const Feeding f = { MAP_COOP, HM_CHICKEN_TROUGHS, HM_CHICKENS_FED, HM_FEED_CHICKS_N,
                              0xA42C, 0xA43B, 0xA470, 0xA4A3, 0xA4B9, true };
   feed(ram, r, &f);
 }
 void hm_ToolUsedCowFeed(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A4C2);
   static const Feeding f = { MAP_BARN, HM_COW_TROUGHS, HM_COWS_FED, HM_FEED_COW_N,
                              0xA4DA, 0xA4E9, 0xA51E, 0xA551, 0xA56E, false };
   feed(ram, r, &f);
@@ -823,6 +856,7 @@ static void water_tile(uint8_t *ram, HmRegs *r, uint16_t ret_edit, uint16_t ret_
  * Idle, 2 stamina. */
 void hm_ToolUsedWateringCan(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829CD8);
   make_sound(ram, r, 0x9CED);
   jsr(ram, r, 0x9CF0, hm_PreCheckToolSuccess);
   if (!is(r, (uint8_t)r->a, 0x02) && load8(r, ram[HM_CAN_WATER]) != 0) {
@@ -838,6 +872,7 @@ void hm_ToolUsedWateringCan(uint8_t *ram, HmRegs *r)
  * idle and 8 stamina. It never runs out of water. */
 void hm_ToolUsedSprinkler(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A307);
   make_sound(ram, r, 0xA31C);
   if (tool_works_at_step(ram, r, 0xA327, hm_PreCheckToolSuccessSquare))
     water_tile(ram, r, 0xA33D, 0xA356);
@@ -855,6 +890,7 @@ void hm_ToolUsedSprinkler(uint8_t *ram, HmRegs *r)
 
 void hm_UseToolInHand(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x829260);
   static void (*const used[])(uint8_t *, HmRegs *) = {
     hm_ToolUsedNoAction, hm_ToolUsedSickle, hm_ToolUsedHoe, hm_ToolUsedHammer,
     hm_ToolUsedAxe, hm_ToolUsedCornSeeds, hm_ToolUsedTomatoSeeds, hm_ToolUsedPotatoSeeds,

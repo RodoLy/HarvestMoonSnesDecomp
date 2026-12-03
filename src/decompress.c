@@ -58,6 +58,7 @@ static bool put(uint8_t *ram, HmRegs *r, uint8_t b)
 
 void hm_DecompressTileMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8381F8);
   hm_push8(ram, r, r->p);                                  /* PHP */
   for (uint16_t x = 0; x < 0x0800; x += 2) hm_bus_wr16(ram, WINDOW + x, 0);
   r->x = 0x0800;

@@ -43,6 +43,7 @@
 
 void hm_ChangeStamina(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D061);
   int8_t change = (int8_t)r->a;
   /* Scratch the original leaves behind: $92 = change, $82/$83 = change
    * sign-extended to 16 bits (with the caller's N, see above). */
@@ -128,6 +129,7 @@ void hm_ChangeStamina(uint8_t *ram, HmRegs *r)
 
 void hm_HaveLunch(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8280AA);
   uint8_t hour = ram[HM_HOUR];
   r->a = (uint16_t)((r->a & 0xFF00) | hour);
   r->c = hour >= 12;

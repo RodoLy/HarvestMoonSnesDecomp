@@ -54,6 +54,7 @@ static void wr16(uint8_t *ram, const HmRegs *r, uint16_t a, uint16_t v) { hm_bus
 
 void hm_ReadJoypad(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80872B);
   hm_push8(ram, r, r->p);                                      /* PHP */
   while (rd8(ram, r, HVBJOY) & 0x01) { }                      /* still reading */
 

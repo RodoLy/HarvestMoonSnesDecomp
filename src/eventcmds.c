@@ -233,6 +233,7 @@ static void sell(uint8_t *ram, HmRegs *r)
 
 void hm_Event_ChickenFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849857);
   uint16_t pc = hm_dp_r16(ram, r, HM_SCRIPT_POS);
   r->c = pc == 0xFFFF;
   r->a = (uint16_t)(pc + 1);
@@ -430,6 +431,7 @@ static void dog_called(uint8_t *ram, HmRegs *r)
 
 void hm_Event_DogFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84AF06);
   uint16_t pc = hm_dp_r16(ram, r, HM_SCRIPT_POS);
   r->c = pc == 0xFFFF;
   r->a = (uint16_t)(pc + 1);
@@ -518,6 +520,7 @@ static void address_arg(uint8_t *ram, HmRegs *r)
  * Two bytes. */
 void hm_Event_SetWantedSong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8489BB);
   advance(ram, r, 1);
   ram[HM_WANTED_SONG] = arg8(ram, r);
   advance(ram, r, 1);
@@ -529,6 +532,7 @@ void hm_Event_SetWantedSong(uint8_t *ram, HmRegs *r)
  * = running. */
 void hm_Event_TimeRunning(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8489E3);
   advance(ram, r, 1);
   ram[HM_TIME_RUNNING] = lda8(r, 1);
   r->a = hm_rd16(ram, HM_FLAGS_5C) & 0xFFFE; hm_wr16(ram, HM_FLAGS_5C, r->a);
@@ -536,6 +540,7 @@ void hm_Event_TimeRunning(uint8_t *ram, HmRegs *r)
 }
 void hm_Event_TimeStopped(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848A0D);
   advance(ram, r, 1);
   ram[HM_TIME_RUNNING] = lda8(r, 0);
   r->a = hm_rd16(ram, HM_FLAGS_5C) | 0x0001; hm_wr16(ram, HM_FLAGS_5C, r->a);
@@ -545,18 +550,22 @@ void hm_Event_TimeStopped(uint8_t *ram, HmRegs *r)
 /* Event_SetHour ($84:8A39): the hour = the argument. */
 void hm_Event_SetHour(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848A39);
   advance(ram, r, 1);
   ram[HM_HOUR] = arg8(ram, r);
   advance(ram, r, 1);
 }
 
 /* Event_DoNothing ($84:8A58): nothing; one byte. */
-void hm_Event_DoNothing(uint8_t *ram, HmRegs *r) { advance(ram, r, 1); }
+void hm_Event_DoNothing(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x848A58);
+  advance(ram, r, 1); }
 
 /* Event_SetPlayerPosition ($84:8A65): X, Y words; also the transition's
  * destination ($017D / $017F). */
 void hm_Event_SetPlayerPosition(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848A65);
   advance(ram, r, 1);
   hm_wr16(ram, HM_TRANSITION_X, arg16(ram, r)); hm_dp_w16(ram, r, HM_PLAYER_X, r->a);
   advance(ram, r, 2);
@@ -567,6 +576,7 @@ void hm_Event_SetPlayerPosition(uint8_t *ram, HmRegs *r)
 /* Event_SetTransitionDest ($84:8A94): $098B = the map to go to. */
 void hm_Event_SetTransitionDest(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848A94);
   advance(ram, r, 1);
   ram[HM_TRANSITION_MAP] = arg8(ram, r);
   advance(ram, r, 1);
@@ -577,6 +587,7 @@ void hm_Event_SetTransitionDest(uint8_t *ram, HmRegs *r)
  * and the animation request $0901). */
 void hm_Event_SetPlayerDirection(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848ABF);
   advance(ram, r, 1);
   uint16_t d = arg8_word(ram, r);
   hm_dp_w16(ram, r, HM_PLAYER_DIRECTION, d);
@@ -590,6 +601,7 @@ void hm_Event_SetPlayerDirection(uint8_t *ram, HmRegs *r)
  * $08FD / $08FF. */
 void hm_Event_DisablePlayerControl(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848AE7);
   advance(ram, r, 1);
   r->a = hm_dp_r16(ram, r, HM_GAME_STATE) & 0xBFFF;
   hm_dp_w16(ram, r, HM_GAME_STATE, r->a);
@@ -598,6 +610,7 @@ void hm_Event_DisablePlayerControl(uint8_t *ram, HmRegs *r)
 }
 void hm_Event_EnablePlayerControl(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848CFD);
   advance(ram, r, 1);
   r->a = hm_dp_r16(ram, r, HM_GAME_STATE) | 0x4000;
   hm_dp_w16(ram, r, HM_GAME_STATE, r->a);
@@ -609,6 +622,7 @@ void hm_Event_EnablePlayerControl(uint8_t *ram, HmRegs *r)
  * number; then $CC goes back to this slot. Four bytes. */
 void hm_Event_StartOtherSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848B08);
   advance(ram, r, 1);
   r->a = hm_dp_r16(ram, r, HM_EVENT_SLOT);
   hm_dp_w16(ram, r, DP_POINTER, r->a);
@@ -637,6 +651,7 @@ void hm_Event_StartOtherSlot(uint8_t *ram, HmRegs *r)
  * $C9 steps back onto the command and +10 counts a frame). */
 void hm_Event_SetSceneFlag(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848BAC);
   advance(ram, r, 1);
   r->a = flag_bit_arg(ram, r) | hm_rd16(ram, HM_FLAGS_7A);
   hm_wr16(ram, HM_FLAGS_7A, r->a);
@@ -644,6 +659,7 @@ void hm_Event_SetSceneFlag(uint8_t *ram, HmRegs *r)
 }
 void hm_Event_WaitForSceneFlag(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848BDC);
   advance(ram, r, 1);
   r->a = flag_bit_arg(ram, r) & hm_rd16(ram, HM_FLAGS_7A);
   if (r->a) { advance(ram, r, 1); return; }
@@ -655,6 +671,7 @@ void hm_Event_WaitForSceneFlag(uint8_t *ram, HmRegs *r)
  * +10, and +05 = +06 from four argument bytes; +01 |= $20. */
 void hm_Event_MoveSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848C22);
   advance(ram, r, 1);
   slot_w8(ram, r, SLOT_STEP_X, arg8(ram, r));
   advance(ram, r, 1);
@@ -673,6 +690,7 @@ void hm_Event_MoveSlot(uint8_t *ram, HmRegs *r)
  * $C9 does not move). */
 void hm_Event_FreeOwnSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848CE2);
   slot_w8(ram, r, SLOT_IN_USE, lda8(r, 0));
   count_frame(ram, r);
 }
@@ -680,6 +698,7 @@ void hm_Event_FreeOwnSlot(uint8_t *ram, HmRegs *r)
 /* Event_JumpToInstruction ($84:8D13): goto the word argument. */
 void hm_Event_JumpToInstruction(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848D13);
   advance(ram, r, 1);
   jump(ram, r);
 }
@@ -687,6 +706,7 @@ void hm_Event_JumpToInstruction(uint8_t *ram, HmRegs *r)
 /* Event_WaitFrames ($84:8D24): the slot's +10 = the word argument. */
 void hm_Event_WaitFrames(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848D24);
   advance(ram, r, 1);
   slot_w16(ram, r, SLOT_FRAMES, arg16(ram, r));
   advance(ram, r, 2);
@@ -696,6 +716,7 @@ void hm_Event_WaitFrames(uint8_t *ram, HmRegs *r)
  * goto target if that bit of the word at the address is set. */
 void hm_Event_JumpIfFlagSet(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848D44);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_dp_w16(ram, r, DP_VALUE, flag_bit_arg(ram, r));
@@ -709,6 +730,7 @@ void hm_Event_JumpIfFlagSet(uint8_t *ram, HmRegs *r)
  * the byte at the address equals the value. */
 void hm_Event_JumpIfEquals(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848DA5);
   advance(ram, r, 1);
   address_arg(ram, r);
   *hm_dp(ram, r, DP_CMP_LOW) = arg8(ram, r);
@@ -725,6 +747,7 @@ void hm_Event_JumpIfEquals(uint8_t *ram, HmRegs *r)
  * nothing is below it). */
 void hm_Event_JumpIfBetween(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848DFB);
   advance(ram, r, 1);
   address_arg(ram, r);
   *hm_dp(ram, r, DP_CMP_LOW) = arg8(ram, r);
@@ -745,6 +768,7 @@ void hm_Event_JumpIfBetween(uint8_t *ram, HmRegs *r)
 /* Event_GetRNG ($84:8E68): the slot's +0D = a roll of an n-sided die. */
 void hm_Event_GetRNG(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848E68);
   advance(ram, r, 1);
   arg8(ram, r);
   hm_jsl(ram, r, 0x8E7B, 0x80);
@@ -758,6 +782,7 @@ void hm_Event_GetRNG(uint8_t *ram, HmRegs *r)
  * last roll (+0D) equals the value. */
 void hm_Event_JumpIfEqualsRNG(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848E90);
   advance(ram, r, 1);
   hm_dp_w16(ram, r, DP_CMP_LOW, arg16(ram, r));
   uint8_t roll = lda8(r, slot8(ram, r, SLOT_ROLL));
@@ -776,6 +801,7 @@ void hm_Event_JumpIfEqualsRNG(uint8_t *ram, HmRegs *r)
  * $2000. */
 void hm_Event_SetPlayerAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848EC9);
   advance(ram, r, 1);
   hm_wr16(ram, HM_ANIM_REQUEST, arg16(ram, r));
   advance(ram, r, 2);
@@ -804,6 +830,7 @@ static uint16_t value16(uint8_t *ram, HmRegs *r) { return hm_bus_rd16(ram, at72(
  * if the word at the address equals it. */
 void hm_Event_JumpIfEqualsValue(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B666);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_dp_w16(ram, r, DP_VALUE, arg16(ram, r));
@@ -817,6 +844,7 @@ void hm_Event_JumpIfEqualsValue(uint8_t *ram, HmRegs *r)
 /* Event_JumpIfEqualsValueLong ($84:B6BC): the same with a 24-bit value. */
 void hm_Event_JumpIfEqualsValueLong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B6BC);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_dp_w16(ram, r, DP_VALUE, arg16(ram, r));
@@ -838,6 +866,7 @@ void hm_Event_JumpIfEqualsValueLong(uint8_t *ram, HmRegs *r)
  * target: goto target if low <= word <= high (high + 1 in 16 bits). */
 void hm_Event_JumpIfBetweenValue(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B72D);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_dp_w16(ram, r, DP_VALUE, arg16(ram, r));
@@ -870,6 +899,7 @@ static bool at_least24(uint8_t *ram, HmRegs *r, unsigned bound)
 }
 void hm_Event_JumpIfBetweenValueLong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B79A);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_dp_w16(ram, r, DP_VALUE, arg16(ram, r)); advance(ram, r, 2);
@@ -895,6 +925,7 @@ void hm_Event_JumpIfBetweenValueLong(uint8_t *ram, HmRegs *r)
  * equals the value. */
 void hm_Event_JumpIfAnswer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84919D);
   advance(ram, r, 1);
   *hm_dp(ram, r, DP_CMP_LOW) = arg8(ram, r);
   uint8_t v = lda8(r, ram[HM_ANSWER]);
@@ -913,6 +944,7 @@ void hm_Event_JumpIfAnswer(uint8_t *ram, HmRegs *r)
  * bit. */
 void hm_Event_SetFlag(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849306);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_dp_w16(ram, r, DP_VALUE, flag_bit_arg(ram, r));
@@ -924,6 +956,7 @@ void hm_Event_SetFlag(uint8_t *ram, HmRegs *r)
 /* Event_StoreValue ($84:A90F): address, word: store it. */
 void hm_Event_StoreValue(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84A90F);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_bus_wr16(ram, at72(ram, r, 0), arg16(ram, r));
@@ -933,6 +966,7 @@ void hm_Event_StoreValue(uint8_t *ram, HmRegs *r)
 /* Event_SetValueByte ($84:B84C): address, byte: store it. */
 void hm_Event_SetValueByte(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B84C);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_bus_wr8(ram, at72(ram, r, 0), arg8(ram, r));
@@ -942,6 +976,7 @@ void hm_Event_SetValueByte(uint8_t *ram, HmRegs *r)
 /* Event_SetValueLong ($84:B889): address, 24-bit value: store it. */
 void hm_Event_SetValueLong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B889);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_bus_wr16(ram, at72(ram, r, 0), arg16(ram, r));
@@ -956,6 +991,7 @@ void hm_Event_SetValueLong(uint8_t *ram, HmRegs *r)
  * add it to the byte at the address, kept in 0..255. */
 void hm_Event_AddToByteClamped(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8491D2);
   advance(ram, r, 1);
   address_arg(ram, r);
   uint8_t d = (uint8_t)arg8_word(ram, r);
@@ -979,6 +1015,7 @@ void hm_Event_AddToByteClamped(uint8_t *ram, HmRegs *r)
  * word at the address, kept in 0..999. */
 void hm_Event_AddToWordMax999(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B5A9);
   advance(ram, r, 1);
   address_arg(ram, r);
   hm_dp_w16(ram, r, DP_VALUE, arg16(ram, r));
@@ -1005,6 +1042,7 @@ void hm_Event_AddToWordMax999(uint8_t *ram, HmRegs *r)
  * money would go below 0 it becomes 0: the script never "can't pay". */
 void hm_Event_ChangeMoney(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B602);
   advance(ram, r, 1);
   address_arg(ram, r);                                     /* read, then lost */
   address_arg(ram, r);
@@ -1023,6 +1061,7 @@ void hm_Event_ChangeMoney(uint8_t *ram, HmRegs *r)
 /* Event_SetSlotSprite ($84:8F9B): +16 = word, +14 = byte * 64, +01 |= 4. */
 void hm_Event_SetSlotSprite(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848F9B);
   advance(ram, r, 1);
   slot_w16(ram, r, SLOT_SPRITE, arg16(ram, r));
   advance(ram, r, 2);
@@ -1053,6 +1092,7 @@ static void start_walk(uint8_t *ram, HmRegs *r, uint8_t flags)
  * walk with flags $28. */
 void hm_Event_WanderInArea(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84923F);
   advance(ram, r, 1);
   slot_w8(ram, r, SLOT_RANGE_X, arg8(ram, r));
   advance(ram, r, 1);
@@ -1070,6 +1110,7 @@ void hm_Event_WanderInArea(uint8_t *ram, HmRegs *r)
  * flags $A8. */
 void hm_Event_WanderFreely(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849777);
   advance(ram, r, 1);
   uint8_t v = arg8(ram, r);
   slot_w8(ram, r, SLOT_WALK_DELAY, v);
@@ -1082,6 +1123,7 @@ void hm_Event_WanderFreely(uint8_t *ram, HmRegs *r)
 /* Event_MakeSlotPassable ($84:BA51): +00 |= 2. */
 void hm_Event_MakeSlotPassable(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BA51);
   advance(ram, r, 1);
   slot_w8(ram, r, SLOT_IN_USE, lda8(r, slot8(ram, r, SLOT_IN_USE) | 0x02));
 }
@@ -1134,12 +1176,17 @@ static void wait_frames(uint8_t *ram, HmRegs *r, bool also_entry_4)
   r->a = hm_dp_r16(ram, r, HM_GAME_STATE) | 0x1000;
   hm_dp_w16(ram, r, HM_GAME_STATE, r->a);
 }
-void hm_Event_WalkPlayer(uint8_t *ram, HmRegs *r) { wait_frames(ram, r, false); }
-void hm_Event_RunPlayer(uint8_t *ram, HmRegs *r) { wait_frames(ram, r, true); }
+void hm_Event_WalkPlayer(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x84B389);
+  wait_frames(ram, r, false); }
+void hm_Event_RunPlayer(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x84B427);
+  wait_frames(ram, r, true); }
 
 /* Event_WaitUntilSkippable ($84:B365): wait until $7F1F5A bit $8000. */
 void hm_Event_WaitUntilSkippable(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B365);
   if ((r->a = hm_rd16(ram, HM_FLAGS_5A) & 0x8000)) advance(ram, r, 1);
   else count_frame(ram, r);
 }
@@ -1213,6 +1260,7 @@ static const Test FREE_SHORT[] = {
  * time ($DE bit 7) it starts script $81 on slot $11. */
 void hm_Event_PickUpMole(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84A94C);
   advance(ram, r, 1);
   if (free_hands(ram, r, FREE_LONG, 8)) { carry(ram, r, 0x29, true); return; }
   uint8_t t = lda8(r, ram[HM_MOLE_TIMER]);
@@ -1234,6 +1282,7 @@ void hm_Event_PickUpMole(uint8_t *ram, HmRegs *r)
 /* Event_PickUpFish ($84:AA5D): picked up: item $07 (a fish). */
 void hm_Event_PickUpFish(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84AA5D);
   advance(ram, r, 1);
   if (free_hands(ram, r, FREE_SHORT, 6)) { carry(ram, r, 0x07, true); return; }
   count_frame(ram, r);
@@ -1243,6 +1292,7 @@ void hm_Event_PickUpFish(uint8_t *ram, HmRegs *r)
  * remembered in $0920). */
 void hm_Event_PickUpPowerBerry(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B93C);
   advance(ram, r, 1);
   if (free_hands(ram, r, FREE_LONG, 8)) { carry(ram, r, 0x08, false); return; }
   count_frame(ram, r);
@@ -1255,6 +1305,7 @@ void hm_Event_PickUpPowerBerry(uint8_t *ram, HmRegs *r)
  * Event_DropItemAnimation ($84:B57B): action 5 (put it down). */
 void hm_Event_SetItemOnHand(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B556);
   advance(ram, r, 1);
   ram[HM_ITEM_ON_HAND] = arg8(ram, r);
   advance(ram, r, 1);
@@ -1263,6 +1314,7 @@ void hm_Event_SetItemOnHand(uint8_t *ram, HmRegs *r)
 }
 void hm_Event_ChangeItemOnHand(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B4DC);
   advance(ram, r, 1);
   ram[HM_ITEM_ON_HAND] = arg8(ram, r);
   advance(ram, r, 1);
@@ -1271,6 +1323,7 @@ void hm_Event_ChangeItemOnHand(uint8_t *ram, HmRegs *r)
 }
 void hm_Event_DropItemAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B57B);
   advance(ram, r, 1);
   r->a = 5;
   hm_dp_w16(ram, r, HM_PLAYER_ACTION, 5);
@@ -1281,6 +1334,7 @@ void hm_Event_DropItemAnimation(uint8_t *ram, HmRegs *r)
  * (map $15) and $7F1F60 bit $20. */
 void hm_Event_TransitionToMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B52D);
   advance(ram, r, 1);
   ram[HM_TRANSITION_MAP] = arg8(ram, r);
   advance(ram, r, 1);
@@ -1289,6 +1343,7 @@ void hm_Event_TransitionToMap(uint8_t *ram, HmRegs *r)
 }
 void hm_Event_TransitionToHouse(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B503);
   advance(ram, r, 1);
   ram[HM_TRANSITION_MAP] = lda8(r, 0x15);
   r->a = hm_rd16(ram, HM_WEATHER_FLAGS) | 0x4000;
@@ -1301,6 +1356,7 @@ void hm_Event_TransitionToHouse(uint8_t *ram, HmRegs *r)
  * speed (words) for n frames ($087C / $087E / $0880). */
 void hm_Event_MapScrolling(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849513);
   advance(ram, r, 1);
   hm_wr16(ram, HM_CAMERA_SPEED_X, arg16(ram, r));
   advance(ram, r, 2);
@@ -1315,16 +1371,19 @@ void hm_Event_MapScrolling(uint8_t *ram, HmRegs *r)
  * $7F1F60. */
 void hm_Event_IgnoreTileProperties(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B58F);
   advance(ram, r, 1);
   r->a = hm_rd16(ram, HM_FLAGS_5C) | 0x0008; hm_wr16(ram, HM_FLAGS_5C, r->a);
 }
 void hm_Event_UseTileProperties(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BB31);
   advance(ram, r, 1);
   r->a = hm_rd16(ram, HM_FLAGS_5C) & 0xFFF7; hm_wr16(ram, HM_FLAGS_5C, r->a);
 }
 void hm_Event_DisableTools(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BB4B);
   advance(ram, r, 1);
   r->a = hm_rd16(ram, HM_FLAGS_60) | 0x8000; hm_wr16(ram, HM_FLAGS_60, r->a);
 }
@@ -1596,6 +1655,7 @@ static void face_player(uint8_t *ram, HmRegs *r)
 
 void hm_Event_CowFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849AD4);
   advance(ram, r, 1);
   animal_number(ram, r, COW_SLOT0);
   hm_jsl(ram, r, 0x9AF5, 0x83);
@@ -1730,6 +1790,7 @@ static bool dog_home(uint8_t *ram, HmRegs *r)
  * disappears, the dog goes back to the farm; the player stands. */
 void hm_Event_PutDownCarried(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BBDA);
   advance(ram, r, 1);
   uint8_t item = lda8(r, hm_bus_rd8(ram, dbw(r, HM_ITEM_ON_HAND & 0xFFFF)));
   if (item) {
@@ -1746,6 +1807,7 @@ void hm_Event_PutDownCarried(uint8_t *ram, HmRegs *r)
  * $29 disappears (other items stay in the hands). */
 void hm_Event_Cmd51_PutDownCarriedQuietly(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BC9C);
   advance(ram, r, 1);
   uint8_t item = lda8(r, hm_bus_rd8(ram, dbw(r, HM_ITEM_ON_HAND & 0xFFFF)));
   if (item) {
@@ -1788,13 +1850,18 @@ static void pressed_on(uint8_t *ram, HmRegs *r, uint16_t flag)
   r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_60)) | flag);
   hm_bus_wr16(ram, WRAM_LONG(HM_FLAGS_60), r->a);
 }
-void hm_Event_Cmd52_PickUpChild1(uint8_t *ram, HmRegs *r) { pressed_on(ram, r, 0x0002); }
-void hm_Event_Cmd53_PickUpChild2(uint8_t *ram, HmRegs *r) { pressed_on(ram, r, 0x0004); }
+void hm_Event_Cmd52_PickUpChild1(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x84BD44);
+  pressed_on(ram, r, 0x0002); }
+void hm_Event_Cmd53_PickUpChild2(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x84BE0D);
+  pressed_on(ram, r, 0x0004); }
 
 /* Command 54 ($84:BED6): <text word> <lines byte>: a text box that closes
  * by itself (input mode 6, TextBoxAutoClose: after 120 frames). */
 void hm_Event_Cmd54_AutoCloseTextBox(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BED6);
   advance(ram, r, 1);
   r->x = arg16(ram, r);
   advance(ram, r, 2);
@@ -1813,6 +1880,7 @@ void hm_Event_Cmd54_AutoCloseTextBox(uint8_t *ram, HmRegs *r)
  * of the word at the address is clear, jump to the target; else go on. */
 void hm_Event_Cmd55_JumpIfBitClear(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BF20);
   advance(ram, r, 1);
   address_arg(ram, r);
   uint16_t n = arg8_word(ram, r);
@@ -1828,6 +1896,7 @@ void hm_Event_Cmd55_JumpIfBitClear(uint8_t *ram, HmRegs *r)
 /* Command 56 ($84:BF81): use the tool in hand, if any. */
 void hm_Event_Cmd56_UseToolInHand(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BF81);
   advance(ram, r, 1);
   if (!lda8(r, hm_bus_rd8(ram, dbw(r, HM_TOOL_SELECTED & 0xFFFF)))) return;
   r->a = 0x000A;
@@ -1839,6 +1908,7 @@ void hm_Event_Cmd56_UseToolInHand(uint8_t *ram, HmRegs *r)
 /* Command 57 ($84:BFA0): <byte>: change the stamina by it (ChangeStamina). */
 void hm_Event_Cmd57_ChangeStamina(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BFA0);
   advance(ram, r, 1);
   r->n = arg8(ram, r) >> 7;                                /* ChangeStamina reads N */
   hm_jsl(ram, r, 0xBFB3, 0x81);
@@ -1850,6 +1920,7 @@ void hm_Event_Cmd57_ChangeStamina(uint8_t *ram, HmRegs *r)
  * on the farm (EditFarmTile). */
 void hm_Event_Cmd58_SetFarmTile(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BFBF);
   advance(ram, r, 1);
   hm_push8(ram, r, arg8(ram, r));
   advance(ram, r, 1);
@@ -1867,6 +1938,7 @@ void hm_Event_Cmd58_SetFarmTile(uint8_t *ram, HmRegs *r)
 /* Command 59 ($84:C000): the player's action $1C. */
 void hm_Event_Cmd59_SwapTools(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C000);
   advance(ram, r, 1);
   r->a = 0x001C;
   hm_dp_w16(ram, r, HM_PLAYER_ACTION, 0x001C);
@@ -1954,6 +2026,7 @@ static void towards_player(uint8_t *ram, HmRegs *r, uint16_t script, uint16_t re
 
 void hm_Event_HorseFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84AB27);
   advance(ram, r, 1);
   request(ram, r, 0xFFEF, 0);                              /* not touched (yet) */
   uint8_t place = lda8(r, hm_bus_rd8(ram, WRAM_LONG(HM_HORSE_AGE)));
@@ -2077,6 +2150,7 @@ end:
  * $80:93C9. */
 void hm_Event_ResetFlag(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8493C9);
   advance(ram, r, 1);
   address_arg(ram, r);
   uint16_t n = arg8_word(ram, r);
@@ -2093,6 +2167,7 @@ void hm_Event_ResetFlag(uint8_t *ram, HmRegs *r)
  * set that tile type on the current map (command 58 does it on the farm). */
 void hm_Event_EditTileOnMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BA10);
   advance(ram, r, 1);
   hm_push8(ram, r, arg8(ram, r));
   advance(ram, r, 1);
@@ -2130,8 +2205,12 @@ static void start_text(uint8_t *ram, HmRegs *r, uint16_t ret)
   advance(ram, r, 1);
   count_frame(ram, r);
 }
-void hm_Event_StartTextBox(uint8_t *ram, HmRegs *r)     { start_text(ram, r, 0x901B); }
-void hm_Event_StartTextBoxCopy(uint8_t *ram, HmRegs *r) { start_text(ram, r, 0x9060); }
+void hm_Event_StartTextBox(uint8_t *ram, HmRegs *r)     {
+  HM_ROM_ENTRY(ram, r, 0x848FEF);
+  start_text(ram, r, 0x901B); }
+void hm_Event_StartTextBoxCopy(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x849034);
+  start_text(ram, r, 0x9060); }
 
 /* Event_ReturnToolsToShed ($84:BB65, not in the command table: nothing runs it):
  * put the tool in hand and the one in the backpack back in the shed (its
@@ -2159,6 +2238,7 @@ static void to_shed(uint8_t *ram, HmRegs *r, uint16_t at)
 }
 void hm_Event_ReturnToolsToShed(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BB65);
   to_shed(ram, r, HM_TOOL_SELECTED);
   to_shed(ram, r, HM_TOOL_BACKPACK);
 }
@@ -2174,6 +2254,7 @@ void hm_Event_ReturnToolsToShed(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_Event_DestroyOwnObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B34B);
   advance(ram, r, 1);
   r->y = SLOT_OBJECT;
   r->a = hm_bus_rd16(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_OBJECT));
@@ -2185,6 +2266,7 @@ void hm_Event_DestroyOwnObject(uint8_t *ram, HmRegs *r)
 
 void hm_Event_FreeOtherSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849375);
   advance(ram, r, 1);
   hm_dp_w16(ram, r, DP_POINTER, hm_dp_r16(ram, r, HM_EVENT_SLOT)); /* keep our slot */
   *hm_dp(ram, r, DP_POINTER_BANK) = *hm_dp(ram, r, HM_EVENT_SLOT_BANK);
@@ -2210,6 +2292,7 @@ void hm_Event_FreeOtherSlot(uint8_t *ram, HmRegs *r)
 
 void hm_Event_SetStandingAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849810);
   advance(ram, r, 1);
   uint16_t word = arg16(ram, r);
   r->y = SLOT_ANIM_TABLE;
@@ -2259,6 +2342,7 @@ static void set_animation(uint8_t *ram, HmRegs *r, uint16_t ret)
 
 void hm_Event_SetSlotAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84957D);
   advance(ram, r, 1);
   r->y = SLOT_ANIM_TABLE;
   hm_bus_wr16(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_ANIM_TABLE), arg16(ram, r));
@@ -2272,6 +2356,7 @@ void hm_Event_SetSlotAnimation(uint8_t *ram, HmRegs *r)
 
 void hm_Event_SetSlotAnimationPlayerDir(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84B8D9);
   advance(ram, r, 1);
   r->y = SLOT_ANIM_TABLE;
   hm_bus_wr16(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_ANIM_TABLE), arg16(ram, r));
@@ -2286,6 +2371,7 @@ void hm_Event_SetSlotAnimationPlayerDir(uint8_t *ram, HmRegs *r)
  * puts the slot at (x, y) (+1A / +1C) with that animation (as command 8). */
 void hm_Event_PlaceSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848F0A);
   static const uint8_t at[3] = { SLOT_X, SLOT_Y, SLOT_ANIM_TABLE };
   for (int i = 0; i < 3; i++) {
     advance(ram, r, (uint16_t)(i ? 2 : 1));
@@ -2339,6 +2425,7 @@ static void turn_to_player(uint8_t *ram, HmRegs *r, uint16_t ret)
  * address. Otherwise the address is skipped. */
 void hm_Event_FacePlayerIfSpokenTo(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84BA72);
   advance(ram, r, 1);
   r->y = SLOT_PRESSED;
   uint8_t talked = lda8(r, hm_bus_rd8(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_PRESSED)));
@@ -2367,6 +2454,7 @@ void hm_Event_FacePlayerIfSpokenTo(uint8_t *ram, HmRegs *r)
  * one asked for in $0110, if it is not the one playing (FadeOutSongSlowly). */
 void hm_Event_ChangeToWantedSong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848CA8);
   advance(ram, r, 2);
   hm_jsl(ram, r, 0x8CB7, 0x83);
   hm_FadeOutSongSlowly(ram, r);
@@ -2377,6 +2465,7 @@ void hm_Event_ChangeToWantedSong(uint8_t *ram, HmRegs *r)
  * number (StartMapAnimation), one frame. */
 void hm_Event_StartMapAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849553);
   advance(ram, r, 1);
   arg16(ram, r);
   hm_jsl(ram, r, 0x9564, 0x81);
@@ -2443,8 +2532,12 @@ static void talk_to_slot(uint8_t *ram, HmRegs *r, unsigned addresses, uint16_t r
   hm_dp_w16(ram, r, HM_PLAYER_ACTION, 0);
   count_frame(ram, r);
 }
-void hm_Event_TalkIfSpokenTo(uint8_t *ram, HmRegs *r) { talk_to_slot(ram, r, 1, 0x9145); }
-void hm_Event_TalkOrTakeShownItem(uint8_t *ram, HmRegs *r) { talk_to_slot(ram, r, 2, 0x971F); }
+void hm_Event_TalkIfSpokenTo(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x849079);
+  talk_to_slot(ram, r, 1, 0x9145); }
+void hm_Event_TalkOrTakeShownItem(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x849633);
+  talk_to_slot(ram, r, 2, 0x971F); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Event_ScreenFadeIn ($84:8B83) and Event_ScreenFadeOut ($84:8CB9) (JSR,
@@ -2474,8 +2567,12 @@ static void event_fade(uint8_t *ram, HmRegs *r, uint8_t from, uint8_t to, uint16
   hm_rtl(ram, r);
   r->p = entry;
 }
-void hm_Event_ScreenFadeIn(uint8_t *ram, HmRegs *r) { event_fade(ram, r, 0x03, 0x0F, 0x8BAA, hm_ScreenFadeIn); }
-void hm_Event_ScreenFadeOut(uint8_t *ram, HmRegs *r) { event_fade(ram, r, 0x0F, 0x00, 0x8CE0, hm_ScreenFadeOut); }
+void hm_Event_ScreenFadeIn(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x848B83);
+  event_fade(ram, r, 0x03, 0x0F, 0x8BAA, hm_ScreenFadeIn); }
+void hm_Event_ScreenFadeOut(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x848CB9);
+  event_fade(ram, r, 0x0F, 0x00, 0x8CE0, hm_ScreenFadeOut); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Event_PlayEffectAndWait ($84:95E8, JSR, RTS; HM-Decomp's comment gives bank
@@ -2488,6 +2585,7 @@ void hm_Event_ScreenFadeOut(uint8_t *ram, HmRegs *r) { event_fade(ram, r, 0x0F, 
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_Event_PlayEffectAndWait(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8495E8);
   uint8_t entry = r->p;
   advance(ram, r, 1);
   uint8_t effect = arg8(ram, r);

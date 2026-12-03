@@ -50,6 +50,7 @@ static void jsl(uint8_t *ram, HmRegs *r, uint16_t at, uint8_t bank, Fn *fn)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SpawnAfterLoad(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808000);
   set_a8(r, 0x15);                                         /* REP #$30; SEP #$20 */
   *hm_dp(ram, r, HM_MAP_ID) = 0x15;
   jsl(ram, r, 0x8008, 0x80, hm_PickMapMusic);
@@ -117,6 +118,7 @@ void hm_game_frame(uint8_t *ram, HmRegs *r, uint16_t at)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_GameLoop(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808083);
   uint8_t entry = r->p;
   for (;;) {                                               /* SEP #$20; LDA $00; BEQ */
     uint8_t ready = *hm_dp(ram, r, NMI_STATUS);

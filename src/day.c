@@ -227,6 +227,7 @@ static void story(uint8_t *ram, HmRegs *r)
 
 void hm_NightReset(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8282AC);
   new_date(ram, r);
   set_a8(r, 0xFF);
   wr8(ram, r, HM_PLAYING_SONG, 0xFF);
@@ -351,6 +352,7 @@ void hm_NightReset(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_UpdateTime(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828000);
   uint8_t clock = rd8(ram, r, HM_TIME_RUNNING);            /* SEP #$20; REP #$10 */
   set_a8(r, clock & 0x02);
   if (clock & 0x02) { hm_NightReset(ram, r); return; }     /* JMP */
@@ -433,6 +435,7 @@ static void zero_dp16(uint8_t *ram, HmRegs *r, const uint8_t *a, unsigned n)
 
 void hm_FirstNightReset(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83ABF0);
   static const uint16_t w1[] = { HM_TEXT_NUMBER, HM_TEXT_X, HM_TEXT_CODE_AT };
   static const uint16_t b1[] = { HM_TEXT_BOX_STATE, HM_INPUT_STATE };
   static const uint8_t dpw1[] = { PALETTE_TARGET, COLOUR_LIST_0, COLOUR_LIST_1, COLOUR_LIST_2 };
@@ -502,4 +505,6 @@ void hm_FirstNightReset(uint8_t *ram, HmRegs *r)
  * stops after one turn, when it comes back to its start (HM_TOLOOP): it
  * changes nothing.
  * ───────────────────────────────────────────────────────────────────────── */
-void hm_UnusedEndlessLoop(uint8_t *ram, HmRegs *r) { (void)ram; (void)r; }
+void hm_UnusedEndlessLoop(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x82878E);
+  (void)ram; (void)r; }

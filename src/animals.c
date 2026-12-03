@@ -31,8 +31,12 @@ static void slot_pointer(uint8_t *ram, HmRegs *r, uint16_t base, unsigned shift)
   r->a = (uint16_t)((ptr & 0xFF00) | 0x7E);   /* SEP #$20; LDA #$7E keeps B */
 }
 
-void hm_GetCowPointer(uint8_t *ram, HmRegs *r)    { slot_pointer(ram, r, HM_COW_DATA & 0xFFFF, 4); }
-void hm_GetChickenPointer(uint8_t *ram, HmRegs *r) { slot_pointer(ram, r, HM_CHICKEN_DATA & 0xFFFF, 3); }
+void hm_GetCowPointer(uint8_t *ram, HmRegs *r)    {
+  HM_ROM_ENTRY(ram, r, 0x83C9A7);
+  slot_pointer(ram, r, HM_COW_DATA & 0xFFFF, 4); }
+void hm_GetChickenPointer(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83C995);
+  slot_pointer(ram, r, HM_CHICKEN_DATA & 0xFFFF, 3); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * AddCowHappiness ($84:A5D4, JSL, RTL; a local label inside the event
@@ -48,6 +52,7 @@ void hm_GetChickenPointer(uint8_t *ram, HmRegs *r) { slot_pointer(ram, r, HM_CHI
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AddCowHappiness(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84A5D4);
   uint16_t change = r->a;
   hm_dp_w16(ram, r, HAPPINESS_CHANGE, change);
   r->y = COW_HAPPINESS;
@@ -410,6 +415,7 @@ static void hen_lays(uint8_t *ram, HmRegs *r, uint16_t i)
 
 void hm_CowFeedingAndStatus(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83BC5A);
   bool feeding = !(hm_rd16(ram, HM_FLAGS_60) & 0x0001);
   if (feeding) {
     for (uint16_t i = 0; i < 12; i++) {
@@ -517,6 +523,7 @@ static void spawn_from_table(uint8_t *ram, HmRegs *r, uint32_t table,
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AddNewChicken(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83C807);
   uint16_t source = r->a;
   hm_dp_w16(ram, r, NEW_ANIMAL_SOURCE, source);
   uint16_t slot = free_slot(ram, r, 13, 0xC815, hm_GetChickenPointer);
@@ -555,6 +562,7 @@ void hm_AddNewChicken(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AddNewCow(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83C8DC);
   uint16_t source = r->a;
   hm_dp_w16(ram, r, NEW_ANIMAL_SOURCE, source);
   uint16_t slot = free_slot(ram, r, 12, 0xC8EA, hm_GetCowPointer);
@@ -810,6 +818,7 @@ static void place_cows(uint8_t *ram, HmRegs *r, uint8_t map)
 
 void hm_PlaceAnimalsOnMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83C296);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);
   place_chickens(ram, r, map);
   place_cows(ram, r, map);
@@ -874,8 +883,12 @@ static void count_animals(uint8_t *ram, HmRegs *r, uint16_t slots, uint16_t ret,
   r->a = count;                                                                 /* TYA */
   r->c = 1;
 }
-void hm_UnusedBarnCoopCheck(uint8_t *ram, HmRegs *r) { count_animals(ram, r, 13, 0xC9C8, hm_GetChickenPointer); }
-void hm_UnusedBarnCheck(uint8_t *ram, HmRegs *r)     { count_animals(ram, r, 12, 0xC9F3, hm_GetCowPointer); }
+void hm_UnusedBarnCoopCheck(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83C9BA);
+  count_animals(ram, r, 13, 0xC9C8, hm_GetChickenPointer); }
+void hm_UnusedBarnCheck(uint8_t *ram, HmRegs *r)     {
+  HM_ROM_ENTRY(ram, r, 0x83C9E5);
+  count_animals(ram, r, 12, 0xC9F3, hm_GetCowPointer); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * StartEnding ($83:F4D8, JSR, RTS; reached with a JMP on summer 30 of year
@@ -892,6 +905,7 @@ void hm_UnusedBarnCheck(uint8_t *ram, HmRegs *r)     { count_animals(ram, r, 12,
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_StartEnding(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83F4D8);
   r->a = 0; r->x = 0x002E; r->y = 0;
   call(ram, r, 0xF4E6, 0x84, hm_StartEventScriptLong);
   hm_bus_wr16(ram, (uint32_t)r->db << 16 | HM_WEATHER_FLAGS, 0);

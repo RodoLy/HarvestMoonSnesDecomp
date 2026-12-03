@@ -58,11 +58,37 @@ Lo único que se comparte es el parche: nunca compartas la ROM.
 ## Qué funciona
 
 Este programa es el juego reescrito en C: lee los **datos** de la ROM
-(gráficos, textos, mapas, paletas, música, tablas del juego) pero no su
-**código** 65816. Así que lo que un parche cambia en los datos se ve en
-el juego, y lo que cambia en el código no hace nada. La mayoría de los
-hacks de gráficos y textos son datos; los que agregan código nuevo (una
-fuente de ancho variable, eventos nuevos) solo funcionan a medias.
+(gráficos, textos, mapas, paletas, música, tablas del juego), así que un
+parche que cambia datos (la mayoría de los hacks de gráficos y textos) se
+ve en el juego tal cual.
+
+Los parches que cambian el **código** 65816 del juego (hacks de jugabilidad
+como *Intuitive Ranch Master*, parches de corrección) también funcionan: al
+aplicar los mods, el programa compara la ROM parchada con la original, y
+cada rutina del juego cuyo código cambiaron los mods corre **desde la ROM
+parchada**, en un intérprete 65816 integrado, sobre la misma memoria y los
+mismos chips que el C. Todo lo demás sigue en C. Esto solo pasa con un mod
+en `mods/` que esté activado: sin mods, o con mods que solo cambian datos,
+el juego corre solo con su C, exactamente como antes.
+
+Lo que conviene saber:
+
+- **Las mejoras y un mod de código.** Las mejoras (Juego infinito, la mochila
+  de cosechas, semillas de una en una, caminar entre cultivos, los
+  pretendientes hombres, la Diosa...) están escritas en el C. Donde un mod cambia
+  la misma rutina en la que actúa una mejora, corre la versión del mod y
+  esa mejora no actúa ahí. Con *Intuitive Ranch Master* 2.6.1: la mochila
+  de cosechas y caminar entre cultivos (al soltar un objeto), semillas de
+  una en una (al sembrar) y el sufijo del año en la línea
+  del diario. Los pretendientes, la Diosa, la ayuda de la esposa, Juego
+  infinito y el menú de pausa siguen funcionando con él (las rutinas que el
+  código del mod llama sin haberlas cambiado siguen corriendo en C, con
+  sus mejoras).
+- Un mod de código corre un poco más lento que el C (cerca de 15 % con
+  *Intuitive Ranch Master*); igual muy por debajo de lo que puede una
+  computadora o un teléfono.
+- Los estados guardados son de los mods con los que se hicieron (como
+  antes).
 
 ## Detalles
 

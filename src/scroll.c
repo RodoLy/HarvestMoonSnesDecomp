@@ -181,6 +181,7 @@ static void next_position(HmRegs *r, uint8_t *ram, unsigned at, uint16_t next,
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadMapRowBelow(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A18D);
   row_runs(ram, r);
   uint16_t inner = (uint16_t)(dp16(ram, r, ROW_OFFSET) >> 2);
   set16(ram, r, ROW_INNER, inner);
@@ -197,6 +198,7 @@ void hm_LoadMapRowBelow(uint8_t *ram, HmRegs *r)
 /* LoadMapRowAbove ($80:A308): the row above. */
 void hm_LoadMapRowAbove(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A308);
   row_runs(ram, r);
   uint16_t inner = (uint16_t)(dp16(ram, r, ROW_OFFSET) >> 2);
   set16(ram, r, ROW_INNER, inner);
@@ -214,6 +216,7 @@ void hm_LoadMapRowAbove(uint8_t *ram, HmRegs *r)
  * the row is below $10). */
 void hm_LoadMapColumnRight(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A481);
   column_runs(ram, r, 0x0F);
   uint32_t s = (uint32_t)BG1_MAP + dp16(ram, r, WRAM_COLUMN); /* CLC; ADC $12; ADC #$60 */
   s = (s & 0xFFFF) + 0x60 + (s > 0xFFFF);
@@ -228,6 +231,7 @@ void hm_LoadMapColumnRight(uint8_t *ram, HmRegs *r)
 /* LoadMapColumnLeft ($80:A617): the column at the left. */
 void hm_LoadMapColumnLeft(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A617);
   column_runs(ram, r, 0x1F);
   uint16_t first = (uint16_t)(BG1_MAP + dp16(ram, r, WRAM_COLUMN) - 0x20);
   sources(ram, r, first, 0x2000);
@@ -303,6 +307,7 @@ static bool backwards(uint8_t *ram, HmRegs *r, unsigned sub)
 /* UpdateBGOffset ($80:A0AB): the camera goes down. */
 void hm_UpdateBGOffset(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A0AB);
   if (follow(ram, r, HM_CAMERA_Y, HM_CAM_Y, HM_CAM_MIN_Y, HM_CAM_MAX_Y, true) && forwards(ram, r, SUB_Y)) {
     hm_jsl(ram, r, 0xA0DF, 0x80);
     hm_LoadMapRowBelow(ram, r);
@@ -312,6 +317,7 @@ void hm_UpdateBGOffset(uint8_t *ram, HmRegs *r)
 /* ScrollCameraUp ($80:A0E1): the camera goes up. */
 void hm_ScrollCameraUp(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A0E1);
   if (follow(ram, r, HM_CAMERA_Y, HM_CAM_Y, HM_CAM_MIN_Y, HM_CAM_MAX_Y, false) && backwards(ram, r, SUB_Y)) {
     hm_jsl(ram, r, 0xA11A, 0x80);
     hm_LoadMapRowAbove(ram, r);
@@ -321,6 +327,7 @@ void hm_ScrollCameraUp(uint8_t *ram, HmRegs *r)
 /* ScrollCameraRight ($80:A11C): the camera goes right. */
 void hm_ScrollCameraRight(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A11C);
   if (follow(ram, r, HM_CAMERA_X, HM_CAM_X, HM_CAM_MIN_X, HM_CAM_MAX_X, true) && forwards(ram, r, SUB_X)) {
     hm_jsl(ram, r, 0xA150, 0x80);
     hm_LoadMapColumnRight(ram, r);
@@ -330,6 +337,7 @@ void hm_ScrollCameraRight(uint8_t *ram, HmRegs *r)
 /* ScrollCameraLeft ($80:A152): the camera goes left. */
 void hm_ScrollCameraLeft(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A152);
   if (follow(ram, r, HM_CAMERA_X, HM_CAM_X, HM_CAM_MIN_X, HM_CAM_MAX_X, false) && backwards(ram, r, SUB_X)) {
     hm_jsl(ram, r, 0xA18B, 0x80);
     hm_LoadMapColumnLeft(ram, r);
@@ -378,6 +386,7 @@ static void place_axis(uint8_t *ram, HmRegs *r, unsigned pos, unsigned low, unsi
 }
 void hm_PlaceCameraOnMapEntry(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809EBC);
   place_axis(ram, r, HM_PLAYER_X, HM_CAM_MIN_X, HM_CAM_MAX_X, HM_PLAYER_SCREEN_X, SUB_X, HM_CAMERA_X);
   place_axis(ram, r, HM_PLAYER_Y, HM_CAM_MIN_Y, HM_CAM_MAX_Y, HM_PLAYER_SCREEN_Y, SUB_Y, HM_CAMERA_Y);
 }
@@ -427,6 +436,7 @@ static void follow_bg2(uint8_t *ram, HmRegs *r)
 }
 void hm_MoveSecondBackground(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809F61);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);
   r->a = (uint16_t)((r->a & 0xFF00) | map);
   r->c = map >= 0x26;
@@ -489,6 +499,7 @@ void hm_MoveSecondBackground(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AutoMapScrolling(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8095B3);
   uint32_t timer = (uint32_t)r->db << 16 | HM_CAMERA_FRAMES;
   uint8_t t = hm_bus_rd8(ram, timer);
   r->a = (uint16_t)((r->a & 0xFF00) | t);

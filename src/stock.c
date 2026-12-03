@@ -42,9 +42,15 @@ static void add_capped(uint8_t *ram, HmRegs *r, uint32_t counter)
   }
 }
 
-void hm_AddWood(uint8_t *ram, HmRegs *r)            { add_capped(ram, r, HM_STORED_WOOD); }
-void hm_AddGrass(uint8_t *ram, HmRegs *r)           { add_capped(ram, r, HM_STORED_GRASS); }
-void hm_AddPlayerHappiness(uint8_t *ram, HmRegs *r) { add_capped(ram, r, HM_HAPPINESS); }
+void hm_AddWood(uint8_t *ram, HmRegs *r)            {
+  HM_ROM_ENTRY(ram, r, 0x83B224);
+  add_capped(ram, r, HM_STORED_WOOD); }
+void hm_AddGrass(uint8_t *ram, HmRegs *r)           {
+  HM_ROM_ENTRY(ram, r, 0x83B253);
+  add_capped(ram, r, HM_STORED_GRASS); }
+void hm_AddPlayerHappiness(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83B282);
+  add_capped(ram, r, HM_HAPPINESS); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * AddMoney ($83:B1C9, JSL, RTL). Adds the signed 24-bit amount in $72-$74
@@ -56,6 +62,7 @@ void hm_AddPlayerHappiness(uint8_t *ram, HmRegs *r) { add_capped(ram, r, HM_HAPP
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AddMoney(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83B1C9);
   uint32_t money = hm_rd24(ram, HM_MONEY);
   uint32_t change = hm_dp_r16(ram, r, MONEY_CHANGE) | (uint32_t)*hm_dp(ram, r, MONEY_CHANGE_BANK) << 16;
   uint32_t sum = money + change;                 /* 16-bit ADC, then 8-bit ADC */

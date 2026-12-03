@@ -9,6 +9,7 @@
  * per item), which acts by the state: lands, breaks, is eaten...
  */
 #include "hm_decomp.h"
+#include "hm_rom_pcs.h"
 #include "hm_ram.h"   /* from the recompilation project */
 #include "hm_vars.h"
 
@@ -70,6 +71,7 @@ static uint32_t db(const HmRegs *r, uint16_t a) { return (uint32_t)r->db << 16 |
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_GetItemSprite(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8180B7);
   uint16_t item = hm_bus_rd8(ram, db(r, HM_ITEM));
   hm_dp_w16(ram, r, TEMP_7E, item);
   r->x = (uint16_t)(item * 3);                             /* ASL; CLC; ADC (no carry) */
@@ -101,6 +103,7 @@ void hm_GetItemSprite(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PutItemDown(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818000);
   hm_bus_wr8(ram, db(r, HM_ITEM_FLAGS), 1);
   hm_bus_wr8(ram, db(r, HM_ITEM_ROUTINE), 1);
   hm_bus_wr8(ram, db(r, HM_ITEM_STATE), 0);
@@ -336,6 +339,7 @@ static void machine(uint8_t *ram, HmRegs *r, Step *zero, const uint8_t *states, 
 
 void hm_ItemFoodSteps(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818855);
   static const uint8_t s[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
   static Step *const f[] = { hm_FoodEatAnswer, hm_ItemCarried, hm_ItemLands, hm_ItemRemoveMapObject,
                              hm_ItemAskToSell, hm_ItemSellAnswer, hm_ItemWaitMapAnimation, hm_ItemFinished };
@@ -343,6 +347,7 @@ void hm_ItemFoodSteps(uint8_t *ram, HmRegs *r)
 }
 void hm_ItemCommonSteps(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8188E5);
   static const uint8_t s[] = { 2, 3, 4, 5, 6, 7, 8 };
   static Step *const f[] = { hm_ItemCarried, hm_ItemLands, hm_ItemRemoveMapObject, hm_ItemAskToSell,
                              hm_ItemSellAnswer, hm_ItemWaitMapAnimation, hm_ItemFinished };
@@ -350,18 +355,21 @@ void hm_ItemCommonSteps(uint8_t *ram, HmRegs *r)
 }
 void hm_ItemFodderSteps(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8188BC);
   static const uint8_t s[] = { 2, 3, 4, 8 };
   static Step *const f[] = { hm_ItemCarried, hm_FodderIntoFeedBox, hm_ItemRemoveMapObject, hm_ItemFinished };
   machine(ram, r, hm_ItemTakeInHand, s, f, 4);
 }
 void hm_ItemPlaceableSteps(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81889A);
   static const uint8_t s[] = { 2, 3, 4 };
   static Step *const f[] = { hm_PlaceableCarried, hm_PlaceableLands, hm_PlaceableGone };
   machine(ram, r, hm_ItemTakeInHand, s, f, 3);
 }
 void hm_ItemAnimalSteps(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81883A);
   static const uint8_t s[] = { 2, 3 };
   static Step *const f[] = { hm_AnimalCarried, hm_AnimalSetDown };
   machine(ram, r, hm_ItemTakeInHand, s, f, 2);
@@ -502,6 +510,7 @@ static void shop_sold(uint8_t *ram, HmRegs *r)             /* CODE_818B19 */
 
 void hm_ItemShopGoodsSteps(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818923);
   static const uint8_t s[] = { 1, 2, 3 };
   static Step *const f[] = { shop_answer, shop_wait, shop_sold };
   machine(ram, r, shop_ask, s, f, 3);
@@ -525,6 +534,7 @@ static uint16_t food_entry(uint8_t *ram, HmRegs *r)
 
 void hm_FoodAskToEat(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818B6B);
   sprite(ram, r, 1, 0x8B70);
   r->x = food_entry(ram, r);
   r->a = hm_bus_rd16(ram, FOOD_TABLE + r->x);
@@ -536,6 +546,7 @@ void hm_FoodAskToEat(uint8_t *ram, HmRegs *r)
 
 void hm_FoodEatAnswer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818BA5);
   if (text_open(ram, r)) return;
   uint8_t no = rd8(ram, r, HM_ANSWER);
   set_a8(r, no);
@@ -570,12 +581,14 @@ void hm_FoodEatAnswer(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ItemTakeInHand(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x819010);
   sprite(ram, r, 1, 0x9015);
   set_state(ram, r, 2);
 }
 
 void hm_ItemFinished(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x819021);
   remove_object(ram, r, 0x9028, 0x902C);
   wr8(ram, r, HM_ITEM_ON_HAND, 0);
   hands_free(ram, r);
@@ -583,11 +596,13 @@ void hm_ItemFinished(uint8_t *ram, HmRegs *r)
 
 void hm_ItemRemoveMapObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81968F);
   jsl(ram, r, 0x968F, 0x81, hm_FreeMapObject);
 }
 
 void hm_ItemWaitMapAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x819695);
   r->a = hm_dp_r16(ram, r, HM_MAP_ANIM);
   if (r->a) return;
   set_a8(r, *hm_dp(ram, r, HM_MAP_ANIM_BANK));
@@ -684,6 +699,7 @@ static int landing(HmRegs *r)
  * ground or a bin. */
 void hm_PlaceableCarried(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818C24);
   carried(ram, r, 0x8C43, 0x8C61, 0x8C78);
   if (!throwing(ram, r)) return;
   tile_ahead(ram, r, 1, 6, 6, 0x8C9C);
@@ -732,6 +748,7 @@ static void into_spot(uint8_t *ram, HmRegs *r)
  * neither (the throw stops). */
 void hm_PlaceableLands(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818D38);
   tile_ahead(ram, r, 1, 6, 6, 0x8D43);
   tile_property(ram, r, 2, 0x8D52);
   int where = landing(r);
@@ -743,6 +760,7 @@ void hm_PlaceableLands(uint8_t *ram, HmRegs *r)
 /* PlaceableGone (state 4 of ItemPlaceableSteps): the map object goes. */
 void hm_PlaceableGone(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818E16);
   jsl(ram, r, 0x8E16, 0x81, hm_FreeMapObject);
 }
 
@@ -752,6 +770,7 @@ void hm_PlaceableGone(uint8_t *ram, HmRegs *r)
  * $26, 2 for $25, $31 otherwise) and the item goes. */
 void hm_AnimalSetDown(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818E1B);
   uint8_t h = rd8(ram, r, HM_ITEM_ON_HAND);
   set_a8(r, h);
   r->c = h >= 0x29;
@@ -795,6 +814,7 @@ void hm_AnimalSetDown(uint8_t *ram, HmRegs *r)
  * fodder lands (CODE_818DAB). Anywhere else, as any dropped item. */
 void hm_FodderIntoFeedBox(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818E98);
   wr8(ram, r, HM_ITEM_ON_HAND, 0);
   tile_ahead(ram, r, 1, 6, 6, 0x8EA8);
   tile_property(ram, r, 0, 0x8EB7);
@@ -834,6 +854,7 @@ void hm_FodderIntoFeedBox(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ItemAskToSell(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818F2A);
   wait_for_input(ram, r);
   item_word(ram, r);
   r->x = times3(ram, r, r->a);
@@ -856,6 +877,7 @@ static void give_back(uint8_t *ram, HmRegs *r)             /* CODE_818FEA */
 
 void hm_ItemSellAnswer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x818F5A);
   if (text_open(ram, r)) return;
   uint8_t no = rd8(ram, r, HM_ANSWER);
   set_a8(r, no);
@@ -923,6 +945,7 @@ static bool before_5pm(uint8_t *ram, HmRegs *r)
  * shipped ($7F1F5C bit 6 too); state 8. Otherwise it flies. */
 void hm_ItemCarried(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x819049);
   carried(ram, r, 0x9068, 0x9086, 0x909D);
   if (!throwing(ram, r)) return;
   if (in_the_way(ram, r, 0x90CB)) {                        /* CODE_819195 */
@@ -973,6 +996,7 @@ flies:
  * clear, not type $FF) and the first not $E1 nor $C0-$CF. */
 void hm_AnimalCarried(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x819228);
   carried(ram, r, 0x9247, 0x9265, 0x927C);
   if (!throwing(ram, r)) return;
   if (in_the_way(ram, r, 0x92AA)) goto stop;
@@ -1130,6 +1154,7 @@ static void shipping_bin(uint8_t *ram, HmRegs *r)           /* Dropedonsaleplace
 
 void hm_ItemLands(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x819379);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);
   set_a8(r, map);
   r->c = map >= 4;
@@ -1168,7 +1193,7 @@ void hm_ItemLands(uint8_t *ram, HmRegs *r)
  * Leftovers: the machine's, then the loads and compares after it.
  * ───────────────────────────────────────────────────────────────────────── */
 #define ITEM_JSR(name, at, machine_fn) \
-  void hm_##name(uint8_t *ram, HmRegs *r) { jsr(ram, r, at, machine_fn); }
+  void hm_##name(uint8_t *ram, HmRegs *r) { HM_ROM_ENTRY(ram, r, HM_PC_##name); jsr(ram, r, at, machine_fn); }
 ITEM_JSR(ItemObject_01_Mushroom, 0x80FE, hm_ItemFoodSteps)
 ITEM_JSR(ItemObject_02_PoisonMushroom, 0x8102, hm_ItemFoodSteps)
 ITEM_JSR(ItemObject_03_WildGrapes, 0x8106, hm_ItemFoodSteps)
@@ -1198,9 +1223,15 @@ ITEM_JSR(ItemObject_59_RosePerfume, 0x87BB, hm_ItemCommonSteps)
 ITEM_JSR(ItemObject_5A_VioletPerfume, 0x87BF, hm_ItemCommonSteps)
 
 /* $23, $27, $28: nothing (RTS) */
-void hm_ItemObject_23_Nothing(uint8_t *ram, HmRegs *r) { (void)ram; (void)r; }
-void hm_ItemObject_27_Nothing(uint8_t *ram, HmRegs *r) { (void)ram; (void)r; }
-void hm_ItemObject_28_Nothing(uint8_t *ram, HmRegs *r) { (void)ram; (void)r; }
+void hm_ItemObject_23_Nothing(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8183B6);
+  (void)ram; (void)r; }
+void hm_ItemObject_27_Nothing(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8183C3);
+  (void)ram; (void)r; }
+void hm_ItemObject_28_Nothing(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8183C4);
+  (void)ram; (void)r; }
 
 static void crop(uint8_t *ram, HmRegs *r, uint16_t at, uint32_t counter)
 {
@@ -1210,10 +1241,18 @@ static void crop(uint8_t *ram, HmRegs *r, uint16_t at, uint32_t counter)
   r->a = (uint16_t)(hm_bus_rd16(ram, counter) + 1);
   hm_bus_wr16(ram, counter, r->a);
 }
-void hm_ItemObject_10_Corn(uint8_t *ram, HmRegs *r) { crop(ram, r, 0x8132, WRAM_LONG(HM_SHIPPED_CORN)); } /* corn */
-void hm_ItemObject_11_Tomato(uint8_t *ram, HmRegs *r) { crop(ram, r, 0x814A, WRAM_LONG(HM_SHIPPED_TOMATOES)); } /* tomatoes */
-void hm_ItemObject_12_Potato(uint8_t *ram, HmRegs *r) { crop(ram, r, 0x8162, WRAM_LONG(HM_SHIPPED_POTATOES)); } /* potatoes */
-void hm_ItemObject_13_Turnip(uint8_t *ram, HmRegs *r) { crop(ram, r, 0x817A, WRAM_LONG(HM_SHIPPED_TURNIPS)); } /* turnips */
+void hm_ItemObject_10_Corn(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818132);
+  crop(ram, r, 0x8132, WRAM_LONG(HM_SHIPPED_CORN)); } /* corn */
+void hm_ItemObject_11_Tomato(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81814A);
+  crop(ram, r, 0x814A, WRAM_LONG(HM_SHIPPED_TOMATOES)); } /* tomatoes */
+void hm_ItemObject_12_Potato(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818162);
+  crop(ram, r, 0x8162, WRAM_LONG(HM_SHIPPED_POTATOES)); } /* potatoes */
+void hm_ItemObject_13_Turnip(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81817A);
+  crop(ram, r, 0x817A, WRAM_LONG(HM_SHIPPED_TURNIPS)); } /* turnips */
 
 /* LDA $0976; CMP #$FF: bought? */
 static bool bought(uint8_t *ram, HmRegs *r, uint16_t at)
@@ -1233,11 +1272,21 @@ static void becomes(uint8_t *ram, HmRegs *r, uint16_t at, uint8_t item)
   wr8(ram, r, HM_ITEM, item);
   wr8(ram, r, HM_ITEM_ON_HAND, item);
 }
-void hm_ItemObject_1B_ShopLilacPerfume(uint8_t *ram, HmRegs *r) { becomes(ram, r, 0x81AE, 0x58); }
-void hm_ItemObject_1C_ShopRosePerfume(uint8_t *ram, HmRegs *r) { becomes(ram, r, 0x81C8, 0x59); }
-void hm_ItemObject_1D_ShopVioletPerfume(uint8_t *ram, HmRegs *r) { becomes(ram, r, 0x81E2, 0x5A); }
-void hm_ItemObject_49_ShopFlower(uint8_t *ram, HmRegs *r) { becomes(ram, r, 0x85C5, 0x19); }
-void hm_ItemObject_56_ShopCake(uint8_t *ram, HmRegs *r) { becomes(ram, r, 0x879D, 0x06); }
+void hm_ItemObject_1B_ShopLilacPerfume(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8181AE);
+  becomes(ram, r, 0x81AE, 0x58); }
+void hm_ItemObject_1C_ShopRosePerfume(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8181C8);
+  becomes(ram, r, 0x81C8, 0x59); }
+void hm_ItemObject_1D_ShopVioletPerfume(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8181E2);
+  becomes(ram, r, 0x81E2, 0x5A); }
+void hm_ItemObject_49_ShopFlower(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8185C5);
+  becomes(ram, r, 0x85C5, 0x19); }
+void hm_ItemObject_56_ShopCake(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81879D);
+  becomes(ram, r, 0x879D, 0x06); }
 
 /* LDA.L row; ORA #bit; STA.L row (8 bits) */
 static void shed_add(HmRegs *r, uint8_t *ram, uint32_t row, uint8_t bit)
@@ -1271,22 +1320,42 @@ static void seed_bag(uint8_t *ram, HmRegs *r, uint16_t at, uint32_t row, uint8_t
   set_a8(r, (uint8_t)(n + 1));
   wr8(ram, r, count, (uint8_t)(n + 1));
 }
-void hm_ItemObject_44_ShopGrassSeeds(uint8_t *ram, HmRegs *r) { seed_bag(ram, r, 0x8499, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x08, 0x0C, HM_SEEDS_GRASS_N); }
-void hm_ItemObject_45_ShopCornSeeds(uint8_t *ram, HmRegs *r) { seed_bag(ram, r, 0x84D5, WRAM_LONG(HM_SHED_ITEMS), 0x10, 0x05, HM_SEEDS_CORN_N); }
-void hm_ItemObject_46_ShopTomatoSeeds(uint8_t *ram, HmRegs *r) { seed_bag(ram, r, 0x8511, WRAM_LONG(HM_SHED_ITEMS), 0x20, 0x06, HM_SEEDS_TOMATO_N); }
-void hm_ItemObject_47_ShopPotatoSeeds(uint8_t *ram, HmRegs *r) { seed_bag(ram, r, 0x854D, WRAM_LONG(HM_SHED_ITEMS), 0x40, 0x07, HM_SEEDS_POTATO_N); }
-void hm_ItemObject_48_ShopTurnipSeeds(uint8_t *ram, HmRegs *r) { seed_bag(ram, r, 0x8589, WRAM_LONG(HM_SHED_ITEMS), 0x80, 0x08, HM_SEEDS_TURNIP_N); }
+void hm_ItemObject_44_ShopGrassSeeds(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818499);
+  seed_bag(ram, r, 0x8499, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x08, 0x0C, HM_SEEDS_GRASS_N); }
+void hm_ItemObject_45_ShopCornSeeds(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8184D5);
+  seed_bag(ram, r, 0x84D5, WRAM_LONG(HM_SHED_ITEMS), 0x10, 0x05, HM_SEEDS_CORN_N); }
+void hm_ItemObject_46_ShopTomatoSeeds(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818511);
+  seed_bag(ram, r, 0x8511, WRAM_LONG(HM_SHED_ITEMS), 0x20, 0x06, HM_SEEDS_TOMATO_N); }
+void hm_ItemObject_47_ShopPotatoSeeds(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81854D);
+  seed_bag(ram, r, 0x854D, WRAM_LONG(HM_SHED_ITEMS), 0x40, 0x07, HM_SEEDS_POTATO_N); }
+void hm_ItemObject_48_ShopTurnipSeeds(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818589);
+  seed_bag(ram, r, 0x8589, WRAM_LONG(HM_SHED_ITEMS), 0x80, 0x08, HM_SEEDS_TURNIP_N); }
 
 /* something for the shed only */
 static void to_shed(uint8_t *ram, HmRegs *r, uint16_t at, uint32_t row, uint8_t bit)
 {
   if (bought(ram, r, at)) shed_add(r, ram, row, bit);
 }
-void hm_ItemObject_4A_ShopPaint(uint8_t *ram, HmRegs *r) { to_shed(ram, r, 0x85DF, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x10); }
-void hm_ItemObject_4B_ShopMilker(uint8_t *ram, HmRegs *r) { to_shed(ram, r, 0x85F6, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x20); }
-void hm_ItemObject_4C_ShopBrush(uint8_t *ram, HmRegs *r) { to_shed(ram, r, 0x860D, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x40); }
-void hm_ItemObject_52_ShopCowMedicine(uint8_t *ram, HmRegs *r) { to_shed(ram, r, 0x8737, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x01); }
-void hm_ItemObject_53_ShopMiraclePotion(uint8_t *ram, HmRegs *r) { to_shed(ram, r, 0x874E, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x02); }
+void hm_ItemObject_4A_ShopPaint(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8185DF);
+  to_shed(ram, r, 0x85DF, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x10); }
+void hm_ItemObject_4B_ShopMilker(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8185F6);
+  to_shed(ram, r, 0x85F6, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x20); }
+void hm_ItemObject_4C_ShopBrush(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81860D);
+  to_shed(ram, r, 0x860D, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x40); }
+void hm_ItemObject_52_ShopCowMedicine(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818737);
+  to_shed(ram, r, 0x8737, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x01); }
+void hm_ItemObject_53_ShopMiraclePotion(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81874E);
+  to_shed(ram, r, 0x874E, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x02); }
 
 /* a gold tool: to the shed in place of the plain one, out of the slots */
 static void gold_tool(uint8_t *ram, HmRegs *r, uint16_t at, uint8_t bit,
@@ -1299,11 +1368,21 @@ static void gold_tool(uint8_t *ram, HmRegs *r, uint16_t at, uint8_t bit,
   hm_bus_wr8(ram, old_row, v);
   out_of_slots(ram, r, tool);
 }
-void hm_ItemObject_4D_ShopGoldSickle(uint8_t *ram, HmRegs *r) { gold_tool(ram, r, 0x8624, 0x01, WRAM_LONG(HM_SHED_ITEMS), 0xFE, 0x01); }
-void hm_ItemObject_4E_ShopGoldHoe(uint8_t *ram, HmRegs *r) { gold_tool(ram, r, 0x865B, 0x02, WRAM_LONG(HM_SHED_ITEMS), 0xFD, 0x02); }
-void hm_ItemObject_4F_ShopGoldHammer(uint8_t *ram, HmRegs *r) { gold_tool(ram, r, 0x8692, 0x04, WRAM_LONG(HM_SHED_ITEMS), 0xFB, 0x03); }
-void hm_ItemObject_50_ShopGoldAxe(uint8_t *ram, HmRegs *r) { gold_tool(ram, r, 0x86C9, 0x08, WRAM_LONG(HM_SHED_ITEMS), 0xF7, 0x04); }
-void hm_ItemObject_51_ShopSprinkler(uint8_t *ram, HmRegs *r) { gold_tool(ram, r, 0x8700, 0x10, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x7F, 0x10); }
+void hm_ItemObject_4D_ShopGoldSickle(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818624);
+  gold_tool(ram, r, 0x8624, 0x01, WRAM_LONG(HM_SHED_ITEMS), 0xFE, 0x01); }
+void hm_ItemObject_4E_ShopGoldHoe(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81865B);
+  gold_tool(ram, r, 0x865B, 0x02, WRAM_LONG(HM_SHED_ITEMS), 0xFD, 0x02); }
+void hm_ItemObject_4F_ShopGoldHammer(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818692);
+  gold_tool(ram, r, 0x8692, 0x04, WRAM_LONG(HM_SHED_ITEMS), 0xFB, 0x03); }
+void hm_ItemObject_50_ShopGoldAxe(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8186C9);
+  gold_tool(ram, r, 0x86C9, 0x08, WRAM_LONG(HM_SHED_ITEMS), 0xF7, 0x04); }
+void hm_ItemObject_51_ShopSprinkler(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818700);
+  gold_tool(ram, r, 0x8700, 0x10, WRAM_LONG(HM_SHED_ITEMS) + 1, 0x7F, 0x10); }
 
 /* fodder: its shed bit, and its counter full (12) */
 static void fodder(uint8_t *ram, HmRegs *r, uint16_t at, uint8_t bit, uint16_t count)
@@ -1313,8 +1392,12 @@ static void fodder(uint8_t *ram, HmRegs *r, uint16_t at, uint8_t bit, uint16_t c
   set_a8(r, 0x0C);
   wr8(ram, r, count, 0x0C);
 }
-void hm_ItemObject_54_ShopChickenFeed(uint8_t *ram, HmRegs *r) { fodder(ram, r, 0x8765, 0x01, HM_FEED_CHICKS_N); }
-void hm_ItemObject_55_ShopCowFeed(uint8_t *ram, HmRegs *r) { fodder(ram, r, 0x8781, 0x02, HM_FEED_COW_N); }
+void hm_ItemObject_54_ShopChickenFeed(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818765);
+  fodder(ram, r, 0x8765, 0x01, HM_FEED_CHICKS_N); }
+void hm_ItemObject_55_ShopCowFeed(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818781);
+  fodder(ram, r, 0x8781, 0x02, HM_FEED_COW_N); }
 
 /* items $1E-$22 */
 static void vanish(uint8_t *ram, HmRegs *r)                  /* CODE_818337 */
@@ -1363,11 +1446,21 @@ static void piece(uint8_t *ram, HmRegs *r, uint8_t n, uint16_t at_edit, uint16_t
   r->c = s >= 3;
   if (s == 3) placed(ram, r);
 }
-void hm_ItemObject_1E_FestivalEgg1(uint8_t *ram, HmRegs *r) { piece(ram, r, 1, 0x8228, 0x822C); }
-void hm_ItemObject_1F_FestivalEgg2(uint8_t *ram, HmRegs *r) { piece(ram, r, 2, 0x826A, 0x826E); }
-void hm_ItemObject_20_FestivalEgg3(uint8_t *ram, HmRegs *r) { piece(ram, r, 3, 0x82AC, 0x82B0); }
-void hm_ItemObject_21_FestivalEgg4(uint8_t *ram, HmRegs *r) { piece(ram, r, 4, 0x82EB, 0x82EF); }
-void hm_ItemObject_22_FestivalEgg5(uint8_t *ram, HmRegs *r) { piece(ram, r, 5, 0x8324, 0x8328); }
+void hm_ItemObject_1E_FestivalEgg1(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8181FC);
+  piece(ram, r, 1, 0x8228, 0x822C); }
+void hm_ItemObject_1F_FestivalEgg2(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81823E);
+  piece(ram, r, 2, 0x826A, 0x826E); }
+void hm_ItemObject_20_FestivalEgg3(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x818280);
+  piece(ram, r, 3, 0x82AC, 0x82B0); }
+void hm_ItemObject_21_FestivalEgg4(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8182C2);
+  piece(ram, r, 4, 0x82EB, 0x82EF); }
+void hm_ItemObject_22_FestivalEgg5(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8182FE);
+  piece(ram, r, 5, 0x8324, 0x8328); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * PutToolOnShelf ($81:A94A, JSL, RTL): a tool goes back on its shelf. Only
@@ -1383,6 +1476,7 @@ void hm_ItemObject_22_FestivalEgg5(uint8_t *ram, HmRegs *r) { piece(ram, r, 5, 0
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PutToolOnShelf(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A94A);
   set_a8(r, rd8(ram, r, HM_TOOL_BACKPACK));
   if (!rd8(ram, r, HM_TOOL_BACKPACK)) return;
   uint8_t tool = rd8(ram, r, HM_TOOL_SELECTED);
@@ -1427,6 +1521,7 @@ void hm_PutToolOnShelf(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_TakeToolFromShelf(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8187C3);
   uint8_t entry = r->p;
   set_a8(r, rd8(ram, r, HM_TOOL_BACKPACK));
   if (!rd8(ram, r, HM_TOOL_BACKPACK)) {
@@ -1468,6 +1563,7 @@ void hm_TakeToolFromShelf(uint8_t *ram, HmRegs *r)
 #define TOOL_ITEM(name, at)                                   \
   void hm_##name(uint8_t *ram, HmRegs *r)                     \
   {                                                           \
+    HM_ROM_ENTRY(ram, r, HM_PC_##name);                       \
     jsl(ram, r, at, 0x81, hm_PutToolOnShelf);                    \
     jsr(ram, r, (uint16_t)((at) + 4), hm_TakeToolFromShelf);        \
   }
@@ -1517,6 +1613,7 @@ static Step *const ITEM_ROUTINES[0x5A] = {
 
 void hm_RunItemRoutine(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81809A);
   uint8_t item = rd8(ram, r, HM_ITEM);
   r->a = (uint8_t)(item << 1);                               /* LDA #0; XBA; LDA; ASL */
   r->c = item >> 7;
@@ -1548,6 +1645,7 @@ static uint32_t rec_at(uint8_t *ram, HmRegs *r, uint16_t y) { r->y = y; return h
 
 void hm_RunItemsOnMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A383);
   static const uint16_t bytes[4] = { HM_ITEM_FLAGS, HM_ITEM_ROUTINE, HM_ITEM_STATE, HM_ITEM };
   static const uint16_t words[6] = { OBJECT, HM_ITEM_SPRITE, ITEM_SPRITE_SHOWN, HM_ITEM_FLIP, HM_ITEM_X, HM_ITEM_Y };
   hm_dp_w16(ram, r, MAP_OBJ_PTR, (uint16_t)WRAM_LONG(HM_MAP_OBJECTS));

@@ -79,6 +79,7 @@ static uint16_t extra_scroll(uint8_t *ram, const HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_StartTextBox(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83935F);
   uint16_t text = r->x;
   wr16(ram, r, HM_TEXT_NUMBER, text);
   wr16(ram, r, HM_TEXT_X, VRAM_LETTERS + 0x10);       /* LDA #$5000; CLC; ADC #$10 */
@@ -119,6 +120,7 @@ void hm_StartTextBox(uint8_t *ram, HmRegs *r)
 
 void hm_ClearTextBox(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83932D);
   *hm_dp(ram, r, DMA_CHANNEL) = 6;
   *hm_dp(ram, r, DMA_BBAD) = BBAD_VRAM;               /* VRAM data port */
   r->x = VRAM_LETTERS;
@@ -147,6 +149,7 @@ void hm_ClearTextBox(uint8_t *ram, HmRegs *r)
 
 void hm_CloseTextBox(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8393F9);
   wr8(ram, r, HM_TEXT_BOX_STATE, 0);
   uint16_t extra = extra_scroll(ram, r);
   hm_dp_w16(ram, r, EXTRA_SCROLL, extra);
@@ -170,6 +173,7 @@ void hm_CloseTextBox(uint8_t *ram, HmRegs *r)
 
 void hm_DrawTextBoxArrow(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8394D7);
   uint16_t frame = r->a;
   hm_push8(ram, r, (uint8_t)(frame >> 8));            /* PHA */
   hm_push8(ram, r, (uint8_t)frame);
@@ -199,6 +203,7 @@ void hm_DrawTextBoxArrow(uint8_t *ram, HmRegs *r)
 
 void hm_BlinkTextBoxArrow(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x839495);
   hm_dp_w16(ram, r, BLINK_LETTER, r->a);
   if ((rd16(ram, r, HM_ARROW_BLINK) & 0x007F) == 0x14)
     wr8(ram, r, HM_ARROW_BLINK, (uint8_t)((rd8(ram, r, HM_ARROW_BLINK) & 0x80) ^ 0x80));
@@ -220,6 +225,7 @@ void hm_BlinkTextBoxArrow(uint8_t *ram, HmRegs *r)
 
 void hm_TextBoxArrow(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x839447);
   hm_push8(ram, r, (uint8_t)(RET_447_BLINK >> 8));    /* JSR */
   hm_push8(ram, r, (uint8_t)RET_447_BLINK);
   hm_BlinkTextBoxArrow(ram, r);
@@ -270,6 +276,7 @@ static void jsl(uint8_t *ram, HmRegs *r, uint16_t ret, void (*fn)(uint8_t *, HmR
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_FindLetterGraphics(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x839862);
   uint16_t code = r->a, group = (uint16_t)(code >> 6);
   hm_dp_w16(ram, r, LETTER_COLUMN, code);
   hm_dp_w16(ram, r, LETTER_ROW, group);
@@ -301,6 +308,7 @@ void hm_FindLetterGraphics(uint8_t *ram, HmRegs *r)
 
 void hm_DrawLetter(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x839823);
   r->x = 0;
   push16(ram, r, 0);                                  /* LDX #0; PHX */
   jsr(ram, r, RET_823_FIND, hm_FindLetterGraphics);
@@ -320,6 +328,7 @@ void hm_DrawLetter(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AdvanceLetterCursor(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x839838);
   r->x = 0;
   hm_dp_w16(ram, r, CURSOR_STEP, 8);                  /* TXA; ASL x3; ADC #8 */
   uint16_t at = (uint16_t)(rd16(ram, r, HM_TEXT_X) + 8);
@@ -348,6 +357,7 @@ void hm_AdvanceLetterCursor(uint8_t *ram, HmRegs *r)
 
 void hm_BlinkTextCursor(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83975F);
   hm_dp_w16(ram, r, BLINK_LETTER, r->a);
   if ((rd16(ram, r, HM_ARROW_BLINK) & 0x007F) == 0x14)
     wr8(ram, r, HM_ARROW_BLINK, (uint8_t)((rd8(ram, r, HM_ARROW_BLINK) & 0x80) ^ 0x80));
@@ -379,6 +389,7 @@ void hm_BlinkTextCursor(uint8_t *ram, HmRegs *r)
 
 void hm_PrintDigit(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8397A6);
   uint8_t n = rd8(ram, r, HM_PRINT_LEFT);
   uint16_t x = (uint8_t)(n * 3);                       /* 8-bit ASL; CLC; ADC */
   uint16_t power_lo = hm_bus_rd16(ram, POWERS_OF_TEN + x);
@@ -542,6 +553,7 @@ static void print_name(uint8_t *ram, HmRegs *r)
 
 void hm_PrintTextFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83951C);
   uint8_t flags = rd8(ram, r, HM_TEXT_BOX_STATE);
   set_a8(r, flags & 0x20);                            /* AND #$20 */
   if (flags & 0x20) {                                 /* JMP CODE_839447 */

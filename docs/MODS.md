@@ -56,11 +56,34 @@ The patch is all you share: never share the ROM itself.
 ## What works
 
 This program is the game rewritten in C: it reads the ROM's **data** (the
-graphics, the text, the maps, the palettes, the music, the game's tables)
-but not its 65816 **code**. So a patch that changes data shows in the
-game; whatever a patch changes in the code does nothing. Most graphics
-and text hacks are data; hacks that add new code (a variable-width font,
-new events) only half-work.
+graphics, the text, the maps, the palettes, the music, the game's tables),
+so a patch that changes data (most graphics and text hacks) shows in the
+game as it is.
+
+Patches that change the game's 65816 **code** (gameplay hacks such as
+*Intuitive Ranch Master*, bug-fix patches) work too: when the mods are
+applied, the program compares the patched ROM with the original, and each
+of the game's routines whose code the mods changed runs **from the
+patched ROM**, in a 65816 interpreter built in, on the same memory and
+chips as the C. Everything else stays C. This only happens with a mod in
+`mods/` that is turned on: with no mods, or mods that change only data,
+the game runs on its C alone, exactly as before.
+
+What to know:
+
+- **The improvements and a code mod.** The improvements (Endless game,
+  the crop bag, one seed at a time, walking through crops, the male
+  suitors, the Goddess...) are written in the C. Where a mod changes the same
+  routine an improvement acts in, the mod's version runs and that
+  improvement does not act there. With *Intuitive Ranch Master* 2.6.1:
+  the crop bag and walking through crops (putting an item down), one seed
+  at a time (sowing) and the year's suffix on the
+  diary's line. The suitors, the Goddess, the wife's help, Endless game and
+  the pause menu keep working with it (the routines a mod's code calls that
+  it did not change still run as C, with their improvements).
+- A code mod runs a little slower than the C (about 15% with *Intuitive
+  Ranch Master*); still far below what a computer or phone can do.
+- Save states belong to the mods they were made with (as before).
 
 ## Details
 

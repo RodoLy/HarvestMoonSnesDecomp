@@ -42,6 +42,7 @@ static void copy_text(uint8_t *ram, HmRegs *r, uint32_t table, uint16_t x, uint3
 
 void hm_LoadDateNames(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8289D6);
   copy_text(ram, r, SEASON_NAMES, (uint16_t)(ram[HM_SEASON] << 4), HM_SEASON_TEXT, 6);
   copy_text(ram, r, WEEKDAY_NAMES, (uint16_t)(ram[HM_WEEKDAY] << 5), WEEKDAY_TEXT, 9);
 

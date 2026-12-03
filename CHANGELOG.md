@@ -2,6 +2,10 @@
 
 *Español abajo.*
 
+## Unreleased
+
+- **Mods that change the game's code** now work (*Intuitive Ranch Master* and other gameplay or bug-fix patches): each routine whose code a turned-on mod changes runs from the patched ROM in a built-in 65816 interpreter, and the rest of the game stays C. Only with a mod in `mods/` turned on; with no mods, or mods that change only data, nothing changes. The suitors, the Goddess and the other improvements keep working alongside it, except where the mod changes the very routine an improvement acts in ([details](docs/MODS.md#what-works)).
+
 ## Unreleased (branch `male-suitors`)
 
 - **Male suitors** (an improvement, off by default): five men can be courted as the girls are: **Eve's fan** (the Visitor), **a carpenter** (only the one by his house on the mountain), **Ann's father** and **the two shipping workers**.
@@ -57,6 +61,10 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar
+
+- **Los mods que cambian el código del juego** ahora funcionan (*Intuitive Ranch Master* y otros parches de jugabilidad o de corrección): cada rutina cuyo código cambia un mod activado corre desde la ROM parchada en un intérprete 65816 integrado, y el resto del juego sigue en C. Solo con un mod en `mods/` activado; sin mods, o con mods que solo cambian datos, nada cambia. Los pretendientes, la Diosa y las demás mejoras siguen funcionando con él, salvo donde el mod cambia la misma rutina en la que actúa una mejora ([detalles](docs/MODS.es.md#qué-funciona)).
 
 ## Sin publicar (rama `male-suitors`)
 

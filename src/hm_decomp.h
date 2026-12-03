@@ -350,6 +350,23 @@ extern void (*g_hm_night_wife)(uint8_t *ram, bool done);
  * native/suitors.c). Off: the game as it is. */
 extern void (*g_hm_map_events)(uint8_t *ram, bool done);
 extern uint16_t (*g_hm_year_suffix)(uint16_t x, uint16_t rom_value);
+/* Code mods (native/romcode.c): a mod's patch may change the game's 65816
+ * code, which the rewrites here do not run. When the mods the player
+ * turned on change a routine's code, its bit is set in g_hm_rom_dirty
+ * (by ROM offset of its address) and HM_ROM_ENTRY, at the top of each
+ * routine, runs the ROM's code in an interpreter instead of the C:
+ * hm_rom_run takes the registers from r, runs until the routine returns
+ * and puts them back. NULL (no mod, or mods that change only data): the
+ * C runs as always. The checking build never sets it. */
+extern const uint8_t *g_hm_rom_dirty;
+void hm_rom_run(uint8_t *ram, HmRegs *r, uint32_t pc24);
+static inline int hm_rom_is_dirty(uint32_t pc24)
+{
+  uint32_t o = (pc24 >> 16 & 0x3F) << 15 | (pc24 & 0x7FFF);
+  return g_hm_rom_dirty[o >> 3] >> (o & 7) & 1;
+}
+#define HM_ROM_ENTRY(ram, r, pc24) \
+  do { if (g_hm_rom_dirty && hm_rom_is_dirty(pc24)) { hm_rom_run((ram), (r), (pc24)); return; } } while (0)
 /* the loops' own entries the host needs (not checked on their own) */
 void hm_IntroDemoCheck(uint8_t *ram, HmRegs *r);    /* intro.c: the demo check */
 void hm_DemoFrame(uint8_t *ram, HmRegs *r);     /* demo.c: a frame of each demo */

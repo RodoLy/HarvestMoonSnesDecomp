@@ -60,6 +60,7 @@ static void flags_back(HmRegs *r, uint8_t p)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_NMI_Interrupt(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80867B);
   push16(ram, r, r->a);                                    /* REP #$30; PHA PHX PHY PHD PHB */
   push16(ram, r, r->x);
   push16(ram, r, r->y);
@@ -95,6 +96,7 @@ void hm_NMI_Interrupt(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_COP_Interrupt(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808699);
   hm_push8(ram, r, r->db);                                 /* REP #$30; PHB PHA PHX PHY */
   push16(ram, r, r->a);
   push16(ram, r, r->x);
@@ -162,6 +164,7 @@ void hm_nmi(uint8_t *ram, HmRegs *r, uint16_t pc, uint8_t p)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_WaitForNMI(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808645);
   uint8_t p = r->p;
   hm_push8(ram, r, p);                                     /* PHP */
   push16(ram, r, r->a);                                    /* REP #$20; PHA */
@@ -181,6 +184,7 @@ void hm_WaitForNMI(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_WaitForNMIATimes(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80865D);
   uint8_t p = r->p, c = p & 1;
   hm_push8(ram, r, p);                                     /* PHP */
   do {
@@ -261,5 +265,9 @@ static void fade(uint8_t *ram, HmRegs *r, int up)
   r->n = (uint8_t)(v >> 15);
   r->p = entry;
 }
-void hm_ScreenFadeIn(uint8_t *ram, HmRegs *r) { fade(ram, r, 1); }
-void hm_ScreenFadeOut(uint8_t *ram, HmRegs *r) { fade(ram, r, 0); }
+void hm_ScreenFadeIn(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x8087CE);
+  fade(ram, r, 1); }
+void hm_ScreenFadeOut(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x80880A);
+  fade(ram, r, 0); }

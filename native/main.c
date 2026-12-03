@@ -41,6 +41,7 @@
 #include "i18n.h"
 #include "launcher.h"
 #include "modpack.h"
+#include "romcode.h"
 #include "mods.h"
 #include "pause.h"
 #include "second.h"
@@ -1679,9 +1680,15 @@ static bool use_rom(const char *path)
   uint32_t size = 0;
   uint8_t *rom = load_rom(path, &size);
   if (!rom) return false;
-  /* the community's mods (mods/), on this copy in memory */
+  /* the community's mods (mods/), on this copy in memory; the routines
+   * whose code they change run from the patched ROM (romcode.c) */
   char why[300];
+  uint32_t orig_size = size;
+  uint8_t *orig = malloc(size);
+  if (orig) memcpy(orig, rom, size);
   int mods = modpack_apply(&rom, &size, why, sizeof why);
+  romcode_setup(orig, orig_size, mods ? rom : NULL, size);
+  free(orig);
   if (why[0]) { char t[400]; snprintf(t, sizeof t, "%s %s", T("A mod could not be used:"), why); host_toast(t); }
   if (mods && s_log_path[0]) { FILE *lg = fopen(s_log_path, "a"); if (lg) { fprintf(lg, "mods %s\n", g_cfg.mods_on); fclose(lg); } }
   sram_save();

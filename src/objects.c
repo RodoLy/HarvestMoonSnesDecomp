@@ -165,6 +165,7 @@ static uint32_t abs_db(const HmRegs *r, uint16_t addr)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadSpriteComponent(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858C30);
   uint16_t piece = hm_dp_r16(ram, r, PIECE_NUM);
   uint8_t slot = hm_bus_rd8(ram, (PIECE_SLOT + piece) & 0xFFFFFF);
   r->y = slot;
@@ -201,6 +202,7 @@ void hm_LoadSpriteComponent(uint8_t *ram, HmRegs *r)
 
 void hm_LoadGameObjectComponents(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858AE5);
   uint16_t obj = hm_dp_r16(ram, r, OBJ_OFFSET);
   hm_dp_w16(ram, r, PIECE_LIST, hm_bus_rd16(ram, abs_x(r, HM_GAME_OBJECTS + GOBJ_PIECE_LIST, obj)));
   uint8_t pieces = hm_bus_rd8(ram, hm_dp_long(ram, r, PIECE_LIST, 0));
@@ -248,6 +250,7 @@ void hm_LoadGameObjectComponents(uint8_t *ram, HmRegs *r)
 
 void hm_CreateGameObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858000);
   uint16_t sprite = hm_dp_r16(ram, r, HM_OBJ_SPRITE);
   uint8_t bank = sprite >= FIRST_SPRITE_87 ? 0x87 : 0x86;
   *hm_dp(ram, r, SPRITE_ENTRY_BANK) = bank;
@@ -317,6 +320,7 @@ void hm_CreateGameObject(uint8_t *ram, HmRegs *r)
 
 void hm_SpawnMapObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A500);
   hm_dp_w16(ram, r, MAP_OBJ_PTR, (uint16_t)WRAM_LONG(HM_MAP_OBJECTS));
   *hm_dp(ram, r, MAP_OBJ_PTR_BANK) = (uint8_t)(WRAM_LONG(HM_MAP_OBJECTS) >> 16);
   uint16_t n = 0;
@@ -360,6 +364,7 @@ void hm_SpawnMapObject(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ClearItemRecords(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A4C7);
   hm_dp_w16(ram, r, MAP_OBJ_PTR, (uint16_t)WRAM_LONG(HM_MAP_OBJECTS));
   *hm_dp(ram, r, MAP_OBJ_PTR_BANK) = (uint8_t)(WRAM_LONG(HM_MAP_OBJECTS) >> 16);
   for (uint16_t x = 0; x != MAP_OBJECTS_MAX; x++) {
@@ -393,6 +398,7 @@ void hm_ClearItemRecords(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReleaseSpriteSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858C9F);
   uint16_t slot = hm_dp_r16(ram, r, PIECE_NUM);
   r->c = (slot >> 14) & 1;                                 /* the second ASL */
   r->x = (uint16_t)(slot << 2);
@@ -410,6 +416,7 @@ static uint16_t pieces_of(uint8_t *ram, HmRegs *r, uint16_t x)
 
 void hm_CheckSpritePiecesLoaded(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858B7B);
   uint16_t x = hm_dp_r16(ram, r, OBJ_OFFSET);
   uint16_t y = pieces_of(ram, r, x);
   for (;;) {
@@ -438,6 +445,7 @@ void hm_CheckSpritePiecesLoaded(uint8_t *ram, HmRegs *r)
 
 void hm_FreeSpritePieces(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858B41);
   uint16_t x = hm_dp_r16(ram, r, OBJ_OFFSET);
   uint16_t y = pieces_of(ram, r, x);
   while (y != 0) {
@@ -466,6 +474,7 @@ void hm_FreeSpritePieces(uint8_t *ram, HmRegs *r)
 
 void hm_DestroyGameObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8581A2);
   uint16_t n = hm_dp_r16(ram, r, HM_OBJ_NUMBER);
   r->c = (n >> 15) & 1;                                    /* ASL */
   r->x = (uint16_t)(n << 1);
@@ -518,6 +527,7 @@ static uint16_t object_offset(uint8_t *ram, HmRegs *r)
 
 void hm_MoveGameObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8580B9);
   sprite_bank(ram, r);
   uint16_t x = object_offset(ram, r);
   r->x = x;
@@ -538,6 +548,7 @@ void hm_MoveGameObject(uint8_t *ram, HmRegs *r)
 
 void hm_ChangeGameObjectSprite(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858100);
   sprite_bank(ram, r);
   object_offset(ram, r);
   push16(ram, r, RET_100_CHECK);
@@ -582,6 +593,7 @@ void hm_ChangeGameObjectSprite(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReadGameObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8581CB);
   uint16_t x = object_offset(ram, r);
   r->x = x;
   if (hm_bus_rd16(ram, abs_x(r, HM_GAME_OBJECTS, x))) {
@@ -613,8 +625,12 @@ static void invert_if(uint8_t *ram, HmRegs *r, uint16_t bit)
   r->c = sum > 0xFFFF;
   r->a = (uint16_t)sum;
 }
-void hm_InvertIfFlippedX(uint8_t *ram, HmRegs *r) { invert_if(ram, r, 0x0040); }
-void hm_InvertIfFlippedY(uint8_t *ram, HmRegs *r) { invert_if(ram, r, 0x0080); }
+void hm_InvertIfFlippedX(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x858BB0);
+  invert_if(ram, r, 0x0040); }
+void hm_InvertIfFlippedY(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x858BBC);
+  invert_if(ram, r, 0x0080); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * ClearSpriteDataTables ($85:8ED7, JSL, RTL): empties everything about the
@@ -625,6 +641,7 @@ void hm_InvertIfFlippedY(uint8_t *ram, HmRegs *r) { invert_if(ram, r, 0x0080); }
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ClearSpriteDataTables(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858ED7);
   hm_bus_wr16(ram, WRAM_LONG(HM_LOAD_COPIES), 0xFFFF);
   hm_dp_w16(ram, r, QUEUE_OUT, 0);
   hm_dp_w16(ram, r, QUEUE_IN, 0);
@@ -702,6 +719,7 @@ static bool next_frame(uint8_t *ram, HmRegs *r)
 
 void hm_AnimateGameObjects(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8582C7);
   hm_dp_w16(ram, r, OBJ_OFFSET, 0);
   hm_dp_w16(ram, r, OBJ_INDEX, 0);
   do {
@@ -762,6 +780,7 @@ void hm_AnimateGameObjects(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_GetOBJOrderToDraw(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858377);
   uint16_t player = hm_bus_rd16(ram, abs_db(r, HM_PLAYER_GOBJ));
   r->c = (player >> 15) & 1;                               /* ASL */
   uint16_t at = hm_bus_rd16(ram, (GOBJ_OFFSETS + (uint16_t)(player << 1)) & 0xFFFFFF);
@@ -809,12 +828,15 @@ void hm_GetOBJOrderToDraw(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ClearOAMCopy(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858647);
   for (uint32_t i = 0; i < 0x200; i += 4) hm_bus_wr16(ram, WRAM_LONG(HM_OAM_COPY) + i, 0xF0F0);
   for (uint32_t i = 0; i < 0x20; i += 2) hm_bus_wr16(ram, WRAM_LONG(HM_OAM_COPY_HIGH) + i, 0);
   r->a = 1;
   hm_bus_wr16(ram, abs_db(r, UNKNOWN_00B7), 1);
 }
-void hm_ClearOAMCopyAgain(uint8_t *ram, HmRegs *r) { hm_ClearOAMCopy(ram, r); }
+void hm_ClearOAMCopyAgain(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x858896);
+  hm_ClearOAMCopy(ram, r); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * InitializeOBJs ($85:820F, JSL, RTL): frees all 40 game objects (their
@@ -829,6 +851,7 @@ void hm_ClearOAMCopyAgain(uint8_t *ram, HmRegs *r) { hm_ClearOAMCopy(ram, r); }
 
 void hm_InitializeOBJs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x85820F);
   uint16_t sprite = hm_dp_r16(ram, r, HM_OBJ_SPRITE);
   uint8_t bank = sprite >= FIRST_SPRITE_87 ? 0x87 : 0x86;
   *hm_dp(ram, r, SPRITE_ENTRY_BANK) = bank;
@@ -887,6 +910,7 @@ static void player_sprite(uint8_t *ram, HmRegs *r, uint16_t anim)
 
 void hm_CreatePlayerObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81CFA0);
   uint16_t anim = hm_bus_rd16(ram, abs_db(r, HM_ANIM_REQUEST));
   player_sprite(ram, r, anim);
   r->a = 0;
@@ -903,6 +927,7 @@ void hm_CreatePlayerObject(uint8_t *ram, HmRegs *r)
 
 void hm_ReadPlayerObjectTimer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D03D);
   hm_dp_w16(ram, r, HM_OBJ_NUMBER, hm_bus_rd16(ram, abs_db(r, HM_PLAYER_GOBJ)));
   hm_jsl(ram, r, 0xD047, 0x85);
   hm_ReadGameObject(ram, r);
@@ -917,6 +942,7 @@ void hm_ReadPlayerObjectTimer(uint8_t *ram, HmRegs *r)
 
 void hm_UpdatePlayerObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81CFE6);
   hm_dp_w16(ram, r, HM_OBJ_NUMBER, hm_bus_rd16(ram, abs_db(r, HM_PLAYER_GOBJ)));
   hm_dp_w16(ram, r, HM_OBJ_X, hm_dp_r16(ram, r, HM_PLAYER_X));
   hm_dp_w16(ram, r, HM_OBJ_Y, hm_dp_r16(ram, r, HM_PLAYER_Y));
@@ -980,6 +1006,7 @@ static uint16_t graphics_times(uint8_t *ram, HmRegs *r, uint16_t index, uint8_t 
 
 void hm_LoadQueuedSpritePieces(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858CB2);
   *hm_dp(ram, r, LOAD_SLOT_AT_BANK) = 0x80;
   hm_dp_w16(ram, r, COPY_AT, 0);
   for (;;) {
@@ -1113,6 +1140,7 @@ static uint16_t piece_offset(uint8_t *ram, HmRegs *r, uint16_t y, uint16_t ret, 
 
 void hm_PrepareOAMData(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8583E0);
   set_piece_bank(ram, r, hm_dp_r16(ram, r, HM_OBJ_SPRITE));
   push16(ram, r, 0x8401); hm_ClearOAMCopyAgain(ram, r); pull16(ram, r);
   push16(ram, r, 0x8404); hm_GetOBJOrderToDraw(ram, r); pull16(ram, r);

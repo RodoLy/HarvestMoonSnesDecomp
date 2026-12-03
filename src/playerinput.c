@@ -351,11 +351,13 @@ static bool arrows(uint8_t *ram, HmRegs *r, uint16_t pad_at)
  * the event's pad, $08FD: an arrow, else a button. */
 void hm_ReadEventPad(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C7D6);
   if (!arrows(ram, r, HM_SCRIPT_BUTTONS)) script_buttons(ram, r);
 }
 
 void hm_PlayerMovementInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C6B7);
   if (state(ram, r, 0x00C4)) return;                       /* can't act now */
   r->a = dp16(ram, r, HM_PLAYER_ACTION);
   if (is(r, 0x0003)) return;                               /* in the air */

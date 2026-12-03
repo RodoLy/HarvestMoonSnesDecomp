@@ -129,6 +129,7 @@ static uint8_t time_palette(uint8_t *ram, HmRegs *r, uint16_t part)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SetTimeOfDayPalette(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808FC7);
   uint8_t n = (uint8_t)r->a;
   hm_bus_wr8(ram, db_addr(r, NEXT), n);
   hm_bus_wr8(ram, db_addr(r, COUNTDOWN), 0);
@@ -169,6 +170,7 @@ static uint16_t step(uint8_t *ram, HmRegs *r, uint16_t now, uint16_t target, uns
 
 void hm_FinishTimeOfDayPalette(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809157);
   set16(ram, r, PALETTE_TARGET, 0);
   *hm_dp(ram, r, PALETTE_TARGET_BANK) = 0;
   uint8_t next = lda8(r, hm_bus_rd8(ram, db_addr(r, NEXT)));
@@ -177,6 +179,7 @@ void hm_FinishTimeOfDayPalette(uint8_t *ram, HmRegs *r)
 
 void hm_TransitionTimeOfDayPalettes(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80900C);
   if (!(lda8(r, hm_bus_rd8(ram, db_addr(r, HM_TIME_RUNNING))) & 1)) { /* time stopped */
     lda8(r, 0);
     return;
@@ -241,6 +244,7 @@ void hm_TransitionTimeOfDayPalettes(uint8_t *ram, HmRegs *r)
 /* ClearTimeOfDayPalette ($80:9166): drop the target palette. */
 void hm_ClearTimeOfDayPalette(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809166);
   set16(ram, r, PALETTE_TARGET, 0);
   *hm_dp(ram, r, PALETTE_TARGET_BANK) = 0;
 }
@@ -264,6 +268,7 @@ static uint16_t colour_index(uint8_t *ram, HmRegs *r)
 }
 void hm_SetPaletteColour(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80916F);
   uint16_t x = colour_index(ram, r);
   bool prepared = (uint8_t)r->a != 0;
   r->a = dp16(ram, r, COLOUR_VALUE);
@@ -271,6 +276,7 @@ void hm_SetPaletteColour(uint8_t *ram, HmRegs *r)
 }
 void hm_SetPaletteColourNoFade(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80919D);
   uint16_t x = colour_index(ram, r);
   bool prepared = (uint8_t)r->a != 0;
   r->a = dp16(ram, r, COLOUR_VALUE);
@@ -303,12 +309,14 @@ static void copy_half(uint8_t *ram, HmRegs *r, uint32_t to, uint16_t x, bool als
 }
 void hm_LoadFirstHalfPaletteToWRAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8091CF);
   set16(ram, r, PALETTE_NUM, r->a);
   palette_pointer(ram, r, r->a, PALETTE_PTR);
   copy_half(ram, r, WRAM_LONG(HM_CGRAM_SHADOW), 0x0000, true);
 }
 void hm_LoadSecondHalfPaletteToWRAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809208);
   set16(ram, r, PALETTE_NUM, r->a);
   palette_pointer(ram, r, r->a, PALETTE_PTR);
   copy_half(ram, r, WRAM_LONG(HM_CGRAM_SHADOW), 0x0100, true);
@@ -351,6 +359,7 @@ static void three_colours(uint8_t *ram, HmRegs *r, uint32_t table, uint16_t x, u
 }
 void hm_CustomiseSpritePalette(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8093A4);
   static const uint16_t RET_SEASON[3] = { 0x9413, 0x9427, 0x943A };
   static const uint16_t RET_CHILD[3] = { 0x94D8, 0x94EC, 0x94FF };
   set16(ram, r, NIGHT_OFFSET, 0);
@@ -405,6 +414,7 @@ void hm_CustomiseSpritePalette(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PrepareNightPalette(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809241);
   uint16_t map = *hm_dp(ram, r, HM_MAP_ID);
   set16(ram, r, MAP_NUMBER, map);
   uint32_t s = (uint32_t)(uint16_t)(map << 2) + map;
@@ -436,6 +446,7 @@ void hm_PrepareNightPalette(uint8_t *ram, HmRegs *r)
  * the day (backgrounds) and note it as loaded. */
 void hm_ChangePaletteByTime(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8092E2);
   uint8_t n = time_palette(ram, r, part_of_day(ram, r));
   hm_bus_wr8(ram, db_addr(r, HM_LOADED_PALETTE), n);
   hm_jsl(ram, r, 0x9327, 0x80);
@@ -448,6 +459,7 @@ void hm_ChangePaletteByTime(uint8_t *ram, HmRegs *r)
  * $71 / $72 / $73; then the customised colours. */
 void hm_PrepareSpritePalette(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809329);
   static const uint16_t special[3] = { 0x0080, 0x0100, 0x0200 };
   static const uint16_t ret_load[3] = { 0x9376, 0x9388, 0x939A };
   static const uint16_t ret_custom[3] = { 0x937E, 0x9390, 0x93A2 };
@@ -483,6 +495,7 @@ void hm_PrepareSpritePalette(uint8_t *ram, HmRegs *r)
  * palette (and it is not $FF), start moving to it. */
 void hm_SetPaletteToLoad(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809501);
   uint8_t n = time_palette(ram, r, part_of_day(ram, r));
   uint8_t loaded = hm_bus_rd8(ram, db_addr(r, HM_LOADED_PALETTE));
   r->c = n >= loaded;
@@ -501,6 +514,7 @@ void hm_SetPaletteToLoad(uint8_t *ram, HmRegs *r)
  * <byte>". */
 void hm_Event_TimeOfDayPalette(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x849356);
   uint16_t pc = (uint16_t)(dp16(ram, r, HM_SCRIPT_POS) + 1);
   set16(ram, r, HM_SCRIPT_POS, pc);
   r->a = pc;

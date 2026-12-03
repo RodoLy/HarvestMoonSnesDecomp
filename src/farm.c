@@ -70,6 +70,7 @@ static void rts(uint8_t *ram, HmRegs *r) { pull16(ram, r); }
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_GetTileIndex(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82B13C);
   uint16_t column = (uint16_t)(r->x >> 4);
   uint16_t row = (uint16_t)(r->y & 0xFFF0);      /* row * 16 */
   hm_dp_w16(ram, r, TILE_COLUMN, column);
@@ -131,6 +132,7 @@ static const uint8_t kDamageChance[5][4] = {   /* $82:8298 */
 
 void hm_LoadDamageProbabilities(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828270);
   unsigned row = r->a;                           /* the game passes 0..4 */
   r->c = (row >> 14) & 1;
   const uint8_t *chance = kDamageChance[row % 5];
@@ -179,6 +181,7 @@ static bool roll_zero(uint8_t *ram, HmRegs *r, uint16_t chance, uint16_t ret)
 
 void hm_ClimateFarmDamageCheck(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A713);
   uint16_t fence_chance = r->a, grass_chance = r->x, crop_chance = r->y;
   hm_dp_w16(ram, r, FENCE_CHANCE, fence_chance);
   hm_dp_w16(ram, r, GRASS_CHANCE, grass_chance);
@@ -238,6 +241,7 @@ static const struct { uint16_t flag; int8_t row; uint16_t ret_jsr, ret_jsl; } kD
 
 void hm_ClimateFarmDamagePrep(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828209);
   uint16_t flags = hm_rd16(ram, HM_WEATHER_FLAGS);
   for (unsigned i = 0; i < sizeof kDamageByWeather / sizeof kDamageByWeather[0]; i++) {
     r->a = flags & kDamageByWeather[i].flag;
@@ -267,6 +271,7 @@ void hm_ClimateFarmDamagePrep(uint8_t *ram, HmRegs *r)
 
 void hm_MonthlyFarmTilesCheck(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A6A2);
   uint8_t season = ram[HM_SEASON];
   r->a = (uint16_t)((r->a & 0xFF00) | season);
   r->c = season >= 3;
@@ -322,6 +327,7 @@ static bool is_grown_watered(uint8_t t)
 
 void hm_NightlyFarmTilesCheck(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A811);
   const uint8_t season = ram[HM_SEASON], day = ram[HM_DAY];
   ram[HM_MAP_WIDTH] = 4;
 
@@ -407,6 +413,7 @@ void hm_NightlyFarmTilesCheck(uint8_t *ram, HmRegs *r)
 
 void hm_CalculateFarmDevelopment(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82AA0C);
   ram[HM_MAP_WIDTH] = 4;
   uint16_t score = 0;
   FOR_EACH_FARM_TILE(x, y) {
@@ -432,6 +439,7 @@ void hm_CalculateFarmDevelopment(uint8_t *ram, HmRegs *r)
 
 void hm_CowEatsGrass(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A9A0);
   ram[HM_MAP_WIDTH] = 4;
   hm_wr16(ram, HM_GROWN_GRASS_N, 0);
   FOR_EACH_FARM_TILE(x, y) {
@@ -478,6 +486,7 @@ static void copy_to_farm_map(uint8_t *ram, HmRegs *r)
 
 void hm_CopyCurrentMapToFarmMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A682);
   hm_dp_w16(ram, r, MAP_SOURCE, HM_MAP_TILES);
   *hm_dp(ram, r, MAP_SOURCE_BANK) = 0x80;
   r->a = 0x0980;
@@ -486,6 +495,7 @@ void hm_CopyCurrentMapToFarmMap(uint8_t *ram, HmRegs *r)
 
 void hm_LoadDefaultFarmMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A65A);
   uint16_t source = hm_bus_rd16(ram, MAP_POINTER_TABLE);
   uint8_t bank = hm_bus_rd8(ram, MAP_POINTER_TABLE + 2);
   hm_dp_w16(ram, r, MAP_SOURCE, source);
@@ -507,6 +517,7 @@ void hm_LoadDefaultFarmMap(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82A5FB);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);
   r->a = map;                                         /* LDA #0; XBA; LDA */
   r->c = map >= 4;

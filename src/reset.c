@@ -84,6 +84,7 @@ static const Write REGS[] = {
 
 void hm_RESET(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808428);
   /* the checker's frame (not the original's: see above) */
   uint16_t s_in = r->s;
   uint8_t frame[3];

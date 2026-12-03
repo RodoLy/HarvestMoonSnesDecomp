@@ -95,6 +95,7 @@ static void answer(uint8_t *ram, HmRegs *r, uint8_t which, uint8_t sound, uint16
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SaveSlotMenuInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C2FE);
   if (pressed(ram, r, HM_PAD1_NEW, BTN_DOWN) || pressed(ram, r, HM_PAD1_NEW, BTN_UP)) other_slot(ram, r, 0xC34C);
   else if (pressed(ram, r, HM_PAD1_NEW, BTN_B)) answer(ram, r, 1, 3, 0xC365);
   else if (pressed(ram, r, HM_PAD1_NEW, BTN_A)) answer(ram, r, 2, 1, 0xC37E);
@@ -107,6 +108,7 @@ void hm_SaveSlotMenuInputs(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadSlotMenuInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C380);
   if (pressed(ram, r, HM_PAD1_NEW, BTN_DOWN) || pressed(ram, r, HM_PAD1_NEW, BTN_UP)) { other_slot(ram, r, 0xC3CE); return; }
   if (pressed(ram, r, HM_PAD1_NEW, BTN_B)) { answer(ram, r, 1, 3, 0xC3E7); return; }
   if (!pressed(ram, r, HM_PAD1_NEW, BTN_A)) return;
@@ -124,6 +126,7 @@ void hm_LoadSlotMenuInputs(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_StartMenuInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C428);
   r->a = hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_5A)) & 0x8000;
   if (!r->a) return;
   if (!pressed(ram, r, HM_PAD1_NEW, BTN_START)) return;
@@ -139,6 +142,7 @@ void hm_StartMenuInputs(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_TitleMenuInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C458);
   if (pressed(ram, r, HM_PAD1_NEW, BTN_DOWN)) {
     hm_dp_w16(ram, r, HM_MENU_FRAMES, 0);
     uint8_t at = rd8(ram, r, HM_TITLE_CURSOR);
@@ -197,6 +201,7 @@ static void moved(uint8_t *ram, HmRegs *r, uint8_t to)
 
 void hm_ListInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C540);
   if (pressed(ram, r, HM_PAD1_REPEAT, BTN_DOWN)) {
     beep(ram, r, 3, 0xC5E2);
     if (!erase_arrow_if(ram, r, true, 0xC5F4)) return;
@@ -343,6 +348,7 @@ static void choice_across(uint8_t *ram, HmRegs *r, uint16_t ret_beep, uint16_t r
 
 void hm_ImmobileInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84CF05);
   uint8_t box = rd8(ram, r, HM_TEXT_BOX_STATE);
   set_a8(r, box & 0x02);
   if (box & 0x02) {                                   /* printing: A held = faster */
@@ -407,6 +413,7 @@ void hm_ImmobileInputs(uint8_t *ram, HmRegs *r)
  * the arrows, the letter, the code) -> A = that byte. */
 void hm_ReadNameCursorCell(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82EBAC);
   uint16_t which = r->a;
   hm_push8(ram, r, (uint8_t)(which >> 8));                 /* PHA */
   hm_push8(ram, r, (uint8_t)which);
@@ -434,6 +441,7 @@ void hm_ReadNameCursorCell(uint8_t *ram, HmRegs *r)
  * 13 of the cell number (the last ASL). */
 void hm_NameCursorPosition(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82EB57);
   uint16_t grid = NAME_GRID_0;
   uint8_t page = rd8(ram, r, HM_NAME_PAGE);
   if (page != 0) grid = page == 1 ? NAME_GRID_1 : NAME_GRID_2;
@@ -453,6 +461,7 @@ void hm_NameCursorPosition(uint8_t *ram, HmRegs *r)
  * $0994 (the letter cursor $0185 from DATA16_82EB4D: $5010, $5020...). */
 void hm_DrawNameLetter(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82EA60);
   uint16_t letter = r->a;
   hm_push8(ram, r, (uint8_t)(letter >> 8));
   hm_push8(ram, r, (uint8_t)letter);
@@ -479,15 +488,24 @@ static void name_move(uint8_t *ram, HmRegs *r, uint16_t which, uint16_t ret1, ui
   hm_bus_wr16(ram, db_addr(r, HM_NAME_CELL), r->a);
   beep(ram, r, 3, ret2);
 }
-void hm_NameMenuKeyDown(uint8_t *ram, HmRegs *r)  { name_move(ram, r, 0, 0xC20C, 0xC223); }
-void hm_NameMenuKeyUp(uint8_t *ram, HmRegs *r)    { name_move(ram, r, 1, 0xC22D, 0xC244); }
-void hm_NameMenuKeyLeft(uint8_t *ram, HmRegs *r)  { name_move(ram, r, 2, 0xC24E, 0xC265); }
-void hm_NameMenuKeyRight(uint8_t *ram, HmRegs *r) { name_move(ram, r, 3, 0xC26F, 0xC286); }
+void hm_NameMenuKeyDown(uint8_t *ram, HmRegs *r)  {
+  HM_ROM_ENTRY(ram, r, 0x84C204);
+  name_move(ram, r, 0, 0xC20C, 0xC223); }
+void hm_NameMenuKeyUp(uint8_t *ram, HmRegs *r)    {
+  HM_ROM_ENTRY(ram, r, 0x84C225);
+  name_move(ram, r, 1, 0xC22D, 0xC244); }
+void hm_NameMenuKeyLeft(uint8_t *ram, HmRegs *r)  {
+  HM_ROM_ENTRY(ram, r, 0x84C246);
+  name_move(ram, r, 2, 0xC24E, 0xC265); }
+void hm_NameMenuKeyRight(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x84C267);
+  name_move(ram, r, 3, 0xC26F, 0xC286); }
 
 /* NameMenuKeyB ($84:C0AB): erase the last letter (with 4 letters there is
  * no cursor to clear first). */
 void hm_NameMenuKeyB(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C0AB);
   uint8_t n = rd8(ram, r, HM_NAME_COUNT);
   set_a8(r, n);
   if (n) {
@@ -514,6 +532,7 @@ void hm_NameMenuKeyB(uint8_t *ram, HmRegs *r)
  * letter (up to 4). */
 void hm_NameMenuKeyA(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C0EE);
   static const struct { uint16_t bg_x, bg_y, ret; } PAGE[3] = {
     { 0x0000, 0x0000, 0xC17C }, { 0x0100, 0x0000, 0xC1A6 }, { 0x0000, 0x0100, 0xC1D0 },
   };
@@ -570,6 +589,7 @@ void hm_NameMenuKeyA(uint8_t *ram, HmRegs *r)
 /* NameMenuInputs ($84:C066): the arrows with auto-repeat, then B, then A */
 void hm_NameMenuInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C066);
   static const struct { uint16_t at, button; void (*fn)(uint8_t *, HmRegs *); } K[] = {
     { HM_PAD1_REPEAT, BTN_DOWN, hm_NameMenuKeyDown }, { HM_PAD1_REPEAT, BTN_UP, hm_NameMenuKeyUp },
     { HM_PAD1_REPEAT, BTN_RIGHT, hm_NameMenuKeyLeft }, { HM_PAD1_REPEAT, BTN_LEFT, hm_NameMenuKeyRight },
@@ -586,6 +606,7 @@ void hm_NameMenuInputs(uint8_t *ram, HmRegs *r)
  * ═════════════════════════════════════════════════════════════════════════ */
 void hm_SkipEventScene(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C2D8);
   set_a8(r, 9);
   *hm_dp(ram, r, HM_INTRO_STAGE) = 9;
   beep(ram, r, 3, 0xC2EF);
@@ -594,6 +615,7 @@ void hm_SkipEventScene(uint8_t *ram, HmRegs *r)
 }
 void hm_MenuEventPad(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C2B4);
   r->a = hm_dp_r16(ram, r, HM_PLAYER_ACTION);
   r->c = r->a >= 3;
   if (r->a != 3) {
@@ -609,6 +631,7 @@ void hm_MenuEventPad(uint8_t *ram, HmRegs *r)
 /* MenuInputs ($84:C288): by the menu number $95 */
 void hm_MenuInputs(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C288);
   static const struct { uint8_t menu; void (*fn)(uint8_t *, HmRegs *); } M[] = {
     { 1, hm_MenuEventPad }, { 2, hm_StartMenuInputs }, { 3, hm_StartMenuInputs },
     { 5, hm_TitleMenuInputs }, { 7, hm_SaveSlotMenuInputs }, { 8, hm_LoadSlotMenuInputs },
@@ -625,6 +648,7 @@ void hm_MenuInputs(uint8_t *ram, HmRegs *r)
  * close the text box and go back to walking (and forget a pressed A). */
 void hm_TextBoxAutoClose(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84CED2);
   uint8_t box = rd8(ram, r, HM_TEXT_BOX_STATE);
   set_a8(r, box & 0x04);
   if (!(box & 0x04)) return;
@@ -647,6 +671,7 @@ void hm_TextBoxAutoClose(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_InputTypeSelector(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84C034);
   static void (*const mode[])(uint8_t *, HmRegs *) = {
     hm_PlayerMovementInputs, hm_ImmobileInputs, hm_ListInputs, hm_MenuInputs,
     hm_NameMenuInputs, hm_TextBoxAutoClose,
