@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de granjeros</title>
+<!--
+  Editor de granjeros — the player's sprites of Harvest Moon (SNES), from
+  YOUR ROM, drawn on and saved as a player look (looks/<name>.png) for the
+  native build's "Choose Your Farmer" (native/farmer.c, native/player_pack.c).
+
+  Open this file in a browser (double click). Nothing is sent anywhere and
+  nothing of the game is stored in this file: the graphics come from the ROM
+  you open.
+
+  How the game draws the player (src/objects.c, tools/player_pack.py): each
+  of its 259 animations (table $81:D210, 3 bytes) is a sprite of bank
+  $86/$87, a list of frames, and each frame a list of 16x16 pieces with an
+  offset and attributes (palette, flips). A piece's graphics are 4 tiles in
+  ROM. The player's own pieces use palette 4 (15 colours, shared with other
+  people: no colours of our own). A look is those pieces, 32 to a row, in
+  the order of their numbers, in the player's colours (alpha 0: nothing).
+
+  Pieces are shared between frames: drawing on a frame changes every frame
+  that uses the same piece. "Heads" puts a head of your own on every frame
+  where Jack's head is found (front, back, side), and turns the cap into
+  hair where it is not found (odd poses).
+
+  Test hooks (for the project's own checks, not needed to use it):
+  ?rom=<url> opens that ROM at start; &heads=<girl>&hair=<colour>&clothes=ellen|jack
+  applies a head (maria, ellen, ann, nina, eve, granjera, jack);
+  &save=<url> POSTs the look there when it is saved.
+-->
+<style>
+:root {
+  --bg: #f3ecd9; --panel: #fffaf0; --ink: #3a2a18; --soft: #7a6448; --line: #d8c7a0;
+  --accent: #3e7d3a; --accent-ink: #ffffff; --sel: #e8b030; --check-a: #4c4c70; --check-b: #404060;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1f1b16; --panel: #2a251e; --ink: #efe6d2; --soft: #b8a888; --line: #4a4134;
+    --accent: #5aa654; --accent-ink: #0f140e; --sel: #f0c048;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1f1b16; --panel: #2a251e; --ink: #efe6d2; --soft: #b8a888; --line: #4a4134;
+  --accent: #5aa654; --accent-ink: #0f140e; --sel: #f0c048;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+header h1 { font-size: 17px; margin: 0 12px 0 0; }
+button, label.btn { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+button:disabled { opacity: .45; cursor: default; }
+input[type=file] { display: none; }
+main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 12px; padding: 12px 16px; align-items: start; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+section h2 { font-size: 14px; margin: 0 0 8px; }
+.hint { color: var(--soft); font-size: 12.5px; margin: 6px 0; }
+#frames { height: 70vh; overflow: auto; image-rendering: pixelated; }
+#framesCanvas { display: block; cursor: pointer; image-rendering: pixelated; }
+#editWrap { overflow: auto; }
+#edit { display: block; image-rendering: pixelated; cursor: crosshair; touch-action: none; max-width: 100%; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.pal { display: grid; grid-template-columns: repeat(8, 28px); gap: 4px; }
+.pal button { width: 28px; height: 28px; padding: 0; border: 2px solid var(--line); border-radius: 4px; }
+.pal button.on { border-color: var(--sel); box-shadow: 0 0 0 2px var(--sel); }
+.tools button.on { background: var(--sel); color: #1a1408; border-color: transparent; }
+canvas.px { image-rendering: pixelated; background: var(--check-b); border-radius: 4px; }
+.heads { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; justify-content: start; }
+.heads figure { margin: 0; text-align: center; font-size: 12px; color: var(--soft); }
+.heads canvas { cursor: crosshair; touch-action: none; }
+#status { margin-left: auto; color: var(--soft); font-size: 13px; }
+#empty { padding: 40px 16px; text-align: center; color: var(--soft); }
+#empty p { max-width: 560px; margin: 8px auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Editor de granjeros</h1>
+  <label class="btn" for="romFile">Abrir ROM…</label><input id="romFile" type="file" accept=".sfc,.smc">
+  <label class="btn" for="lookFile" id="lookLabel">Abrir aspecto…</label><input id="lookFile" type="file" accept=".png">
+  <button id="save" class="primary" disabled>Guardar aspecto</button>
+  <button id="undo" disabled>Deshacer</button>
+  <button id="redo" disabled>Rehacer</button>
+  <span id="status">Abre tu ROM de Harvest Moon (USA) para empezar.</span>
+</header>
+
+<div id="empty">
+  <p><b>Dibuja tu propio granjero</b> sobre los sprites del jugador, sacados de tu ROM.</p>
+  <p>1. Abre tu ROM (.sfc o .smc). 2. En <b>Cabezas</b> elige la cabeza de una chica del juego, el color de pelo y la ropa, y <b>Aplicar</b>; luego retoca los cuadros que quieras. 3. <b>Guardar aspecto</b> y copia el PNG a la carpeta <code>looks</code> junto a <code>HarvestMoonNative.exe</code>. Al empezar una partida nueva aparece en <b>Choose Your Farmer</b>.</p>
+  <p class="hint">Nada sale de tu equipo: todo se hace en esta página.</p>
+</div>
+
+<main id="app" hidden>
+  <section>
+    <h2>Cuadros del jugador</h2>
+    <div class="hint" id="framesInfo"></div>
+    <div id="frames"><canvas id="framesCanvas"></canvas></div>
+  </section>
+
+  <section>
+    <h2>Cuadro <span id="frameNo"></span></h2>
+    <div class="row tools">
+      <button data-tool="pen" class="on">Lápiz</button>
+      <button data-tool="erase">Goma</button>
+      <button data-tool="pick">Cuentagotas</button>
+      <button data-tool="fill">Relleno</button>
+      <label><input type="checkbox" id="showJack"> Ver a Jack debajo</label>
+      <label><input type="checkbox" id="showGrid" checked> Cuadrícula</label>
+    </div>
+    <div class="row"><div class="pal" id="pal"></div></div>
+    <div id="editWrap"><canvas id="edit"></canvas></div>
+    <p class="hint">Solo se puede pintar dentro de las piezas del jugador (16×16). Una pieza puede estar en varios cuadros: el cambio se ve en todos. Lo gris (herramientas, agua) no es del jugador.</p>
+  </section>
+
+  <section>
+    <h2>Animación</h2>
+    <canvas id="anim" class="px" width="64" height="64" style="width:192px;height:192px"></canvas>
+    <div class="row">
+      <button id="animPrev">◀</button>
+      <input id="animNo" type="number" min="0" max="258" value="0" style="width:70px">
+      <button id="animNext">▶</button>
+      <span class="hint" id="animInfo"></span>
+    </div>
+    <h2 style="margin-top:14px">Cabezas</h2>
+    <p class="hint">La cabeza de frente, de espaldas y de lado (mirando a la izquierda). <b>Aplicar</b> la pone en cada cuadro donde está la cabeza de Jack y convierte su gorra en pelo en las poses raras. Parte siempre de Jack: los retoques de cuadros se pierden.</p>
+    <div class="row">
+      <label>Cabeza de <select id="headFrom">
+        <option value="maria">María (pelo largo)</option>
+        <option value="ellen">Ellen</option>
+        <option value="ann">Ann</option>
+        <option value="nina">Nina</option>
+        <option value="eve">Eve</option>
+        <option value="granjera">Granjera (dibujada)</option>
+        <option value="jack">Jack</option>
+      </select></label>
+      <label>Pelo <select id="hairColour">
+        <option value="red">Rojo</option>
+        <option value="navy">Azul marino</option>
+        <option value="black">Negro</option>
+        <option value="gold">Dorado</option>
+        <option value="brown">Castaño</option>
+        <option value="">Como lo tiene ella</option>
+      </select></label>
+      <label>Ropa <select id="clothes">
+        <option value="ellen">De Ellen (vestido)</option>
+        <option value="jack">De Jack (overol)</option>
+      </select></label>
+      <button id="useHead">Usar</button>
+    </div>
+    <p class="hint">La cabeza de una chica del juego (pelo y cara, de tu ROM) sobre el cuerpo de Jack, con el pelo del color que elijas. Puedes retocarla aquí abajo antes de aplicarla.</p>
+    <div class="heads" id="heads"></div>
+    <div class="row"><button id="applyHeads" class="primary">Aplicar a todos los cuadros</button></div>
+    <h2 style="margin-top:14px">Nombre</h2>
+    <div class="row"><input id="lookName" value="granjera" style="width:160px"> <span class="hint">.png</span></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+// ── The ROM ────────────────────────────────────────────────────────────────
+const N_ANIMS = 259, ANIMS = 0x81D210, PLAYER_PALETTE = 4, PALETTE_ROM = 0x14DE80;
+const CELL = 64, OX = 32, OY = 50;           // a frame's cell; the player's origin (feet) in it
+const ATLAS_ROW = 32;
+
+class Rom {
+  constructor(bytes) {
+    this.d = bytes.length % 1024 === 512 ? bytes.subarray(512) : bytes;
+  }
+  off(a) { return (((a >> 16) & 0x7F) << 15) | (a & 0x7FFF); }
+  b(a) { return this.d[this.off(a)]; }
+  w(a) { const o = this.off(a); return this.d[o] | this.d[o + 1] << 8; }
+  palette() {
+    const out = [];
+    for (let i = 0; i < 16; i++) {
+      const v = this.d[PALETTE_ROM + 2 * i] | this.d[PALETTE_ROM + 2 * i + 1] << 8;
+      const r = (v & 31) << 3, g = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
+      out.push([r | r >> 5, g | g >> 5, b | b >> 5]);
+    }
+    return out;
+  }
+  spriteFrames(s) {               // [{list, time}]
+    let bank, e;
+    if (s >= 0x262) { bank = 0x87; e = this.w(0x878080 + 2 * (s - 0x262)); }
+    else { bank = 0x86; e = this.w(0x868080 + 2 * s); }
+    const out = [];
+    let a = (bank << 16) | e;
+    for (let i = 0; i < 64; i++, a += 3) {
+      const p = this.w(a);
+      if (!p) break;
+      out.push({ list: (bank << 16) | p, time: this.b(a + 2) || 8 });
+    }
+    return out;
+  }
+  pieces(pl) {                    // [{p, x, y, attr}], the first on top
+    const sb = v => v > 127 ? v - 256 : v, out = [];
+    const n = this.b(pl);
+    for (let i = 0; i < n; i++)
+      out.push({ p: this.w(pl + 1 + 5 * i), x: sb(this.b(pl + 3 + 5 * i)), y: sb(this.b(pl + 4 + 5 * i)), attr: this.b(pl + 5 + 5 * i) });
+    return out;
+  }
+  pieceSrc(p) {
+    const low = p & 63, part = p >> 6, bank = 0x88 + (part >> 2);
+    return (bank << 16) | (0x8000 + (part & 3) * 0x2000 + (this.w(0x868000 + 2 * low) & 0xFF) * 0x20);
+  }
+  piecePixels(p) {
+    const src = this.pieceSrc(p), d = this.d, px = new Uint8Array(256);
+    for (let half = 0; half < 2; half++)
+      for (let tx = 0; tx < 2; tx++) {
+        const t = this.off(src + 0x200 * half + tx * 0x20);
+        for (let y = 0; y < 8; y++)
+          for (let x = 0; x < 8; x++) {
+            const bit = 7 - x;
+            px[(half * 8 + y) * 16 + tx * 8 + x] = ((d[t + y * 2] >> bit) & 1) | (((d[t + y * 2 + 1] >> bit) & 1) << 1) |
+              (((d[t + 16 + y * 2] >> bit) & 1) << 2) | (((d[t + 17 + y * 2] >> bit) & 1) << 3);
+          }
+      }
+    return px;
+  }
+}
+
+// ── The model: the player's pieces (editable), his frames and animations ──
+const S = {
+  rom: null, pal: null, css: null,
+  jack: new Map(),        // piece -> Uint8Array(256), as in the ROM
+  px: new Map(),          // piece -> Uint8Array(256), as drawn
+  order: [],              // the player's pieces, sorted (the look's layout)
+  frames: [],             // distinct frames: {anim, ps}
+  anims: [],              // per animation: [{frame index, time}]
+  sel: 0, tool: 'pen', color: 1,
+  undo: [], redo: [], stroke: null,
+};
+
+function load(bytes) {
+  const rom = new Rom(bytes);
+  S.rom = rom; S.pal = rom.palette();
+  S.css = S.pal.map(c => `rgb(${c[0]},${c[1]},${c[2]})`);
+  S.jack.clear(); S.px.clear(); S.frames = []; S.anims = []; S.undo = []; S.redo = [];
+  const seen = new Map();
+  for (let n = 0; n < N_ANIMS; n++) {
+    const s = rom.w(ANIMS + 3 * n), list = [];
+    for (const f of rom.spriteFrames(s)) {
+      const ps = rom.pieces(f.list);
+      for (const q of ps) if ((q.attr & 7) === PLAYER_PALETTE && !S.jack.has(q.p)) S.jack.set(q.p, rom.piecePixels(q.p));
+      const mine = ps.some(q => (q.attr & 7) === PLAYER_PALETTE);
+      if (!mine) continue;
+      const key = ps.map(q => `${q.p},${q.x},${q.y},${q.attr}`).join(';');
+      let k = seen.get(key);
+      if (k === undefined) { k = S.frames.length; seen.set(key, k); S.frames.push({ anim: n, ps }); }
+      list.push({ k, time: f.time });
+    }
+    S.anims.push(list);
+  }
+  S.order = [...S.jack.keys()].sort((a, b) => a - b);
+  for (const [p, a] of S.jack) S.px.set(p, a.slice());
+  // Jack's heads, for "Heads": in the standing frames
+  JACK_HEADS.front = headOf(S.anims[0][0].k, false);
+  JACK_HEADS.back = headOf(S.anims[1][0].k, false);
+  JACK_HEADS.side = headOf(S.anims[2][0].k, false);
+  if (!HEADS.front) useHead();
+}
+
+// A frame drawn into a CELL x CELL grid of palette indices (0 none). own:
+// for each pixel, the topmost player piece there and the pixel in it.
+// other: pixels of pieces that are not the player's.
+function grid(k, src = S.px) {
+  const g = new Uint8Array(CELL * CELL), own = new Int32Array(CELL * CELL).fill(-1), other = new Uint8Array(CELL * CELL);
+  const ps = S.frames[k].ps;
+  for (let i = ps.length - 1; i >= 0; i--) {                    // the first piece on top: drawn last
+    const q = ps[i], hf = q.attr & 0x10, vf = q.attr & 0x20, mine = (q.attr & 7) === PLAYER_PALETTE;
+    const px = mine ? src.get(q.p) : null;
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const X = OX + q.x + (hf ? 15 - x : x), Y = OY + q.y + (vf ? 15 - y : y);
+        if (X < 0 || Y < 0 || X >= CELL || Y >= CELL) continue;
+        const at = Y * CELL + X;
+        if (!mine) { if (S.rom) other[at] = 1; continue; }
+        const c = px[y * 16 + x];
+        // the piece on top owns the place, unless it is see-through there and one below is not
+        if (c || own[at] < 0 || !g[at]) { own[at] = (q.p << 8) | (y * 16 + x); }
+        if (c) { g[at] = c; other[at] = 0; }
+      }
+  }
+  return { g, own, other };
+}
+
+function setPixel(k, X, Y, c, own = grid(k).own) {
+  const o = own[Y * CELL + X];
+  if (o < 0) return false;
+  const p = o >> 8, i = o & 255, a = S.px.get(p);
+  if (a[i] === c) return true;
+  if (S.stroke && !S.stroke.has(p)) S.stroke.set(p, a.slice());
+  a[i] = c;
+  return true;
+}
+
+// ── Heads ─────────────────────────────────────────────────────────────────
+// A head: 17 columns, the frame's x -8 .. +8 around the origin's head (the
+// standing frame's x 8..24 when the origin is at 16), rows from the top of
+// the head. Rows 0-9 take the place of Jack's (his cap and hair, the top of
+// his face); rows from 10 are added only where there is nothing, outline or
+// the neckerchief (hair down the back, the ponytail). '.' leaves it as it is.
+const HEAD_W = 16, HEAD_REPLACE = 10, HEAD_MATCH = 10, HEAD_DOME = 4;
+const JACK_HEADS = { front: null, back: null, side: null };
+let HEADS = { front: null, back: null, side: null };
+
+// La granjera: Jack's face, neckerchief and clothes; instead of the cap,
+// brown hair (his own browns: 8, 9 and the light C) with a fringe, a
+// ponytail tied with a red ribbon (4) and outline E.
+const GIRL = {
+  front: [
+    '......EEEEE......',
+    '....EE8C8C8EE....',
+    '...E8C8888888E...',
+    '..E88888888888E..',
+    '..E89888888898E..',
+    '.E8898888888998E.',
+    'E88898C98C989988E',
+    'E8899CBCACAB998E.',
+    'E899CACEAECAC98E.',
+    'E89BCACEAECACB9E.',
+    'E89EEBCEAECBEE9E.',
+    '.E9EECBBBBBCE44E.',
+  ],
+  back: [
+    '......EEEEE......',
+    '....EE8C8C8EE....',
+    '...E8C8888888E...',
+    '...E888888888E...',
+    '..E8888888888E...',
+    '.E8888888888889E.',
+    '.E8988888888989E.',
+    '.E8898888889889E.',
+    '.E8988889988898E.',
+    '..E988899988889E.',
+    '..EE99E898E99EE..',
+    '......E898E......',
+    '......E89E.......',
+  ],
+  side: [
+    '......EEEE.......',
+    '....EE8C88EE.....',
+    '...EC8888888E....',
+    '...EC888888889E..',
+    '..E88888888889E..',
+    '.E89898888888899E',
+    'E898C9888888899E.',
+    'E89EBECC9988899E.',
+    'E8EEAECB9988898E.',
+    'E9ECAECBCA98898E.',
+    '.E.EBBAABB98889E.',
+    '....ECBBC99E4889E',
+    '.....EECCEE4E889E',
+    '............E89E.',
+    '.............E9E.',
+    '..............E..',
+  ],
+};
+const HEX = '0123456789ABCDEF';
+function parseHead(rows) { return rows.map(r => [...r].slice(0, HEAD_W).map(ch => ch === "." ? -1 : HEX.indexOf(ch))); }
+function setTemplate(t) {
+  if (t === 'jack') HEADS = { front: clone(JACK_HEADS.front), back: clone(JACK_HEADS.back), side: clone(JACK_HEADS.side), replace: HEAD_REPLACE };
+  else if (t.grafted) HEADS = t;
+  else HEADS = { front: parseHead(t.front), back: parseHead(t.back), side: parseHead(t.side), replace: HEAD_REPLACE };
+  for (const v of ['front', 'back', 'side']) while (HEADS[v].length < 16) HEADS[v].push(new Array(HEAD_W).fill(-1));
+  drawHeads();
+}
+
+// ── Another girl's head ───────────────────────────────────────────────────
+// The five girls' sprites (MEMORIA.md): standing facing you, from the back,
+// and from the side facing left (as Jack's animation 2). Each piece has its
+// own palette (attributes & 7: the palettes at $A9:DE00 + 32 n, file
+// 0x14DE00); the colours are turned into the player's nearest ones, the
+// hair into the colour chosen.
+const GIRLS = {
+  maria: [0x21E, 0x220, 0x222], ann: [0x226, 0x228, 0x22A], nina: [0x24B, 0x24D, 0x24F],
+  eve: [0x244, 0x246, 0x248], ellen: [0x23C, 0x23E, 0x240],
+};
+// hair colours in the player's own palette (light, middle, dark): none of
+// the girls has red, navy or black hair
+const HAIR = {
+  red: [4, 4, 9], navy: [6, 7, 14], black: [13, 14, 14],
+  gold: [1, 2, 3], brown: [12, 8, 9],
+};
+const SKIN = new Set([10, 11, 12]);          // the same places in every person's palette
+const GRAFT_REPLACE = 12;                    // her head down to the chin takes the place of his
+
+function spritePixels(s) {                   // {idx, rgb} over a CELL grid, origin (OX, OY)
+  const rom = S.rom, idx = new Int16Array(CELL * CELL).fill(-1), rgb = new Array(CELL * CELL);
+  let bank, e;
+  if (s >= 0x262) { bank = 0x87; e = rom.w(0x878080 + 2 * (s - 0x262)); } else { bank = 0x86; e = rom.w(0x868080 + 2 * s); }
+  const pl = rom.w((bank << 16) | e);
+  const ps = rom.pieces((bank << 16) | pl);
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const q = ps[i], px = rom.piecePixels(q.p), pal = q.attr & 7, hf = q.attr & 0x10, vf = q.attr & 0x20;
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const c = px[y * 16 + x];
+        if (!c) continue;
+        const X = OX + q.x + (hf ? 15 - x : x), Y = OY + q.y + (vf ? 15 - y : y);
+        if (X < 0 || Y < 0 || X >= CELL || Y >= CELL) continue;
+        const o = 0x14DE00 + 32 * pal + 2 * c, v = rom.d[o] | rom.d[o + 1] << 8;
+        const r = (v & 31) << 3, g = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
+        idx[Y * CELL + X] = c; rgb[Y * CELL + X] = [r | r >> 5, g | g >> 5, b | b >> 5];
+      }
+  }
+  return { idx, rgb };
+}
+// the row of the eyes: an outline pixel with skin on both sides, in the middle
+const isSkin = c => SKIN.has(c);
+// an eye: outline between skin, light skin (10, 11) on one side at least (not a
+// parting in the hair between two shadows)
+const isEye = (l, c, r) => c === 14 && isSkin(l) && isSkin(r) && (l === 10 || l === 11 || r === 10 || r === 11);
+function eyeRow(at, rows, w) {           // at(x, y): the colour there
+  for (let y = 0; y < rows; y++)
+    for (let x = 2; x < w - 2; x++)
+      if (isEye(at(x - 1, y), at(x, y), at(x + 1, y))) return y;
+  return -1;
+}
+const eyeOf = rows => eyeRow((x, y) => rows[y][x], Math.min(16, rows.length), HEAD_W);
+// the middle between the eyes, in that row (x2: halves)
+function eyeMid(at, y, w) {
+  const xs = [];
+  for (let x = 1; x < w - 1; x++) if (isEye(at(x - 1, y), at(x, y), at(x + 1, y))) xs.push(x);
+  return xs.length ? xs[0] + xs[xs.length - 1] : -1;
+}
+const eyeMidOf = rows => { const y = eyeOf(rows); return y < 0 ? -1 : eyeMid((x, yy) => rows[yy][x], y, HEAD_W); };
+// her head as rows of HEAD_W columns (the width of his head piece), from her
+// top; dy: where her top goes, from his (her eyes on his eyes, jackEye);
+// replace: the rows (from his top) her face takes, down to her chin
+function graftHead(s, hair, jackEye, dy, jackMid, dx) {
+  const { idx, rgb } = spritePixels(s);
+  let top = -1;                                              // the top of her head (not of something beside it)
+  for (let y = 0; y < CELL && top < 0; y++) for (let x = OX - 9; x <= OX + 9; x++) if (idx[y * CELL + x] >= 0) { top = y; break; }
+  const eye = eyeRow((x, y) => idx[(top + y) * CELL + OX - 8 + x], 16, HEAD_W);
+  if (dy === undefined) dy = jackEye >= 0 && eye >= 0 ? jackEye - eye : 0;
+  if (dx === undefined) {                                    // her eyes over his, sideways too (front)
+    const mid = eye >= 0 ? eyeMid((x, y) => idx[(top + y) * CELL + OX - 8 + x], eye, HEAD_W) : -1;
+    dx = jackMid >= 0 && mid >= 0 ? Math.round((jackMid - mid) / 2) : 0;
+  }
+  const SX = OX - 8 - dx;                                    // where her column 0 is taken from
+  let chin = -1;                                             // the face below the eyes (not her hands)
+  if (eye >= 0) for (let y = eye; y < eye + 6; y++) {
+    let has = false;
+    for (let x = OX - 6; x < OX + 6; x++) if (isSkin(idx[(top + y) * CELL + x])) has = true;
+    if (has) chin = y; else break;
+  }
+  if (chin < 0) chin = GRAFT_REPLACE - 1 - dy;
+  // her hair: the colours of the top of her head (nothing else is up there)
+  const hairSet = new Set();
+  for (let y = top; y < top + 4; y++) for (let x = OX - 8; x <= OX + 8; x++) { const c = idx[y * CELL + x]; if (c > 0 && c !== 14 && !SKIN.has(c)) hairSet.add(c); }
+  const isHair = c => hairSet.has(c);
+  const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const ls = [];
+  for (let y = top; y < top + 16; y++) for (let x = OX - 8; x <= OX + 8; x++) { const at = y * CELL + x; if (isHair(idx[at])) ls.push(lum(rgb[at])); }
+  ls.sort((a, b) => a - b);
+  const t1 = ls[Math.floor(ls.length / 3)] ?? 0, t2 = ls[Math.floor(2 * ls.length / 3)] ?? 0;
+  const hairNear = (Y, X) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isHair(idx[(Y + b) * CELL + X + a]));
+  const colour = at => { const c = idx[at]; if (hair && isHair(c)) { const l = lum(rgb[at]); return hair[l >= t2 ? 0 : l >= t1 ? 1 : 2]; } return nearest(rgb[at]); };
+  // what of hers comes: her head down to the chin, and below it only her hair
+  const inHead = (Y, X) => {
+    const c = idx[Y * CELL + X];
+    return c >= 0 && (Y - top <= chin || isHair(c) || (c === 14 && hairNear(Y, X)));
+  };
+  // Her columns. A head wider than his piece (16) is narrowed, not cut: the
+  // columns that change least from the next one go (the fill of her hair),
+  // never her eyes or her edges, so a ponytail keeps its end.
+  let lo = CELL, hi = -1;
+  for (let y = 0; y < 18; y++) for (let X = OX - 11; X <= OX + 11; X++) if (inHead(top + y, X)) { if (X < lo) lo = X; if (X > hi) hi = X; }
+  const cols = [];
+  for (let X = lo; X <= hi; X++) cols.push(X);
+  const keep = new Set([lo, lo + 1, hi - 1, hi]);
+  const eyes = [];
+  if (eye >= 0)
+    for (let X = lo + 1; X < hi; X++) {
+      const at = (top + eye) * CELL + X;
+      if (isEye(idx[at - 1], idx[at], idx[at + 1])) { eyes.push(X); for (let d = -1; d <= 1; d++) keep.add(X + d); }
+    }
+  const seen = (y, X) => inHead(top + y, X) ? idx[(top + y) * CELL + X] : -1;
+  while (cols.length > HEAD_W) {
+    let best = -1, least = Infinity;
+    for (let i = 1; i < cols.length - 1; i++) {
+      if (keep.has(cols[i])) continue;
+      let diff = 0;
+      for (let y = 0; y < 18; y++) if (seen(y, cols[i]) !== seen(y, cols[i + 1])) diff++;
+      if (diff < least) { least = diff; best = i; }
+    }
+    if (best < 0) break;
+    cols.splice(best, 1);
+  }
+  // they go where they were, counted from her first eye (from behind: her middle)
+  const mid = cols[cols.length >> 1];
+  const anchor = eyes.length && cols.includes(eyes[0]) ? eyes[0] : mid;
+  let start = (anchor - SX) - cols.indexOf(anchor);           // the template column of her first column
+  const end = () => start + cols.length - 1;                 // (moved a little if that keeps it all in)
+  if (end() > HEAD_W - 1 && start > 0) start -= Math.min(end() - (HEAD_W - 1), start);
+  if (start < 0 && end() < HEAD_W - 1) start += Math.min(-start, HEAD_W - 1 - end());
+  const from = x => { const j = x - start; return j >= 0 && j < cols.length ? cols[j] : -1; };
+  const rows = [];
+  for (let y = 0; y < 18; y++) {
+    const r = [], Y = top + y;
+    for (let x = 0; x < HEAD_W; x++) {
+      const X = from(x);
+      r.push(X >= 0 && inHead(Y, X) ? colour(Y * CELL + X) : -1);
+    }
+    // still wider than the piece: closed with outline at the edge
+    for (const [edge, out] of [[0, from(-1)], [HEAD_W - 1, from(HEAD_W)]])
+      if (out >= 0 && inHead(Y, out) && r[edge] > 0 && r[edge] !== 14) r[edge] = 14;
+    rows.push(r);
+  }
+  return { rows, dy, dx, replace: Math.max(GRAFT_REPLACE, chin + dy + 1) };
+}
+function useHead() {
+  const from = $('headFrom').value, hair = HAIR[$('hairColour').value] || null;
+  if (from === 'jack') return setTemplate('jack');
+  if (from === 'granjera') return setTemplate(GIRL);
+  const [f, b, s] = GIRLS[from];
+  // her eyes on his: her head may be taller (the head piece has room above)
+  const front = graftHead(f, hair, eyeOf(JACK_HEADS.front), undefined, eyeMidOf(JACK_HEADS.front));
+  const side = graftHead(s, hair, eyeOf(JACK_HEADS.side), undefined, -1, 0);
+  const back = graftHead(b, hair, null, front.dy, -1, front.dx);
+  setTemplate({ grafted: true, front: front.rows, back: back.rows, side: side.rows,
+                dy: { front: front.dy, back: back.dy, side: side.dy },
+                replaceBy: { front: front.replace, back: front.replace, side: side.replace }, replace: GRAFT_REPLACE, hair });
+}
+const clone = h => h.map(r => r.slice());
+
+// Jack's head in a standing frame: the 17 columns around the origin, from
+// the top of the head, HEAD_MATCH rows (the cap and the top of the face)
+function headOf(k) {
+  const { g } = grid(k, S.jack);
+  let top = CELL;
+  for (let y = 0; y < CELL && top === CELL; y++) for (let x = 0; x < CELL; x++) if (g[y * CELL + x]) { top = y; break; }
+  const rows = [];
+  for (let y = 0; y < 16; y++) {
+    const r = [];
+    for (let x = 0; x < HEAD_W; x++) { const X = OX - 8 + x, Y = top + y; r.push(Y < CELL ? (g[Y * CELL + X] || -1) : -1); }
+    rows.push(r);
+  }
+  return rows;
+}
+const mirror = h => h.map(r => r.slice().reverse());
+
+// a face under the top of a head (skin, 10 and 11): not the back of it
+function skin(g, ox, oy) {               // (the middle: an ear at the side is not a face)
+  let n = 0;
+  for (let y = oy + 5; y < oy + 12; y++)
+    for (let x = ox + 3; x < ox + 12; x++) {
+      if (x < 0 || y < 0 || x >= CELL || y >= CELL) continue;
+      const c = g[y * CELL + x];
+      if (c === 10 || c === 11) n++;
+    }
+  return n >= 3;
+}
+// where Jack's head is in a frame: {score, view, flip, x, y}
+function findHead(g) {
+  let best = { score: 0 };
+  let x0 = CELL, x1 = -1, y0 = CELL, y1 = -1;
+  for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (g[y * CELL + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return best;
+  for (const view of ['front', 'back', 'side'])
+    for (const flip of view === 'side' ? [false, true] : [false]) {
+      const pat = flip ? mirror(JACK_HEADS[view]) : JACK_HEADS[view];
+      const rows = HEAD_DOME;          // the top of the cap: the same in every pose (the rest moves)
+      let tot = 0;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < HEAD_W; x++) if (pat[y][x] > 0) tot++;
+      for (let oy = y0 - 2; oy <= Math.min(y1 - 6, y0 + 14); oy++)
+        for (let ox = x0 - 4; ox <= x1 - 4; ox++) {
+          let hit = 0;
+          for (let y = 0; y < rows; y++)
+            for (let x = 0; x < HEAD_W; x++) {
+              const c = pat[y][x];
+              if (c <= 0) continue;
+              const X = ox + x, Y = oy + y;
+              if (X >= 0 && Y >= 0 && X < CELL && Y < CELL && g[Y * CELL + X] === c) hit++;
+            }
+          const s = hit / tot;
+          if (s > best.score && (view === "side" || (view === "back") !== skin(g, ox, oy))) best = { score: s, view, flip, x: ox, y: oy };
+        }
+    }
+  return best;
+}
+
+function applyHeads(minScore = 0.85) {
+  pushUndoAll();
+  for (const [p, a] of S.jack) S.px.set(p, a.slice());
+  let done = 0, recoloured = 0;
+  const ellen = $('clothes').value === 'ellen';
+  const swapped = ellen ? wearEllen(HEADS.hair) : new Set();     // frames in her clothes, piece by piece
+  const stamped = [];                                            // [frame, the places her head was put]
+  for (let k = 0; k < S.frames.length; k++) {
+    const { g } = grid(k);
+    const m = findHead(grid(k, S.jack).g);                       // found on Jack as he was (pieces are shared)
+    let bodyTop = -1;                                            // where the clothes start (her chin)
+    if (m.score >= minScore) {
+      const jack = m.flip ? mirror(JACK_HEADS[m.view]) : JACK_HEADS[m.view];
+      const her = m.flip ? mirror(HEADS[m.view]) : HEADS[m.view];
+      const dy = (HEADS.dy && HEADS.dy[m.view]) || 0;           // her top, from his
+      const want = new Map();                                    // place -> colour
+      const replace = (HEADS.replaceBy && HEADS.replaceBy[m.view]) || HEADS.replace || HEAD_REPLACE;
+      const clear = Math.min(replace, GRAFT_REPLACE);             // his head goes; his collar stays under her chin
+      for (let y = 0; y < clear; y++)
+        for (let x = 0; x < HEAD_W; x++) if (jack[y][x] > 0) want.set((m.y + y) * CELL + m.x + x, 0);
+      for (let y = 0; y < clear; y++)                            // and what is left of his cap
+        for (let x = 0; x < HEAD_W; x++) {
+          const X = m.x + x, Y = m.y + y;
+          if (X >= 0 && Y >= 0 && X < CELL && Y < CELL && (g[Y * CELL + X] === 6 || g[Y * CELL + X] === 7)) want.set(Y * CELL + X, 0);
+        }
+      const jg = grid(k, S.jack).g;                              // his ear or hair just beside (the back's
+      for (let y = 0; y < HEAD_REPLACE; y++)                     // pieces sit a pixel to the right)
+        for (const X of [m.x - 1, m.x + HEAD_W]) {
+          const Y = m.y + y;
+          if (X >= 0 && Y >= 0 && X < CELL && Y < CELL && [6, 7, 8, 9, 14].includes(jg[Y * CELL + X])) want.set(Y * CELL + X, 0);
+        }
+      if (swapped.has(k))                                        // Ellen's own face is in her body piece: all of it goes
+        for (let y = 0; y < clear; y++)
+          for (let X = m.x - 1; X <= m.x + HEAD_W; X++) {
+            const Y = m.y + y;
+            if (X >= 0 && Y >= 0 && X < CELL && Y < CELL && g[Y * CELL + X]) want.set(Y * CELL + X, 0);
+          }
+      bodyTop = m.y + clear;
+      for (let y = 0; y < her.length; y++)
+        for (let x = 0; x < HEAD_W; x++) {
+          const c = her[y][x];
+          if (c < 0) continue;
+          const X = m.x + x, Y = m.y + y + dy;
+          if (X < 0 || Y < 0 || X >= CELL || Y >= CELL) continue;
+          const at = Y * CELL + X;
+          if (y + dy >= replace && g[at] && g[at] !== 14 && g[at] !== 4) continue;   // below: only behind
+          want.set(at, c);
+        }
+      { const { own } = grid(k); for (const [at, c] of want) setPixel(k, at % CELL, (at / CELL) | 0, c, own); }
+      stamped.push([k, m.x - 1, m.y + dy - 1, m.x + HEAD_W, m.y + dy + her.length]);   // where her head is
+      done++;
+    } else recoloured += recolour(k);
+    if (ellen && !swapped.has(k)) outfit(k, bodyTop);
+  }
+  // Where his pieces did not reach (or a frame sharing a piece changed it
+  // later), her outline was lost: her hair left against nothing becomes
+  // outline, as every edge of hers is. Done last, on every frame.
+  const hairs = new Set();                                       // her colours that are not outline or skin
+  for (const v of ["front", "back", "side"]) for (const r of HEADS[v]) for (const c of r) if (c > 0 && c !== 14 && !isSkin(c)) hairs.add(c);
+  for (const [k, x0, y0, x1, y1] of stamped) {
+    const { g: now, own } = grid(k);
+    const at = (X, Y) => X < 0 || Y < 0 || X >= CELL || Y >= CELL ? 0 : now[Y * CELL + X];
+    for (let Y = Math.max(0, y0); Y <= Math.min(CELL - 1, y1); Y++)
+      for (let X = Math.max(0, x0); X <= Math.min(CELL - 1, x1); X++)
+        if (hairs.has(at(X, Y)) && (!at(X - 1, Y) || !at(X + 1, Y) || !at(X, Y - 1) || !at(X, Y + 1))) setPixel(k, X, Y, 14, own);
+  }
+  S.stroke = null;
+  status(`Cabezas puestas en ${done} de ${S.frames.length} cuadros; en ${recoloured} más la gorra pasó a ser pelo.`);
+  redrawAll();
+}
+
+// ── Ellen's clothes ───────────────────────────────────────────────────────
+// Standing and walking, Ellen's sprites are made as Jack's: a head piece and
+// a body piece, the same places, the same steps (sprites $23C/$23D front,
+// $23E/$23F back, $240/$241 side; her palette is his). His nine body pieces
+// for those frames get hers. Her body piece has the bottom of her face too:
+// her hair there takes the colour chosen (the head goes over the rest).
+const ELLEN_BODY = [
+  [0x08, 0x73C], [0x0A, 0x73D], [0x09, 0x735],                   // front: standing, steps
+  [0x0C, 0x73E], [0x0E, 0x737], [0x0D, 0x73F],                   // back
+  [0x18, 0x748], [0x19, 0x741], [0x0B, 0x749],                   // side
+];
+const ELLEN_HAIR = new Set([2, 3, 8, 9]);
+function wearEllen(hair) {
+  for (const [his, hers] of ELLEN_BODY) {
+    const px = S.rom.piecePixels(hers);
+    if (hair)                                                    // her hair, in the top rows of the piece
+      for (let i = 0; i < 6 * 16; i++) if (ELLEN_HAIR.has(px[i])) px[i] = hair[px[i] === 2 ? 0 : px[i] === 9 ? 2 : 1];
+    S.px.set(his, px);
+  }
+  const mine = new Set(ELLEN_BODY.map(([his]) => his)), frames = new Set();
+  S.frames.forEach((f, k) => { if (f.ps.some(q => (q.attr & 7) === PLAYER_PALETTE && mine.has(q.p))) frames.add(k); });
+  return frames;
+}
+// Every other pose (tools, carrying, sitting...): his overalls in her
+// colours, in bands from the lowest blue up: the legs bare, two rows of red
+// skirt, a blue waist, a white blouse above (the straps and the bib).
+function outfit(k, bodyTop) {
+  const { g, own } = grid(k);
+  if (bodyTop < 0) {                                             // below the neckerchief
+    for (let y = 0; y < CELL && bodyTop < 0; y++) for (let x = 0; x < CELL; x++) if (g[y * CELL + x] === 4) { bodyTop = y + 1; break; }
+    if (bodyTop < 0) bodyTop = 0;
+  }
+  let low = -1;
+  for (let y = CELL - 1; y >= bodyTop && low < 0; y--) for (let x = 0; x < CELL; x++) { const c = g[y * CELL + x]; if (c === 6 || c === 7) { low = y; break; } }
+  if (low < 0) return;
+  for (let y = bodyTop; y <= low; y++)
+    for (let x = 0; x < CELL; x++) {
+      const c = g[y * CELL + x];
+      if (c !== 6 && c !== 7) continue;
+      const d = low - y, dark = c === 7;
+      const to = d === 0 ? (dark ? 12 : 11) : d <= 2 ? (dark ? 9 : 4) : d === 3 ? c : (dark ? 5 : 15);
+      if (to !== c) setPixel(k, x, y, to, own);
+    }
+}
+
+// an odd pose (no head of Jack's found: looking up, eating, hit, asleep...):
+// the cap (blue, above the neckerchief) turns into hair
+function recolour(k) {
+  const { g } = grid(k);
+  let red = -1;
+  for (let y = 0; y < CELL && red < 0; y++) for (let x = 0; x < CELL; x++) if (g[y * CELL + x] === 4) { red = y; break; }
+  let top = -1;
+  for (let y = 0; y < CELL && top < 0; y++) for (let x = 0; x < CELL; x++) if (g[y * CELL + x] === 6 || g[y * CELL + x] === 7) { top = y; break; }
+  if (top < 0 || (red >= 0 && top >= red)) return 0;
+  const end = red >= 0 ? red : top + 10;
+  const { own } = grid(k);
+  const at = (x, y) => (x < 0 || y < 0 || x >= CELL || y >= CELL) ? 0 : g[y * CELL + x];
+  const cap = new Uint8Array(CELL * CELL);
+  let n = 0;
+  for (let y = top; y < end; y++)
+    for (let x = 0; x < CELL; x++) {
+      const c = g[y * CELL + x];
+      if (c === 6 || c === 7) { cap[y * CELL + x] = 1; setPixel(k, x, y, HEADS.hair ? HEADS.hair[c === 6 ? 1 : 2] : (c === 6 ? 8 : 9), own); n++; }
+      else if (HEADS.hair && (c === 8 || c === 9)) setPixel(k, x, y, HEADS.hair[c === 8 ? 1 : 2], own);   // his own hair too
+    }
+  // the brim's dark line between the cap and the face or hair: the hair
+  // goes on into a fringe (an outline pixel with cap above it and something
+  // on every side becomes dark hair)
+  for (let y = top + 1; y < end; y++)
+    for (let x = 1; x < CELL - 1; x++)
+      if (g[y * CELL + x] === 14 && cap[(y - 1) * CELL + x] && at(x - 1, y) && at(x + 1, y) && at(x, y + 1) && at(x, y + 1) !== 14)
+        setPixel(k, x, y, 9, own);
+  return n ? 1 : 0;
+}
+
+// ── Undo ──────────────────────────────────────────────────────────────────
+function pushUndoAll() {
+  const m = new Map();
+  for (const [p, a] of S.px) m.set(p, a.slice());
+  S.undo.push(m); S.redo = []; buttons();
+}
+function endStroke() {
+  if (S.stroke && S.stroke.size) { S.undo.push(S.stroke); S.redo = []; }
+  S.stroke = null; buttons();
+}
+function swap(from, to) {
+  const m = from.pop(); if (!m) return;
+  const back = new Map();
+  for (const [p, a] of m) { back.set(p, S.px.get(p).slice()); S.px.set(p, a); }
+  to.push(back); redrawAll(); buttons();
+}
+
+// ── The look (looks/<name>.png) ──────────────────────────────────────────
+function lookCanvas() {
+  const n = S.order.length, rows = Math.ceil(n / ATLAS_ROW);
+  const cv = document.createElement('canvas');
+  cv.width = ATLAS_ROW * 16; cv.height = rows * 16;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(cv.width, cv.height);
+  S.order.forEach((p, k) => {
+    const a = S.px.get(p), ox = (k % ATLAS_ROW) * 16, oy = ((k / ATLAS_ROW) | 0) * 16;
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const c = a[y * 16 + x];
+        if (!c) continue;
+        const o = ((oy + y) * cv.width + ox + x) * 4;
+        img.data[o] = S.pal[c][0]; img.data[o + 1] = S.pal[c][1]; img.data[o + 2] = S.pal[c][2]; img.data[o + 3] = 255;
+      }
+  });
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+function nearest([r, g, b]) {
+  let best = 1, bd = 1e9;
+  for (let i = 1; i < 16; i++) {
+    const d = (S.pal[i][0] - r) ** 2 + (S.pal[i][1] - g) ** 2 + (S.pal[i][2] - b) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+async function openLook(file) {
+  const bmp = await createImageBitmap(file);
+  const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+  const ctx = cv.getContext('2d'); ctx.drawImage(bmp, 0, 0);
+  const rows = Math.ceil(S.order.length / ATLAS_ROW);
+  if (bmp.width < ATLAS_ROW * 16 || bmp.height < rows * 16) { status(`Ese PNG no es un aspecto de esta ROM (mide ${bmp.width}×${bmp.height}, se esperaba ${ATLAS_ROW * 16}×${rows * 16}).`); return; }
+  const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  pushUndoAll();
+  S.order.forEach((p, k) => {
+    const a = S.px.get(p), ox = (k % ATLAS_ROW) * 16, oy = ((k / ATLAS_ROW) | 0) * 16;
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const o = ((oy + y) * cv.width + ox + x) * 4;
+        a[y * 16 + x] = d[o + 3] >= 128 ? nearest([d[o], d[o + 1], d[o + 2]]) : 0;
+      }
+  });
+  $('lookName').value = file.name.replace(/\.png$/i, '');
+  status(`Aspecto «${file.name}» abierto.`);
+  redrawAll();
+}
+async function saveLook() {
+  const name = ($('lookName').value.trim() || 'granjera').replace(/[^\w\-]+/g, '_');
+  const blob = await new Promise(r => lookCanvas().toBlob(r, 'image/png'));
+  const hook = new URLSearchParams(location.search).get('save');
+  if (hook) { await fetch(hook + (hook.includes('?') ? '&' : '?') + 'name=' + encodeURIComponent(name), { method: 'POST', body: blob }); status(`Guardado (prueba): ${name}.png`); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name + '.png'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  status(`${name}.png guardado: cópialo a la carpeta looks junto a HarvestMoonNative.exe.`);
+}
+
+// ── Drawing the page ──────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const THUMB = 64, PER_ROW = 4;
+function status(t) { $('status').textContent = t; }
+function buttons() { $('undo').disabled = !S.undo.length; $('redo').disabled = !S.redo.length; $('save').disabled = !S.rom; }
+
+function paintGrid(ctx, k, ox, oy, scale, opts = {}) {
+  const { g, other } = grid(k);
+  const jack = opts.jack ? grid(k, S.jack).g : null;
+  for (let y = 0; y < CELL; y++)
+    for (let x = 0; x < CELL; x++) {
+      const at = y * CELL + x, c = g[at];
+      if (jack && jack[at] && !c) { ctx.globalAlpha = 0.35; ctx.fillStyle = S.css[jack[at]]; ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale); ctx.globalAlpha = 1; }
+      if (c) { ctx.fillStyle = S.css[c]; ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale); }
+      else if (other[at]) { ctx.fillStyle = 'rgba(200,200,200,.35)'; ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale); }
+    }
+}
+function checker(ctx, x, y, w, h, s) {
+  for (let j = 0; j < h; j += s) for (let i = 0; i < w; i += s) {
+    ctx.fillStyle = ((i + j) / s) & 1 ? '#4c4c70' : '#404060';
+    ctx.fillRect(x + i, y + j, Math.min(s, w - i), Math.min(s, h - j));
+  }
+}
+
+function drawFrames() {
+  const cv = $('framesCanvas'), n = S.frames.length, rows = Math.ceil(n / PER_ROW);
+  cv.width = PER_ROW * THUMB; cv.height = rows * THUMB;
+  const ctx = cv.getContext('2d');
+  for (let k = 0; k < n; k++) drawThumb(ctx, k);
+  $('framesInfo').textContent = `${n} cuadros distintos, ${S.order.length} piezas.`;
+}
+function drawThumb(ctx, k) {
+  const x = (k % PER_ROW) * THUMB, y = ((k / PER_ROW) | 0) * THUMB;
+  ctx.fillStyle = ((k % PER_ROW) + ((k / PER_ROW) | 0)) & 1 ? '#4c4c70' : '#404060';
+  ctx.fillRect(x, y, THUMB, THUMB);
+  paintGrid(ctx, k, x + (THUMB - CELL) / 2, y + (THUMB - CELL) / 2, 1);
+  if (k === S.sel) { ctx.strokeStyle = '#f0c048'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, THUMB - 2, THUMB - 2); }
+}
+
+let ZOOM = 9;
+function drawEdit() {
+  const cv = $('edit'); cv.width = CELL * ZOOM; cv.height = CELL * ZOOM;
+  const ctx = cv.getContext('2d');
+  checker(ctx, 0, 0, cv.width, cv.height, 8 * ZOOM);
+  paintGrid(ctx, S.sel, 0, 0, ZOOM, { jack: $('showJack').checked });
+  if ($('showGrid').checked) {
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i <= CELL; i++) { ctx.moveTo(i * ZOOM + .5, 0); ctx.lineTo(i * ZOOM + .5, cv.height); ctx.moveTo(0, i * ZOOM + .5); ctx.lineTo(cv.width, i * ZOOM + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.beginPath();     // the player's pieces
+    for (const q of S.frames[S.sel].ps) if ((q.attr & 7) === PLAYER_PALETTE) ctx.rect((OX + q.x) * ZOOM + .5, (OY + q.y) * ZOOM + .5, 16 * ZOOM, 16 * ZOOM);
+    ctx.stroke();
+  }
+  const f = S.frames[S.sel];
+  $('frameNo').textContent = `${S.sel + 1} de ${S.frames.length} (animación ${f.anim})`;
+}
+
+function drawPalette() {
+  const box = $('pal'); box.innerHTML = '';
+  for (let i = 1; i < 16; i++) {
+    const b = document.createElement('button');
+    b.style.background = S.css[i]; b.title = `Color ${HEX[i]}`;
+    if (i === S.color) b.className = 'on';
+    b.onclick = () => { S.color = i; if (S.tool === 'erase' || S.tool === 'pick') setTool('pen'); drawPalette(); };
+    box.appendChild(b);
+  }
+}
+
+// the heads' small grids
+const HZ = 9;
+const h0 = view => HEADS[view];
+function drawHeads() {
+  const box = $('heads'); if (!box || !S.pal) return;
+  box.innerHTML = '';
+  for (const [view, label] of [['front', 'Frente'], ['back', 'Espalda'], ['side', 'Lado']]) {
+    const fig = document.createElement('figure'), cv = document.createElement('canvas');
+    cv.className = 'px'; cv.width = HEAD_W * HZ; cv.height = h0(view).length * HZ;
+    const ctx = cv.getContext("2d"), h = HEADS[view];
+    for (let y = 0; y < h.length; y++)
+      for (let x = 0; x < HEAD_W; x++) {
+        ctx.fillStyle = (x + y) & 1 ? '#4c4c70' : '#404060'; ctx.fillRect(x * HZ, y * HZ, HZ, HZ);
+        const c = h[y][x];
+        if (c > 0) { ctx.fillStyle = S.css[c]; ctx.fillRect(x * HZ, y * HZ, HZ, HZ); }
+        else if (c === 0) { ctx.fillStyle = 'rgba(255,0,0,.25)'; ctx.fillRect(x * HZ + 3, y * HZ + 3, HZ - 6, HZ - 6); }
+      }
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(0, (HEADS.replace || HEAD_REPLACE) * HZ + .5); ctx.lineTo(cv.width, (HEADS.replace || HEAD_REPLACE) * HZ + .5); ctx.stroke();
+    const paint = e => {
+      const r = cv.getBoundingClientRect();
+      const x = Math.floor((e.clientX - r.left) / r.width * HEAD_W), y = Math.floor((e.clientY - r.top) / r.height * h.length);
+      if (x < 0 || y < 0 || x >= HEAD_W || y >= h.length) return;
+      h[y][x] = S.tool === 'erase' ? (e.shiftKey ? -1 : 0) : S.tool === 'pick' ? h[y][x] : S.color;
+      if (S.tool === 'pick' && h[y][x] > 0) { S.color = h[y][x]; setTool('pen'); drawPalette(); }
+      drawHeads();
+    };
+    let down = false;
+    cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); paint(e); };
+    cv.onpointermove = e => { if (down) paint(e); };
+    cv.onpointerup = () => { down = false; };
+    fig.appendChild(cv);
+    const cap = document.createElement('figcaption'); cap.textContent = label; fig.appendChild(cap);
+    box.appendChild(fig);
+  }
+}
+
+// the animation preview
+let animT = 0, animI = 0, animN = 0;
+function tickAnim() {
+  if (S.rom) {
+    const list = S.anims[animN] || [];
+    const cv = $('anim'), ctx = cv.getContext('2d');
+    checker(ctx, 0, 0, 64, 64, 8);
+    if (list.length) {
+      if (++animT >= list[animI % list.length].time) { animT = 0; animI = (animI + 1) % list.length; }
+      paintGrid(ctx, list[animI % list.length].k, 0, 0, 1);
+      $('animInfo').textContent = `${list.length} cuadros`;
+    } else $('animInfo').textContent = 'sin cuadros del jugador';
+  }
+  requestAnimationFrame(tickAnim);
+}
+
+function redrawAll() { drawFrames(); drawEdit(); }
+function select(k) {
+  const old = S.sel; S.sel = k;
+  const ctx = $('framesCanvas').getContext('2d'); drawThumb(ctx, old); drawThumb(ctx, k); drawEdit();
+}
+function setTool(t) {
+  S.tool = t;
+  document.querySelectorAll('.tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+}
+
+// ── Painting on the frame ─────────────────────────────────────────────────
+function editAt(e) {
+  const cv = $('edit'), r = cv.getBoundingClientRect();
+  return [Math.floor((e.clientX - r.left) / r.width * CELL), Math.floor((e.clientY - r.top) / r.height * CELL)];
+}
+function useTool(x, y) {
+  if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
+  const { g, own } = grid(S.sel);
+  if (S.tool === 'pick') { const c = g[y * CELL + x]; if (c) { S.color = c; drawPalette(); setTool('pen'); } return; }
+  if (S.tool === 'fill') {
+    const from = g[y * CELL + x], to = S.color;
+    if (from === to || own[y * CELL + x] < 0) return;
+    const st = [[x, y]], seen = new Uint8Array(CELL * CELL);
+    while (st.length) {
+      const [a, b] = st.pop();
+      if (a < 0 || b < 0 || a >= CELL || b >= CELL) continue;
+      const at = b * CELL + a;
+      if (seen[at] || g[at] !== from || own[at] < 0) continue;
+      seen[at] = 1; setPixel(S.sel, a, b, to, own);
+      st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+  } else setPixel(S.sel, x, y, S.tool === 'erase' ? 0 : S.color);
+  drawEdit();
+}
+
+function wire() {
+  $('romFile').onchange = async e => { const f = e.target.files[0]; if (f) start(new Uint8Array(await f.arrayBuffer()), f.name); };
+  $('lookFile').onchange = e => { const f = e.target.files[0]; if (f && S.rom) openLook(f); e.target.value = ''; };
+  $('save').onclick = saveLook;
+  $('undo').onclick = () => swap(S.undo, S.redo);
+  $('redo').onclick = () => swap(S.redo, S.undo);
+  document.querySelectorAll('.tools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  $('showJack').onchange = drawEdit; $('showGrid').onchange = drawEdit;
+  $('framesCanvas').onclick = e => {
+    const r = e.target.getBoundingClientRect();
+    const k = Math.floor((e.clientY - r.top) / THUMB) * PER_ROW + Math.floor((e.clientX - r.left) / THUMB);
+    if (k >= 0 && k < S.frames.length) { select(k); setAnim(S.frames[k].anim); }
+  };
+  const cv = $('edit'); let down = false;
+  cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); S.stroke = new Map(); useTool(...editAt(e)); };
+  cv.onpointermove = e => { if (down && S.tool !== 'fill' && S.tool !== 'pick') useTool(...editAt(e)); };
+  cv.onpointerup = () => { if (!down) return; down = false; endStroke(); drawFrames(); };
+  const setAnim = n => { animN = Math.max(0, Math.min(258, n | 0)); $('animNo').value = animN; animI = animT = 0; };
+  window.setAnim = setAnim;
+  $('animNo').onchange = e => setAnim(+e.target.value);
+  $('animPrev').onclick = () => setAnim(animN - 1);
+  $('animNext').onclick = () => setAnim(animN + 1);
+  $("useHead").onclick = useHead;
+  $('applyHeads').onclick = () => applyHeads();
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); swap(e.shiftKey ? S.redo : S.undo, e.shiftKey ? S.undo : S.redo); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); swap(S.redo, S.undo); }
+    else if (e.key === 'ArrowRight' && S.rom) select(Math.min(S.frames.length - 1, S.sel + 1));
+    else if (e.key === 'ArrowLeft' && S.rom) select(Math.max(0, S.sel - 1));
+  });
+  window.addEventListener('resize', fitZoom);
+}
+function fitZoom() {
+  const w = $('editWrap').clientWidth || 576;
+  ZOOM = Math.max(4, Math.min(12, Math.floor(w / CELL)));
+  if (S.rom) drawEdit();
+}
+
+function start(bytes, name) {
+  try { load(bytes); } catch (err) { status('No parece una ROM de Harvest Moon (USA): ' + err.message); return; }
+  if (S.frames.length < 50) { status('No parece una ROM de Harvest Moon (USA).'); return; }
+  $('empty').hidden = true; $('app').hidden = false;
+  S.sel = 0; fitZoom(); drawPalette(); drawHeads(); redrawAll(); buttons();
+  status(`${name}: ${S.frames.length} cuadros del jugador.`);
+}
+
+wire();
+requestAnimationFrame(tickAnim);
+(async () => {                                   // test hooks
+  const q = new URLSearchParams(location.search);
+  if (!q.get('rom')) return;
+  const r = await fetch(q.get('rom'));
+  start(new Uint8Array(await r.arrayBuffer()), q.get('rom'));
+  if (q.get("heads")) { $("headFrom").value = q.get("heads"); $("hairColour").value = q.get("hair") ?? "red"; $("clothes").value = q.get("clothes") ?? "ellen"; useHead(); applyHeads(); }
+})();
+</script>
+</body>
+</html>
