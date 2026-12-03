@@ -316,8 +316,8 @@ static void title_frame(void)
  * Nothing of the game's memory is written; when the sway is over the
  * objects go and the map is as the game drew it. */
 #define BG1_WRAM_MAP    0x02000u
-#define TILE_CHANGES    0x81B363u
-#define TILE_GRAPHICS   0xA6A096u
+#define TILE_CHANGES    HM_ROM(0x81B363)   /* in another version, where it has them (src/romver.c) */
+#define TILE_GRAPHICS   HM_ROM(0xA6A096)
 enum { SWAYS = 4, SWAY_FRAMES = 32, SWAY_M = 3, SWAY_W = 16 + 2 * SWAY_M };
 typedef struct { bool on; int tx, ty, age, dir, amp; } Sway;   /* amp: percent */
 static Sway s_sway[SWAYS];
@@ -854,9 +854,9 @@ bool mods_sprite(uint16_t sprite, bool flip, uint32_t *out, int w, int h)
   static uint32_t c[CW * CW];
   memset(out, 0, (size_t)w * h * sizeof *out);
   memset(c, 0, sizeof c);
-  uint32_t bank = sprite >= 0x262 ? 0x870000 : 0x860000;
+  uint32_t table = hm_rom_at(sprite >= 0x262 ? 0x878080u : 0x868080u), bank = table & 0xFF0000u;   /* src/objects.c's */
   uint16_t number = sprite >= 0x262 ? (uint16_t)(sprite - 0x262) : sprite;
-  uint16_t entry = hm_bus_rd16(g_ram, bank + 0x8080 + 2u * number);
+  uint16_t entry = hm_bus_rd16(g_ram, table + 2u * number);
   uint32_t pl = bank | hm_bus_rd16(g_ram, bank | entry);
   int count = hm_bus_rd8(g_ram, pl);
   if (count <= 0 || count > 16) return false;

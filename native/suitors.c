@@ -477,6 +477,15 @@ static int tier(int who)               /* 0-3: up to 299, 599, 899, more */
 }
 static int slot16(uint32_t at, int field) { return g_ram[at + field] | g_ram[at + field + 1] << 8; }
 static void set16(uint32_t at, int field, int v) { g_ram[at + field] = (uint8_t)v; g_ram[at + field + 1] = (uint8_t)(v >> 8); }
+/* a slot's script, by its address in the USA ROM (as it is named here:
+ * another version has it where src/romver.c says), and one put in a slot */
+static uint32_t script_of(uint32_t at) { return hm_rom_usa((uint32_t)g_ram[at + SLOT_SCRIPT_BANK] << 16 | (uint32_t)slot16(at, SLOT_SCRIPT)); }
+static void set_script(uint32_t at, uint32_t usa)
+{
+  uint32_t a = hm_rom_at(usa);
+  set16(at, SLOT_SCRIPT, (int)(a & 0xFFFF));
+  g_ram[at + SLOT_SCRIPT_BANK] = (uint8_t)(a >> 16);
+}
 static bool bad_weather(void) { return hm_rd16(g_ram, HM_WEATHER_FLAGS) & (0x0002 | 0x0008); }   /* rain, snow */
 static bool special_day(void) { return hm_rd16(g_ram, HM_WEATHER_FLAGS) & 0x0100; }               /* a festival */
 static bool date_is(int season, int day) { return g_ram[HM_SEASON] == season && g_ram[HM_DAY] == day; }
@@ -563,11 +572,11 @@ static void nearest_free(int *x, int *y, int except)
 
 /* the slot as a still picture of ours, made by the game on its next frame
  * (as goddess.c's put): an idle script of the game's own, $B3:8DED */
-enum { IDLE_SCRIPT = 0x8DED };
+enum { IDLE_SCRIPT = 0xB38DED };
 static bool ours(uint32_t at)
 {
-  int pc = slot16(at, SLOT_SCRIPT);
-  return g_ram[at] && g_ram[at + SLOT_SCRIPT_BANK] == 0xB3 && pc >= IDLE_SCRIPT && pc < IDLE_SCRIPT + 6;
+  uint32_t pc = script_of(at);
+  return g_ram[at] && pc >= IDLE_SCRIPT && pc < IDLE_SCRIPT + 6;
 }
 static void put(int number, int sprite, bool flip, int x, int y)
 {
@@ -581,8 +590,7 @@ static void put(int number, int sprite, bool flip, int x, int y)
   g_ram[at + SLOT_ANIMATION] = flip ? 0x40 : 0;
   set16(at, SLOT_X, x); set16(at, SLOT_Y, y);
   memcpy(&g_ram[at + SLOT_HOME_X], &g_ram[at + SLOT_X], 4);
-  set16(at, SLOT_SCRIPT, IDLE_SCRIPT);
-  g_ram[at + SLOT_SCRIPT_BANK] = 0xB3;
+  set_script(at, IDLE_SCRIPT);
   g_ram[at + SLOT_NUMBER] = (uint8_t)number;
 }
 /* gone: the game drops its object (flag $40), and the slot is freed once
@@ -631,7 +639,7 @@ static bool listed(const uint8_t *list, int n, uint8_t item)
 }
 static unsigned sale_money(uint8_t item)
 {
-  uint32_t a = SALE_TABLE + 3u * item + 2u;
+  uint32_t a = HM_ROM(SALE_TABLE) + 3u * item + 2u;
   return g_rom[(a >> 16 & 0x3F) << 15 | (a & 0x7FFF)];
 }
 /* what the bag takes (native/mods.c, bag_item): the things one would give */
@@ -683,17 +691,17 @@ static void give(int who, uint8_t it)
  * 504), the first visit's ($B3:EE81) and every weekday's after it
  * ($B3:AB9B, the same place); on the Star Night, the first of the two at
  * the bar, $B4:84B2) */
-enum { STAR_CARPENTER_FROM = 0x84B2, STAR_CARPENTER_TO = 0x84C9, DAY_CARPENTER_FROM = 0xAB9B, DAY_CARPENTER_TO = 0xABDA };
+enum { STAR_CARPENTER_FROM = 0xB484B2, STAR_CARPENTER_TO = 0xB484C9, DAY_CARPENTER_FROM = 0xB3AB9B, DAY_CARPENTER_TO = 0xB3ABDA };
 static bool is_him(uint32_t at, int who)
 {
   const Suitor *s = &kSuitors[who];
   int sprite = slot16(at, SLOT_SPRITE);
   if (!g_ram[at + SLOT_IN_USE] || sprite < s->sprite_from || sprite > s->sprite_to) return false;
   if (!s->script_from || ours(at)) return true;
-  int pc = slot16(at, SLOT_SCRIPT);
-  if (g_ram[at + SLOT_SCRIPT_BANK] == 0xB4 && pc >= STAR_CARPENTER_FROM && pc < STAR_CARPENTER_TO) return true;
-  if (g_ram[at + SLOT_SCRIPT_BANK] == 0xB3 && pc >= DAY_CARPENTER_FROM && pc < DAY_CARPENTER_TO) return true;
-  return g_ram[at + SLOT_SCRIPT_BANK] == 0xB3 && pc >= s->script_from && pc < s->script_to;
+  uint32_t pc = script_of(at);
+  if (pc >= STAR_CARPENTER_FROM && pc < STAR_CARPENTER_TO) return true;
+  if (pc >= DAY_CARPENTER_FROM && pc < DAY_CARPENTER_TO) return true;
+  return pc >= (0xB30000u | (uint32_t)s->script_from) && pc < (0xB30000u | (uint32_t)s->script_to);
 }
 static int who_in_slot(uint32_t at)
 {
@@ -1112,7 +1120,7 @@ static void propose(int who)
 enum {
   WEDDING_MAP = 0x2D, LENT_WIFE = 0x0001,
   SLOT_BRIDE = 1, BRIDE_SPRITES = 0x330,
-  GROUP_1E_FROM = 0x967A, GROUP_1E_TO = 0x9A3F,
+  GROUP_1E_FROM = 0xB4967A, GROUP_1E_TO = 0xB49A3F,
 };
 static enum { NO_WEDDING, WEDDING_ASKED, WEDDING_ON } s_wedding;
 static unsigned s_wedding_frames;
@@ -1140,8 +1148,8 @@ static void wedding_tick(void)
   bool town = map >= 4 && map <= 7;
   if (s_wedding == WEDDING_ASKED) {
     uint32_t bride = SLOT_AT(SLOT_BRIDE);
-    int script = slot16(bride, SLOT_SCRIPT);
-    if (town && ram[bride] && ram[bride + SLOT_SCRIPT_BANK] == 0xB4 && script >= GROUP_1E_FROM && script < GROUP_1E_TO) {
+    uint32_t script = script_of(bride);
+    if (town && ram[bride] && script >= GROUP_1E_FROM && script < GROUP_1E_TO) {
       hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) & ~LENT_WIFE));   /* given back */
       g_hm_suitor_wed = (uint8_t)((g_hm_suitor_wed & WED_WHO) | WED_MARRIED);
       s_wedding = WEDDING_ON;
@@ -1232,8 +1240,8 @@ static void suitors_map_events(uint8_t *ram, bool done)
 /* the wife's slot, run by her scripts ($B5:8000-$A1FF, as wife.c's) */
 static bool wife_slot(uint32_t at)
 {
-  int pc = slot16(at, SLOT_SCRIPT);
-  return at == SLOT_AT(HUSBAND_SLOT) && g_ram[at] && g_ram[at + SLOT_SCRIPT_BANK] == 0xB5 && pc >= 0x8000 && pc < 0xA200;
+  uint32_t pc = script_of(at);
+  return at == SLOT_AT(HUSBAND_SLOT) && g_ram[at] && pc >= 0xB58000 && pc < 0xB5A200;
 }
 /* In bed (from 18:00) the game shows only the wife's head: one 16 x 16
  * piece ($2F1) on the pillow, the blanket (the map's own tiles, in front of
@@ -1981,10 +1989,10 @@ static void chin_kept(uint16_t attr, const uint8_t chin[4])
 }
 static int sprite_pieces(int sprite, int dy[4])       /* the game's tables (src/objects.c): the pieces' offsets down */
 {
-  uint32_t bank = sprite >= 0x262 ? 0x87 : 0x86;
-  uint32_t table = sprite >= 0x262 ? 0x878080u + 2u * (uint32_t)(sprite - 0x262) : 0x868080u + 2u * (uint32_t)sprite;
-  uint32_t entry = bank << 16 | hm_bus_rd16(g_ram, table);
-  uint32_t list = bank << 16 | hm_bus_rd16(g_ram, entry);
+  uint32_t table = hm_rom_at(sprite >= 0x262 ? 0x878080u : 0x868080u), bank = table & 0xFF0000u;
+  table += sprite >= 0x262 ? 2u * (uint32_t)(sprite - 0x262) : 2u * (uint32_t)sprite;
+  uint32_t entry = bank | hm_bus_rd16(g_ram, table);
+  uint32_t list = bank | hm_bus_rd16(g_ram, entry);
   int n = hm_bus_rd8(g_ram, list);
   if (n > 4) n = 4;
   for (int k = 0; k < n; k++) dy[k] = (int8_t)hm_bus_rd8(g_ram, list + 1 + 5u * (uint32_t)k + 3);
@@ -1999,8 +2007,9 @@ static void wedding_suit(void)
   uint32_t at = SLOT_AT(SLOT_BRIDE);
   int sprite = slot16(at, SLOT_SPRITE);
   if (!g_ram[at] || !(sprite == s->front || sprite == s->front + 1 || sprite == s->side)) return;
+  const uint8_t *colours = g_rom + hm_rom_file(TOWNSFOLK_COLOURS);   /* in another version, where it has them */
   for (int i = 0; i < 16; i++) {
-    uint16_t c = (uint16_t)(g_rom[TOWNSFOLK_COLOURS + 2 * i] | g_rom[TOWNSFOLK_COLOURS + 2 * i + 1] << 8);
+    uint16_t c = (uint16_t)(colours[2 * i] | colours[2 * i + 1] << 8);
     if (kSuit[who] & (1u << i)) {
       int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31, l = (r * 3 + g * 6 + b) / 10;   /* 0-31 */
       int w = 25 + l * 6 / 31;                        /* white, the darker shades a very light grey */
@@ -2010,7 +2019,7 @@ static void wedding_suit(void)
   }
   if (kChin[who][0])                                  /* the chin's colour, kept (see below) */
     g_ppu->cgram[0x80 + 16 * SUIT_PALETTE + kChin[who][1]] =
-      (uint16_t)(g_rom[TOWNSFOLK_COLOURS + 2 * kChin[who][0]] | g_rom[TOWNSFOLK_COLOURS + 2 * kChin[who][0] + 1] << 8);
+      (uint16_t)(colours[2 * kChin[who][0]] | colours[2 * kChin[who][0] + 1] << 8);
   int dy[4], n = sprite_pieces(sprite, dy), body = 0;
   for (int k = 1; k < n; k++) if (dy[k] > dy[body]) body = k;
   int sx = slot16(at, SLOT_X) - hm_rd16(g_ram, HM_CAMERA_X), sy = slot16(at, SLOT_Y) - hm_rd16(g_ram, HM_CAMERA_Y);

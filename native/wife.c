@@ -125,8 +125,8 @@ static bool helping_today(void) { return g_hm_wife_until && today() <= g_hm_wife
 static bool slot_is_wife(void)
 {
   if (!g_ram[SLOT]) return false;
-  int bank = g_ram[SLOT + SLOT_SCRIPT_BANK], at = rd16(SLOT + SLOT_SCRIPT);
-  return bank == 0xB5 && at >= 0x8000 && at < 0xA200;
+  uint32_t at = hm_rom_usa((uint32_t)g_ram[SLOT + SLOT_SCRIPT_BANK] << 16 | rd16(SLOT + SLOT_SCRIPT));   /* as in the USA ROM (src/romver.c) */
+  return at >= 0xB58000 && at < 0xB5A200;
 }
 static void slot_picture(uint16_t sprite, bool flip)
 {
@@ -155,8 +155,9 @@ static void spawn(int w, int x, int y)
   wr16(SLOT + SLOT_SPRITE, clothes(w)[0]); wr16(SLOT + SLOT_LAST_SPRITE, clothes(w)[0]);
   wr16(SLOT + SLOT_X, x); wr16(SLOT + SLOT_Y, y);
   wr16(SLOT + SLOT_HOME_X, x); wr16(SLOT + SLOT_HOME_Y, y);
-  wr16(SLOT + SLOT_SCRIPT, kLoop[w]); g_ram[SLOT + SLOT_SCRIPT_BANK] = 0xB5;
-  wr16(SLOT + SLOT_ANIM_TABLE, kFarmTable[w]);
+  uint32_t loop = hm_rom_at(0xB50000u | kLoop[w]);   /* in another version, where it has them (src/romver.c) */
+  wr16(SLOT + SLOT_SCRIPT, (uint16_t)loop); g_ram[SLOT + SLOT_SCRIPT_BANK] = (uint8_t)(loop >> 16);
+  wr16(SLOT + SLOT_ANIM_TABLE, (uint16_t)hm_rom_at(0xB30000u | kFarmTable[w]));
   g_ram[SLOT + SLOT_NUMBER] = 0x13;
   W.spawned = true;
 }
@@ -537,7 +538,7 @@ static void activity(int w)
   if (shed) { unspawn(); W.task = T_DONE; return; }
   /* her chores, as her farm script puts her */
   W.px = 0x168; W.py = 0x168; place(W.px, W.py);
-  uint32_t tab = 0xB30000u | kFarmTable[w];
+  uint32_t tab = hm_rom_at(0xB30000u | kFarmTable[w]);
   uint16_t sprite = hm_bus_rd16(g_ram, tab + 3u * kFarmEntry[w]);
   uint8_t flip = hm_bus_rd8(g_ram, tab + 3u * kFarmEntry[w] + 2);
   g_ram[SLOT + SLOT_ANIM_ENTRY] = kFarmEntry[w];

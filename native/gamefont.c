@@ -22,7 +22,8 @@
 static void glyph(uint8_t code, uint8_t px[16][8])
 {
   unsigned g = code >> 6;
-  uint32_t base = hm_bus_rd16(g_ram, FONT_GROUPS + 3 * g) | (uint32_t)hm_bus_rd8(g_ram, FONT_GROUPS + 3 * g + 2) << 16;
+  uint32_t groups = HM_ROM(FONT_GROUPS);             /* another version's: src/romver.c */
+  uint32_t base = hm_bus_rd16(g_ram, groups + 3 * g) | (uint32_t)hm_bus_rd8(g_ram, groups + 3 * g + 2) << 16;
   uint32_t a = base + ((code & 0x3Fu) >> 3) * 0x200u + (code & 7u) * 32u;
   for (int half = 0; half < 2; half++)
     for (int y = 0; y < 8; y++) {

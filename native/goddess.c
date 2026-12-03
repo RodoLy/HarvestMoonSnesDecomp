@@ -118,7 +118,7 @@ static int today(void) { return g_ram[HM_YEAR] * 120 + (g_ram[HM_SEASON] & 3) * 
 
 static unsigned sale_money(uint8_t item)
 {
-  uint32_t a = SALE_TABLE + 3u * item + 2u;
+  uint32_t a = HM_ROM(SALE_TABLE) + 3u * item + 2u;
   return g_rom[(a >> 16 & 0x3F) << 15 | (a & 0x7FFF)];
 }
 
@@ -248,6 +248,15 @@ static void offer(uint8_t *ram, uint8_t item)
 enum { POND_SCENE_GROUP = 0x17, POND_SCENE_TEXT = 0x31E, NO_ANSWER = 0xFF, POND_SPARKLES = 0x317 };
 static int slot16(uint32_t at, int field);          /* below, with the wedding */
 static void dress(uint32_t at, int sprite, bool flip, int palette_xor);
+/* a slot's script, by its address in the USA ROM (as it is named here:
+ * another version has it where src/romver.c says), and one put in a slot */
+static uint32_t script_of(uint32_t at) { return hm_rom_usa((uint32_t)g_ram[at + SLOT_SCRIPT_BANK] << 16 | (uint32_t)slot16(at, SLOT_SCRIPT)); }
+static void set_script(uint32_t at, uint32_t usa)
+{
+  uint32_t a = hm_rom_at(usa);
+  g_ram[at + SLOT_SCRIPT] = (uint8_t)a; g_ram[at + SLOT_SCRIPT + 1] = (uint8_t)(a >> 8);
+  g_ram[at + SLOT_SCRIPT_BANK] = (uint8_t)(a >> 16);
+}
 static enum { NO_SCENE, SCENE_STARTED, SCENE_TALKING } s_scene;
 
 static bool shop_text(uint8_t *ram, uint16_t text);   /* The Golden Feather, below */
@@ -268,9 +277,9 @@ static int s_scene_frames;                           /* the scene's frames: its 
 static void scene_picture(uint8_t *ram, uint32_t at)
 {
   (void)ram;
-  if (!s_scene_frames || g_ram[at + SLOT_SCRIPT_BANK] != 0xB4) return;
-  int pc = slot16(at, SLOT_SCRIPT);
-  if (pc >= 0x8E94 && pc < 0x8EC5) dress(at, POND_SPARKLES, false, 3);   /* the gold axe's scripts */
+  if (!s_scene_frames) return;
+  uint32_t pc = script_of(at);
+  if (pc >= 0xB48E94 && pc < 0xB48EC5) dress(at, POND_SPARKLES, false, 3);   /* the gold axe's scripts */
 }
 static void call_her_out(void)
 {
@@ -368,7 +377,7 @@ enum {
   GODDESS_SPRITE = 0x315,              /* and $316: the Goddess, her hands together */
   ELF_FRONT = 0x309, ELF_BACK = 0x30B, ELF_SIDE = 0x30D,   /* each and its step frame (+1) */
   COUPLE_X = 368,                      /* between the groom and the bride, at the door */
-  GROUP_1E_FROM = 0x967A, GROUP_1E_TO = 0x9A3F,   /* the scene's scripts, $B4:967A-$B4:9A3E */
+  GROUP_1E_FROM = 0xB4967A, GROUP_1E_TO = 0xB49A3F,   /* the scene's scripts, $B4:967A-$B4:9A3E */
 };
 #define GODDESS_PALETTE 0xA9E000       /* file 0x14E000: green hair, white dress (the elves' too) */
 static enum { NO_WEDDING, WEDDING_ASKED, WEDDING_ON } s_wedding;
@@ -395,8 +404,8 @@ static void dress(uint32_t at, int sprite, bool flip, int palette_xor)
 static void wedding_picture(uint8_t *ram, uint32_t at)
 {
   (void)ram;
-  if (s_wedding == NO_WEDDING || g_ram[at + SLOT_SCRIPT_BANK] != 0xB4) return;
-  int script = slot16(at, SLOT_SCRIPT);
+  if (s_wedding == NO_WEDDING) return;
+  uint32_t script = script_of(at);
   if (script < GROUP_1E_FROM || script >= GROUP_1E_TO) return;
   int n = g_ram[at + SLOT_NUMBER], sprite = slot16(at, SLOT_SPRITE);
   if (n == SLOT_BRIDE && sprite >= BRIDE_SPRITES && sprite < BRIDE_SPRITES + 4) {
@@ -410,7 +419,8 @@ static void wedding_picture(uint8_t *ram, uint32_t at)
 }
 static void wedding_colours(void)              /* OBJ palette 0: hers */
 {
-  for (int i = 0; i < 32; i++) g_ram[HM_CGRAM_SHADOW + 256 + i] = hm_bus_rd8(g_ram, GODDESS_PALETTE + (uint32_t)i);
+  uint32_t from = HM_ROM(GODDESS_PALETTE);             /* in another version, where it has them (src/romver.c) */
+  for (int i = 0; i < 32; i++) g_ram[HM_CGRAM_SHADOW + 256 + i] = hm_bus_rd8(g_ram, from + (uint32_t)i);
 }
 /* Her figure stands 4 pixels lower in its frame than the bride's she
  * replaces: next to the groom her head and feet were under his. Lifted in
@@ -681,8 +691,8 @@ static bool wedding(uint8_t *ram)
   if (s_wedding == WEDDING_ASKED) {
     /* the scene is on once the bride's slot runs its script (group $1E) */
     uint32_t bride = 0xB586u + 64u * SLOT_BRIDE;
-    int script = slot16(bride, SLOT_SCRIPT);
-    if (town && ram[bride] && ram[bride + SLOT_SCRIPT_BANK] == 0xB4 && script >= GROUP_1E_FROM && script < GROUP_1E_TO) {
+    uint32_t script = script_of(bride);
+    if (town && ram[bride] && script >= GROUP_1E_FROM && script < GROUP_1E_TO) {
       hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) & ~LENT_WIFE));   /* given back */
       g_hm_goddess_flags = (uint8_t)((g_hm_goddess_flags & ~GODDESS_ENGAGED) | GODDESS_MARRIED);
       s_wedding = WEDDING_ON;
@@ -732,7 +742,7 @@ static bool wedding(uint8_t *ram)
  * Feather it is underneath. */
 enum {
   FEATHER_TOOL = 0x18,
-  SELLER_SLOT = 6, SELLER_SCRIPT = 0xBAC5,     /* $B3:BAC5 */
+  SELLER_SLOT = 6, SELLER_SCRIPT = 0xB3BAC5,
   SELLER_OFFER = 0x1C3, SELLER_NO = 0x1C5,
   SELLER_UNTIL = 17,
   BLUE_BOUGHT = 0x0040,                       /* $7F1F6C */
@@ -838,8 +848,7 @@ static void seller_sunday(void)
   memset(&g_ram[at], 0, 0x40);
   g_ram[at + SLOT_IN_USE] = 1;
   g_ram[at + SLOT_FRAMES] = 1;
-  g_ram[at + SLOT_SCRIPT] = (uint8_t)SELLER_SCRIPT; g_ram[at + SLOT_SCRIPT + 1] = (uint8_t)(SELLER_SCRIPT >> 8);
-  g_ram[at + SLOT_SCRIPT_BANK] = 0xB3;
+  set_script(at, SELLER_SCRIPT);
   g_ram[at + SLOT_NUMBER] = SELLER_SLOT;
 }
 
@@ -879,7 +888,7 @@ static void golden_shown(void)
     const uint16_t *vram = &g_ppu->vram[at & 0x7FFF];
     bool is_feather = false;
     for (int k = 0; k < 4 && !is_feather; k++) {
-      const uint8_t *t = &g_rom[feather[k]];
+      const uint8_t *t = &g_rom[hm_rom_file(feather[k])];
       is_feather = true;
       for (int j = 0; j < 16 && is_feather; j++) is_feather = vram[j] == (uint16_t)(t[2 * j] | t[2 * j + 1] << 8);
     }
@@ -891,7 +900,7 @@ static void golden_shown(void)
 #define HER_SLOT      0x0BA46u     /* event slot $13: $7E:B586 + $40 x $13 (fields: SLOT_*) */
 #define SPARKLE_SLOT  0x0BB86u     /* event slot $18 ($14 and $15 are the children's) */
 enum {
-  IDLE_SCRIPT = 0x8DED,            /* $B3:8DED: WaitFrames 1, JumpToInstruction $8DED */
+  IDLE_SCRIPT = 0xB38DED,          /* $B3:8DED: WaitFrames 1, JumpToInstruction $8DED */
   SPARKLE_SPRITE = 0x317,
   HER_PALETTE = 3,                 /* OBJ palette 3: hers while she is on the map */
   GLIDE_SUBPIXELS = 16,            /* positions are kept in 1/16 pixels */
@@ -1057,7 +1066,7 @@ static void childbed_colours(void)
   static const uint32_t to[3] = { 0x10D00, 0x10B00, HM_CGRAM_SHADOW };
   static const int hers[3] = { 6, 7, 5 };
   for (int c = 0; c < 3; c++) {
-    uint16_t colour = (uint16_t)hm_bus_rd16(g_ram, GODDESS_PALETTE + 2u * (uint32_t)hers[c]);
+    uint16_t colour = (uint16_t)hm_bus_rd16(g_ram, HM_ROM(GODDESS_PALETTE) + 2u * (uint32_t)hers[c]);
     int at = 256 + HER_PALETTE * 32 + 2 * (BED_HAIR + c);
     for (int k = 0; k < 3; k++) { g_ram[to[k] + at] = (uint8_t)colour; g_ram[to[k] + at + 1] = (uint8_t)(colour >> 8); }
     if (g_ppu) g_ppu->cgram[128 + HER_PALETTE * 16 + BED_HAIR + c] = colour;
@@ -1066,8 +1075,8 @@ static void childbed_colours(void)
 
 static bool slot_runs_idle(uint32_t at)
 {
-  int pc = slot16(at, SLOT_SCRIPT);                  /* somewhere in its two commands (6 bytes) */
-  return g_ram[at] && g_ram[at + SLOT_SCRIPT_BANK] == 0xB3 && pc >= IDLE_SCRIPT && pc < IDLE_SCRIPT + 6;
+  uint32_t pc = script_of(at);                       /* somewhere in its two commands (6 bytes) */
+  return g_ram[at] && pc >= IDLE_SCRIPT && pc < IDLE_SCRIPT + 6;
 }
 /* the slot as one of hers: a picture standing still, its object made by the
  * game on its next frame (flag $02) */
@@ -1083,8 +1092,7 @@ static void put(uint32_t at, int number, int sprite, int palette_xor, int x, int
   g_ram[at + SLOT_X] = (uint8_t)x; g_ram[at + SLOT_X + 1] = (uint8_t)(x >> 8);
   g_ram[at + SLOT_Y] = (uint8_t)y; g_ram[at + SLOT_Y + 1] = (uint8_t)(y >> 8);
   memcpy(&g_ram[at + SLOT_HOME_X], &g_ram[at + SLOT_X], 4);
-  g_ram[at + SLOT_SCRIPT] = (uint8_t)IDLE_SCRIPT; g_ram[at + SLOT_SCRIPT + 1] = (uint8_t)(IDLE_SCRIPT >> 8);
-  g_ram[at + SLOT_SCRIPT_BANK] = 0xB3;
+  set_script(at, IDLE_SCRIPT);
   g_ram[at + SLOT_NUMBER] = (uint8_t)number;
 }
 /* gone: the game drops its object (flag $40), and the slot is freed once
@@ -1136,6 +1144,7 @@ static void ending_elves(void)
 static void colours_in(int palette, uint32_t from)
 {
   static const uint32_t to[3] = { 0x10D00, 0x10B00, HM_CGRAM_SHADOW };
+  from = HM_ROM(from);                               /* a USA address: in another version, where it has them */
   for (int k = 0; k < 3; k++)
     for (int i = 0; i < 32; i++)
       g_ram[to[k] + 256 + palette * 32 + i] = hm_bus_rd8(g_ram, from + (uint32_t)i);

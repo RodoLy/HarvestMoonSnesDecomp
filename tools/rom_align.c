@@ -421,7 +421,7 @@ int main(int argc, char **argv)
           case REL8: case REL16: {
             int32_t uoff = len == 2 ? (int8_t)uv : (int16_t)uv, joff = len == 2 ? (int8_t)jv : (int16_t)jv;
             uint32_t ut = (uint32_t)((int64_t)pc + len + uoff), jt = (uint32_t)((int64_t)jo + len + joff);
-            if (uoff == joff && delta[ut] == delta[pc]) break;
+            if (uoff == joff && ut < nu && delta[ut] == delta[pc]) break;   /* (data read as code: a target off the ROM) */
             if (ut < nu && kind[ut] != MOVED && (uint32_t)((int64_t)ut + delta[ut]) == jt) moved++; else why = "branch";
             break;
           }

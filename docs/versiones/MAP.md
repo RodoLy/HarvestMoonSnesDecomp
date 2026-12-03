@@ -44,25 +44,53 @@ the ROM already points into the loaded ROM. Four cases:
    value read goes through `hm_rom_usa`.
 
 The native code that reads the ROM by itself does the same: the pause menu
-(`pause.c`: shelves, prices, the girls' faces) and `mods.c`.
+(`pause.c`: shelves, prices, the girls' and the suitors' faces), `mods.c`
+(the tile changes, their graphics, the sprite table), the host text box's
+font (`gamefont.c`), the wife's help (`wife.c`: her scripts and animation
+tables), the suitors (`suitors.c`) and the Goddess (`goddess.c`). Besides
+reading data (the sale table, colours, graphics), these two know some of the
+game's scripts by their address (the carpenter, the wedding, the pond's
+sparkles): the address found in an event slot goes through `hm_rom_usa`; a
+script they put in a slot (the feather seller, the Goddess at home) through
+`hm_rom_at`. What is named by its place in the ROM file goes through
+`hm_rom_file` (`hm_decomp.h`).
 
 ## How it was checked
 
 - **With the USA ROM nothing changes:** the four `scripts/` and the three test
-  saves (with the improvements on), against unchanged 1.0.0: every dump
-  (screen, WRAM, VRAM every 30 frames) and the saved game byte-identical.
-- **With the European ROM, frame by frame against USA:** the same scripts with
-  both ROMs, a picture every 30 frames. The only differences are the European
-  version's own content, each confirmed by putting the European byte into a
-  copy of the USA ROM, after which both match:
-  - the title's copyright line;
+  saves (with the improvements on), against unchanged `main` (with the male
+  suitors and the Goddess): all 5,025 dumps (screen, WRAM, VRAM every 30
+  frames) and the saved games byte-identical.
+- **With the European ROM, frame by frame against USA:** the same script with
+  both ROMs, a picture every 30 frames: the demo, a new game, actions,
+  nights, the three test saves and nine more scenarios (the four festivals,
+  the town, the crossroads, the ending, married life, a heart event): 5,185
+  frames. The only differences are the European version's own content:
+  - the title's graphics (its copyright lines);
   - the diary's day without "th" (the European version moves two boxes over it);
-  - item `$0B` does not make sound `$19` on a miss.
-- **The pause menu** (its pages, offscreen): the same with both.
+  - item `$0B` does not make sound `$19` on a miss;
+  - lines the European version corrects or rewords ("anything" whole where
+    the USA one breaks "a / nything", "weathercock", another line of the
+    grandmother's).
 
-Not covered: what the scripts do not reach (most dialogues, the festivals,
-the ending). The European version is PAL, but it plays here at 60 frames a
-second, with the USA timing.
+  The first three were confirmed by putting the European data into a copy
+  of the USA ROM, after which both match.
+- **The male suitors and the Goddess** (improvements on), also frame by
+  frame and with pictures while their text box is open: talking to the
+  carpenter and giving him something, the wedding with him, Ann's father's
+  heart event, the baby that comes when married to him, the wedding with the
+  Goddess, the married Goddess (at home, on the farm and blessing the field
+  with her sparkles) and the Golden Feather's seller. The same with both
+  ROMs, and so is what they say and add up (texts, love, flags). Without
+  these lookups the European version showed broken letters in that text box
+  and a gift to the carpenter added 4 instead of 20.
+- **The pause menu** (its pages, also the suitors' with their faces,
+  offscreen): the same with both.
+
+Not covered: what the scripts do not reach (most dialogues), the Goddess's
+pond scene (no test save has the pond open), dancing and the Star Night with
+a suitor, and the ending with one of them or with the Goddess. The European
+version is PAL, but it plays here at 60 frames a second, with the USA timing.
 
 ## The tools
 
@@ -70,6 +98,7 @@ second, with the USA timing.
 x86_64-w64-mingw32-clang -O2 -o rom_align.exe tools/rom_align.c
 rom_align usa.sfc other.sfc map.txt [--trace reads.bin report.txt] [--addrs list.txt]
           [--sites places.txt report.txt] [--translate places.txt out.txt] [--c-table out.inc name]
+          [--code first last [m8] [x8]]
 ```
 
 - `rom_align` anchors on 12-byte sequences found once in each ROM and grows
@@ -82,6 +111,10 @@ rom_align usa.sfc other.sfc map.txt [--trace reads.bin report.txt] [--addrs list
   one the chips read by DMA, and runs it over `scripts/` and the test saves.
 - `--sites` takes a per-line measurement (which source line read which byte):
   that is how the reads still missing a lookup were found.
+- `--code` disassembles the USA code in a range (for example `$80:8000
+  $84:FFFF`) and prints each instruction that is not the same thing in the
+  other ROM (another instruction, another value, an address that does not
+  point to the same thing).
 
 Generated here: `lecturas_*.txt` (what the game reads, by bank, and the
 stretches read that are not equal) and `constantes_*.txt` (the 101 ROM
@@ -96,12 +129,14 @@ encoding, font, line length, dakuten, the kana name screen), eight constants
 with **no place** (mostly text: season, weekday and suffix names in
 `calendar.c`, the diary lines in `video.c`, the text table at `$83:9BF6`),
 the launcher to accept it (its title is in kana), and its **RAM**:
-`rom_align --code` over banks ``-`` finds 1,820 instructions with
-another RAM address, nearly all in ``-`` and moved by `-`
-(`` is its ``). The C is consistent with the USA RAM, but the
-Japanese ROM's data that names a variable (event scripts, tables) would point
-at another one: it would need translating too. The European version has the
-same RAM as the USA one.
+`rom_align --code` over the code banks (`$80`-`$84`) finds 1,875
+instructions with another RAM address. 1,816 are variables moved down by
+`$20`, nearly all between `$08D5` and `$09B6` (the map to go to, `$098B` in
+the USA version, is `$096B` in the Japanese one); the rest is data read as
+code. The C is consistent with the USA RAM, but the Japanese ROM's data that
+names a variable (event scripts, tables) would point at another one: it
+would need translating too. The European version has the same RAM as the
+USA one.
 
 An experiment (the Japanese tables added to `romver.c`) gets through the
 Pack-In-Video logo, the intro and the title; on the title the logo is on the

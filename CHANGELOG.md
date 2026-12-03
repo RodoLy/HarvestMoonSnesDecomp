@@ -5,6 +5,7 @@
 ## Unreleased (branch `rom-europa`)
 
 - **Harvest Moon (Europe)** plays too: the launcher recognises the PAL cartridge and the game runs on its data (its title, its diary). The program follows the USA version and looks each of that ROM's tables up where the European one has it (`src/romver.c`, tables made by `tools/rom_align.c`). With the USA ROM nothing changes.
+- The improvements work with it too: the male suitors, the Goddess, your wife's help, the mods' tile changes and the pause menu (with the girls' and the suitors' faces) find their scripts, texts and pictures where the European ROM has them.
 - Windows: `build.bat` links WinHTTP, which the update check needs (without it the build stopped at the end).
 
 ## Unreleased (branch `male-suitors`)
@@ -66,6 +67,7 @@ cheats. Built on your own computer with `build.bat`.
 ## Sin publicar (rama `rom-europa`)
 
 - **Harvest Moon (Europa)** también se juega: el launcher reconoce el cartucho PAL y el juego corre sobre sus datos (su título, su diario). El programa sigue a la versión de EE. UU. y busca cada tabla de esa ROM donde la tiene la europea (`src/romver.c`, tablas hechas con `tools/rom_align.c`). Con la ROM de EE. UU. no cambia nada.
+- Las mejoras también funcionan con ella: los pretendientes hombres, la Diosa, la ayuda de tu esposa, los cambios de tiles de los mods y el menú de pausa (con las caras de las chicas y de los pretendientes) buscan sus guiones, textos y gráficos donde los tiene la ROM europea.
 - Windows: `build.bat` enlaza WinHTTP, que necesita la búsqueda de actualizaciones (sin eso la compilación fallaba al final).
 
 ## Sin publicar (rama `male-suitors`)

@@ -120,6 +120,14 @@ static inline uint32_t hm_rom_usa(uint32_t addr)
   return g_hm_rom_back ? hm_rom_shift(g_hm_rom_back, g_hm_rom_back_n, addr) : addr;
 }
 #define HM_ROM(usa) hm_rom_at(usa)
+/* The same for a place named by its USA file offset (LoROM: $80:8000 is 0),
+ * as the native code reads g_rom: the same data's file offset in the
+ * loaded ROM. */
+static inline uint32_t hm_rom_file(uint32_t usa_off)
+{
+  uint32_t a = hm_rom_at(0x800000 | (usa_off >> 15) << 16 | 0x8000 | (usa_off & 0x7FFF));
+  return ((a >> 16) & 0x3F) << 15 | (a & 0x7FFF);
+}
 
 /* The DMA registers $4300-$437F, while the checker runs a rewrite: a copy
  * of them taken before the call (the checker compares it with the real

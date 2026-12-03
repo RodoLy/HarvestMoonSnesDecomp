@@ -45,28 +45,56 @@ de la ROM ya apunta dentro de la ROM cargada. Eso deja cuatro casos:
    USA, así que el valor leído pasa por `hm_rom_usa`.
 
 Lo nativo que lee la ROM por su cuenta también traduce: el menú de pausa
-(`pause.c`: estantes, precios, caras de las chicas) y `mods.c`.
+(`pause.c`: estantes, precios, caras de las chicas y de los pretendientes),
+`mods.c` (los cambios de tiles, sus gráficos, la tabla de figuras), la fuente
+del cuadro de texto del programa (`gamefont.c`), la ayuda de la esposa
+(`wife.c`: sus guiones y tablas de animación), los pretendientes
+(`suitors.c`) y la Diosa (`goddess.c`). Estos dos, además de leer datos (la
+tabla de ventas, colores, gráficos), reconocen guiones del juego por su
+dirección (el carpintero, la boda, las chispas del estanque): la dirección
+que está en la casilla del evento pasa por `hm_rom_usa`; y la de un guion
+que ponen en una casilla (la vendedora de plumas, la Diosa en casa), por
+`hm_rom_at`. Para lo que se nombra por su lugar en el archivo de la ROM está
+`hm_rom_file` (`hm_decomp.h`).
 
 ## Cómo se comprobó
 
 - **Con la ROM de USA nada cambia:** los cuatro guiones de `scripts/` y tres
-  partidas de prueba con las mejoras activadas, contra la 1.0.0 sin cambios:
-  los 5 025 volcados (pantalla, RAM y VRAM cada 30 cuadros) y las partidas
-  guardadas, idénticos byte a byte.
+  partidas de prueba con las mejoras activadas, contra `main` sin cambios
+  (ya con los pretendientes y la Diosa): los 5 025 volcados (pantalla, RAM y
+  VRAM cada 30 cuadros) y las partidas guardadas, idénticos byte a byte.
 - **Con la europea, cuadro por cuadro contra USA:** el mismo guion con las
-  dos ROMs y una captura cada 30 cuadros (demo, partida nueva, acciones,
-  noches y tres partidas de prueba: 1 675 cuadros). Lo único
-  distinto es contenido propio de la europea, y cada caso se confirmó
-  poniendo en una copia de la ROM de USA el dato europeo: con eso las dos
-  quedan iguales.
-  - el título: la línea del copyright (sin la de Natsume, "LICENSED TO");
+  dos ROMs y una captura cada 30 cuadros: demo, partida nueva, acciones,
+  noches, tres partidas de prueba y nueve escenarios más (los cuatro
+  festivales, el pueblo, el cruce, el final, la casa de casados y un evento
+  de corazón): 5 185 cuadros. Lo único distinto es contenido propio de la
+  europea:
+  - el título: sus gráficos (la línea del copyright sin la de Natsume,
+    "LICENSED TO");
   - el diario: el día sin "th" (la europea corre dos recuadros para taparlo);
-  - el objeto `$0B` no hace el sonido `$19` al fallar.
-- **El menú de pausa** (sus páginas, en modo sin pantalla): igual con las dos.
+  - el objeto `$0B` no hace el sonido `$19` al fallar;
+  - textos que la europea corrige o reescribe ("anything" entero donde la de
+    USA corta "a / nything", "weathercock", otra frase de la abuela).
+
+  Los tres primeros se confirmaron poniendo en una copia de la ROM de USA el
+  dato europeo: con eso las dos quedan iguales.
+- **Los pretendientes y la Diosa** (mejoras activadas), también cuadro por
+  cuadro y con capturas mientras su cuadro de texto está abierto: hablar
+  con el carpintero y regalarle algo, la boda con él, el evento de corazón
+  del papá de Ann, el bebé que llega estando casado con él, la boda con la
+  Diosa, la Diosa casada (en casa, en la granja y bendiciendo el campo con
+  sus chispas) y la vendedora de la Pluma Dorada. Iguales con las dos ROMs,
+  y también lo que dicen y lo que suman (textos, cariño, banderas). Sin
+  estas traducciones, la europea mostraba letras rotas en ese cuadro de
+  texto y el regalo al carpintero sumaba 4 en vez de 20.
+- **El menú de pausa** (sus páginas, también la de los pretendientes con sus
+  caras, en modo sin pantalla): igual con las dos.
 
 Lo que esto no cubre: lo que los guiones no recorren (la mayoría de los
-diálogos, los festivales, el final). La europea es PAL, pero aquí se juega a
-60 cuadros por segundo, con los tiempos de la de USA.
+diálogos), la escena del estanque de la Diosa (ninguna partida de prueba lo
+tiene abierto), el baile y la Noche de Estrellas con un pretendiente, y el
+final con uno de ellos o con la Diosa. La europea es PAL, pero aquí se juega
+a 60 cuadros por segundo, con los tiempos de la de USA.
 
 ## Las herramientas
 
@@ -74,6 +102,7 @@ diálogos, los festivales, el final). La europea es PAL, pero aquí se juega a
 build\tools\llvm-mingw-...\bin\x86_64-w64-mingw32-clang.exe -O2 -o rom_align.exe tools\rom_align.c
 rom_align usa.sfc otra.sfc mapa.txt [--trace lecturas.bin informe.txt] [--addrs lista.txt]
           [--sites lugares.txt informe.txt] [--translate lugares.txt salida.txt] [--c-table salida.inc nombre]
+          [--code primera última [m8] [x8]]
 ```
 
 - `rom_align` toma como anclas las secuencias de 12 bytes que están una sola
@@ -88,6 +117,9 @@ rom_align usa.sfc otra.sfc mapa.txt [--trace lecturas.bin informe.txt] [--addrs 
   prueba.
 - `--sites` usa una medición por línea del código (qué línea leyó qué byte):
   así se encontraron las lecturas que faltaba traducir.
+- `--code` desensambla el código de USA en ese tramo (por ejemplo `$80:8000
+  $84:FFFF`) y muestra cada instrucción que no es lo mismo en la otra ROM
+  (otra instrucción, otro valor, una dirección que no apunta a lo mismo).
 
 Generados aquí: `lecturas_*.txt` (lo que lee el juego, por banco, y los
 tramos leídos que no son iguales) y `constantes_*.txt` (las 101 direcciones
@@ -112,12 +144,14 @@ El mismo método da la mayor parte del camino, pero además le falta:
   estaciones, días y sufijos (`calendar.c`), los renglones del diario
   (`video.c`) y la tabla de textos (`$83:9BF6`);
 - que el launcher la acepte (su título está en kana);
-- su **RAM**: `rom_align --code` sobre los bancos ``-`` muestra 1 820
-  instrucciones con otra dirección de RAM, casi todas en ``-`` y
-  corridas `-` (`` es su ``). El C es coherente con la RAM de
-  USA, pero los datos de la ROM japonesa que nombran una variable (guiones de
-  eventos, tablas) apuntarían a otra: habría que traducirlos también. La
-  europea tiene la misma RAM que la de USA.
+- su **RAM**: `rom_align --code` sobre los bancos de código (`$80`-`$84`)
+  muestra 1 875 instrucciones con otra dirección de RAM. 1 816 son variables
+  corridas `$20` hacia abajo, casi todas entre `$08D5` y `$09B6` (el mapa al
+  que se va, `$098B` en la de USA, es `$096B` en la japonesa); el resto son
+  datos leídos como código. El C es coherente con la RAM de USA, pero los
+  datos de la ROM japonesa que nombran una variable (guiones de eventos,
+  tablas) apuntarían a otra: habría que traducirlos también. La europea
+  tiene la misma RAM que la de USA.
 
 Un experimento (las tablas de la japonesa agregadas a `romver.c`) pasa el logo
 de Pack-In-Video, la intro y el título; en el título el logo está en la capa
