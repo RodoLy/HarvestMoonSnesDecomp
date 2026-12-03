@@ -342,6 +342,7 @@ void hm_SaveGameSlot(uint8_t *ram, HmRegs *r)
   r->x = 0x0F00;
   r->y = SAVE_LAST_SAVED;
   r->c = 1;
+  if (g_hm_slot_hook) g_hm_slot_hook(HM_SLOT_SAVED, slot == 0 ? 0 : 1);   /* the native build */
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -570,6 +571,7 @@ void hm_LoadGameSlot(uint8_t *ram, HmRegs *r)
   r->x = 0xF00;
   r->y = 0x1000;
   r->c = 1;
+  if (g_hm_slot_hook) g_hm_slot_hook(HM_SLOT_LOADED, slot == 0 ? 0 : 1);  /* the native build */
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -623,4 +625,5 @@ void hm_NewGameSetup(uint8_t *ram, HmRegs *r)
   hm_jsl(ram, r, RET_NEW_FARM, 0x82);
   hm_LoadDefaultFarmMap(ram, r);
   hm_rtl(ram, r);
+  if (g_hm_slot_hook) g_hm_slot_hook(HM_SLOT_NEW, -1);                    /* the native build */
 }

@@ -349,6 +349,12 @@ extern void (*g_hm_night_wife)(uint8_t *ram, bool done);
  * not know about as one it does (the male suitors' husband as the wife,
  * native/suitors.c). Off: the game as it is. */
 extern void (*g_hm_map_events)(uint8_t *ram, bool done);
+/* g_hm_slot_hook, when set (the native build; the checker leaves it NULL):
+ * called at the end of NewGameSetup (slot -1), LoadGameSlot and
+ * SaveGameSlot (slot 0 or 1), for what the host keeps beside a saved game
+ * (the farmer chosen: native/farmer.c) */
+enum { HM_SLOT_NEW, HM_SLOT_LOADED, HM_SLOT_SAVED };
+extern void (*g_hm_slot_hook)(int what, int slot);
 extern uint16_t (*g_hm_year_suffix)(uint16_t x, uint16_t rom_value);
 /* the loops' own entries the host needs (not checked on their own) */
 void hm_IntroDemoCheck(uint8_t *ram, HmRegs *r);    /* intro.c: the demo check */
