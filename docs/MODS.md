@@ -81,8 +81,9 @@ What to know:
   diary's line. The suitors, the Goddess, the wife's help, Endless game and
   the pause menu keep working with it (the routines a mod's code calls that
   it did not change still run as C, with their improvements).
-- A code mod runs a little slower than the C (about 15% with *Intuitive
-  Ranch Master*); still far below what a computer or phone can do.
+- The game still runs at 60 frames a second with a code mod: only the
+  computer's work per frame grows a little, and a frame takes well under a
+  millisecond of the 16.7 it has, so it can't be seen.
 - Save states belong to the mods they were made with (as before).
 
 ## Details

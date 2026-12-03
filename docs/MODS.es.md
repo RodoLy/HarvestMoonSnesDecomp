@@ -84,9 +84,9 @@ Lo que conviene saber:
   infinito y el menú de pausa siguen funcionando con él (las rutinas que el
   código del mod llama sin haberlas cambiado siguen corriendo en C, con
   sus mejoras).
-- Un mod de código corre un poco más lento que el C (cerca de 15 % con
-  *Intuitive Ranch Master*); igual muy por debajo de lo que puede una
-  computadora o un teléfono.
+- Con un mod de código el juego sigue a 60 cuadros por segundo: solo crece
+  un poco el trabajo de la computadora en cada cuadro, y un cuadro tarda
+  bastante menos de un milisegundo de los 16,7 que tiene, así que no se nota.
 - Los estados guardados son de los mods con los que se hicieron (como
   antes).
 
