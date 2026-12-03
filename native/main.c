@@ -51,6 +51,7 @@
 #include "wife.h"
 #include "goddess.h"
 #include "suitors.h"
+#include "farmer.h"
 
 enum { W = 256, W_MAX = 256 + 2 * WS_BUDGET, H = 224, SRAM_SIZE = 0x2000 };
 
@@ -1252,7 +1253,7 @@ static void menu_input(UiInput *in, uint16_t *prev, uint32_t *held_frames)
   if (pressed & B_B) in->back = true;
 }
 
-enum { MENU_LAUNCHER, MENU_PAUSE, MENU_WIFE, MENU_GODDESS, MENU_SUITOR };
+enum { MENU_LAUNCHER, MENU_PAUSE, MENU_WIFE, MENU_GODDESS, MENU_SUITOR, MENU_FARMER };
 /* HM_UI_TEST=keys (u d l r A B L R X Y, one every 10 frames; @x,y the
  * pointer there, ! a left click there, ~ a right click) and
  * HM_UI_SHOT=dir: the menus' pictures, for checking them without a screen */
@@ -1293,6 +1294,7 @@ static int run_menu(int kind, bool in_game)
   else if (kind == MENU_WIFE) wife_dialog_open();
   else if (kind == MENU_GODDESS) goddess_dialog_open();
   else if (kind == MENU_SUITOR) suitors_dialog_open();
+  else if (kind == MENU_FARMER) farmer_screen_open();
   else pause_open();
   if (in_game) { memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw; }
   set_fast(false);
@@ -1306,7 +1308,12 @@ static int run_menu(int kind, bool in_game)
     menu_input(&in, &prev, &held_frames);
     if (s_quit) quit_now();
     if (in_game) second_frame();
-    if (kind == MENU_WIFE) {
+    if (kind == MENU_FARMER) {
+      bool done = farmer_screen_update(&in);
+      memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+      farmer_screen_draw(s_ui, s_fw);
+      if (done) break;
+    } else if (kind == MENU_WIFE) {
       bool done = wife_dialog_update(&in);
       memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
       wife_dialog_draw(s_ui, s_fw);
@@ -1574,6 +1581,7 @@ static void end_of_frame(uint8_t *ram)
   if (s_mods && wife_dialog_wanted()) { run_menu(MENU_WIFE, true); native_set_pads(0, 0); }
   if (s_mods && goddess_dialog_wanted()) { run_menu(MENU_GODDESS, true); native_set_pads(0, 0); }
   if (s_mods && suitors_dialog_wanted()) { run_menu(MENU_SUITOR, true); native_set_pads(0, 0); }
+  if (s_mods && farmer_screen_wanted()) { run_menu(MENU_FARMER, true); native_set_pads(0, 0); }
   if (s_want_pause) {
     s_want_pause = false;
     if (g_cfg.pause_menu && pause_can_open()) { run_menu(MENU_PAUSE, true); native_set_pads(0, 0); }
@@ -1776,6 +1784,7 @@ static bool use_rom(const char *path)
   if (f) { size_t got = fread(s_sram, 1, SRAM_SIZE, f); (void)got; fclose(f); }
   memcpy(s_sram_saved, s_sram, SRAM_SIZE);
   bag_load();
+  farmer_set_rom(s_rom, s_rom_size, s_sram_path);            /* Jack's graphics, kept for the other farmers */
   return true;
 }
 bool host_running(void) { return s_booted; }
@@ -2027,6 +2036,7 @@ int main(int argc, char **argv)
   if (!s_headless && g_cfg.fullscreen && !g_cfg.mouse) SDL_HideCursor();
 
   g_hm_frame_hook = end_of_frame;
+  if (s_mods) g_hm_slot_hook = farmer_slot_hook;          /* the farmer, kept with each saved game */
   g_native_lag_frame = lag_frame;
   achievements_init();
   s_booted = true;
@@ -2044,6 +2054,7 @@ int main(int argc, char **argv)
     sram_save();
     native_hw_reset(s_rom, s_rom_size);
     mods_reset();
+    farmer_reset();
     s_want_launcher = s_want_pause = false; s_save_slot = s_load_slot = 0;
     boot();
     break;

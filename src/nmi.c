@@ -140,6 +140,7 @@ void (*g_hm_night_cows)(uint8_t *ram, bool done);
 void (*g_hm_map_events)(uint8_t *ram, bool done);
 uint8_t g_hm_bag[9], g_hm_bag_n[9];
 uint8_t g_hm_bag_diary[2][20];
+void (*g_hm_slot_hook)(int what, int slot);
 uint8_t g_hm_seeds_used[5];
 uint16_t (*g_hm_year_suffix)(uint16_t x, uint16_t rom_value);
 
