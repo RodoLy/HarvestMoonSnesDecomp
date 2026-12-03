@@ -10,6 +10,8 @@
  * lowers) her hearts by what the thing is worth, read from the game's own
  * sale table ($81:A094, the money a sale pays), and her favourites — the
  * dear ones — count much more. Later offerings that day only get a line.
+ * Each time she comes out of the water to say it, in her scene at the pond
+ * (as for the feather: see The proposal, below).
  *
  *   favourites  Fullmoon Berry, Large Milk, Cake
  *   disliked    Poison Mushroom
@@ -48,22 +50,33 @@
  * slot $13 (the one it gives a wife) holds her picture ($315 / $316, now
  * and then the other, as if breathing) running an idle script of the
  * game's own ($B3:8DED: wait a frame, again). Where:
- *   - about one day in four she spends at home: in the house all day;
- *   - the other days she is by the barn's door from 6:00 until 18:00, and
- *     at home after that;
- *   - and on those days, at midday (11:00 to 15:00, when the wives go to
+ *   - at home in the morning, until 9:00, and again from 18:00;
+ *   - by the barn's door from 9:00 until 18:00 (at home all day when it
+ *     rains or snows);
+ *   - and, out on the farm, at midday (11:00 to 15:00, when the wives go to
  *     their chores: Maria sweeps), she has her own: she floats over the
  *     field and blesses it, with the sparkles of her scene at the pond
  *     ($317, in slot $14, a child's: she has none). Only then.
  * She is a goddess: she does not walk, she floats. She bobs up and down
  * (a pixel or two, slowly) and glides from one of a few places to another
- * (around the barn's door; at home: the bed, the
- * table, the TV), resting a while at each. She
- * keeps still while the player is close, so she can be talked to.
+ * (around the barn's door), resting a while at each; at home she keeps to
+ * one place, by the table (in the house extended twice, the wives' own,
+ * and she comes out of the bedroom to it, as they would). She keeps still
+ * while the player is close, so she can be talked to.
  * Her pictures use OBJ palette 0 and her sparkles palette 3; with her as
  * the wife there is no other wife or child to need palette 3, so both are
  * drawn with it (the flip word's palette bits, $06 for her) and it is given
  * her colours while she is on the map.
+ *
+ * The town's days. The game only leaves the wife out of its festivals
+ * (each girl's script there skips the one married); the Goddess is never
+ * at them, so nothing changes there. On each of those days her first line
+ * is about it, and on Thanksgiving (winter 10) she gives the player a cake,
+ * as the wives do (text $292: in his hands, and 10 happiness more).
+ *
+ * Under 200 hearts (a poisoned offering or a few) she goes back to her
+ * spring, as a wife to her parents' house: she is not at home nor on the
+ * farm until offerings bring her back to 200.
  *
  * Everything she says, at the pond too (offerings, the hint, the
  * proposal), is in the game's own text box with its letter sound.
@@ -92,6 +105,7 @@ extern Ppu *g_ppu;
 #include "textbox.h"
 #include "ui.h"
 
+enum { LEAST_LOVE = 200 };            /* married, under it she goes back to her spring (as a wife to her parents) */
 #define SALE_TABLE 0x81A094            /* per item 3 bytes: its text, then the money */
 /* GODDESS_HINTED/ENGAGED/MARRIED: goddess.h. Engaged: the wedding is a week
  * after the proposal (the day of the last offering). */
@@ -168,10 +182,12 @@ static void say(const char *words)
   }
 }
 
+static bool s_offered;                               /* she comes out to answer (goddess_frame) */
 static void offer(uint8_t *ram, uint8_t item)
 {
   (void)ram;
   if (!g_cfg.goddess || item == 0) return;
+  s_offered = true;
   if (g_hm_goddess_flags & GODDESS_ENGAGED) {
     say("I'm getting ready for our wedding. See you soon!");
     return;
@@ -193,9 +209,16 @@ static void offer(uint8_t *ram, uint8_t item)
     return;
   }
   int tier = g_hm_goddess_hearts < 300 ? 0 : g_hm_goddess_hearts < 600 ? 1 : g_hm_goddess_hearts < 900 ? 2 : 3;
+  bool was_away = g_hm_goddess_hearts < LEAST_LOVE;
   g_hm_goddess_day = (uint16_t)today();
   add_hearts(d);
   say(kLines[tier][like]);
+  if (g_hm_goddess_flags & GODDESS_MARRIED) {          /* married: under 200 she keeps to her spring */
+    bool away = g_hm_goddess_hearts < LEAST_LOVE;
+    if (away && !was_away) say("I need some time at my spring... I won't be home for a while.");
+    else if (away) say("I'm not ready to come home yet.");
+    else if (was_away) say("...I've missed our home. I'll be waiting there for you.");
+  }
   if (g_hm_goddess_hearts >= 1000 && !(g_hm_goddess_flags & GODDESS_HINTED)) {
     g_hm_goddess_flags |= GODDESS_HINTED;
     say("...If you ever showed me a Golden Feather here, I might say something important.");
@@ -261,7 +284,16 @@ static void call_her_out(void)
   g_hm_slot_picture = scene_picture;
 }
 static bool s_feather_used;
-static void feather_used(void) { s_feather_used = true; }
+/* Promised to her (or wed), the feather is hers: the girls are not to see
+ * it. The game marks it shown ($7F1F5E bit $0040) for the girls' scripts
+ * of this frame (Event_FacePlayerIfSpokenTo) and clears it once they ran;
+ * taken back here, at once, they never do. */
+static void feather_used(void)
+{
+  s_feather_used = true;
+  if (g_cfg.goddess && (g_hm_goddess_flags & (GODDESS_ENGAGED | GODDESS_MARRIED)))
+    hm_wr16(g_ram, HM_FLAGS_5E, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_5E) & ~0x0040));
+}
 
 static bool facing_her_pond(void)
 {
@@ -296,6 +328,9 @@ static void propose(void)
   say("A Golden Feather... for me? Yes. Yes, I'll marry you! In a week, at the church.");
 }
 
+static void wedding_pose(void);
+static void married_pose(void);
+static void ending_pose(void);
 void goddess_frame(void)
 {
   g_hm_goddess_on = g_cfg.goddess;
@@ -304,7 +339,11 @@ void goddess_frame(void)
   g_hm_script_text = g_cfg.goddess ? scene_text : NULL;
   g_hm_night_wife = g_cfg.goddess ? night_wife : NULL;
   if (g_cfg.goddess && hm_diary_loaded(g_ram)) { seller_sunday(); golden_shown(); lend_for_ending(g_ram); }
-  if (g_cfg.goddess) bride_lift();
+  if (g_cfg.goddess) { bride_lift(); wedding_pose(); married_pose(); ending_pose(); }
+  if (s_offered) {                                   /* an offering: she comes out of her pond to answer */
+    s_offered = false;
+    if (g_cfg.goddess && hm_diary_loaded(g_ram) && s_scene == NO_SCENE) call_her_out();
+  }
   if (s_feather_used) {
     s_feather_used = false;
     if (g_cfg.goddess && hm_diary_loaded(g_ram) && facing_her_pond() && s_scene == NO_SCENE) {
@@ -394,6 +433,230 @@ static void bride_lift(void)
     g_ppu->oam[2 * i] = (uint16_t)(x | (y - BRIDE_LIFT) << 8);
   }
 }
+/* Her poses, drawn for the native build: the game has her only from the
+ * front, her hands together ($315). From the side (looking left; the
+ * object's flip looks right; her pointed ear over her hair, as from the front), from the back, and her eyes
+ * as the others': at home open, now and then shut (a blink); out on the
+ * farm her own, as the game draws her. Her object keeps the
+ * game's picture, two pieces of 16x16; its pieces' tiles in the picture
+ * chip's memory are written with the pose every frame (the front: the
+ * game's own, written back), and the flip set in its object list, after
+ * the game made it and before the frame is drawn (as bride_lift). One
+ * letter a pixel: the colour in her palette, '.' none; the rows from 14
+ * pixels over her feet' line (-14) down to 9 under it. */
+enum { POSE_FRONT, POSE_BLINK, POSE_OPEN, POSE_SIDE, POSE_SIDE_OPEN, POSE_BACK, POSES, POSE_TOP = -14 };
+static const char *const kPose[POSES][24] = {
+  { /* the game's own */
+    "......eeeee.....",
+    "....ee76667ee...",
+    "...e766363367e..",
+    "..e76366766367e.",
+    "..e63667776636e.",
+    ".e76367ccc76367e",
+    ".e7667cbabc7667e",
+    ".e677cbaaabc776e",
+    ".e6eebeeaeebee6e",
+    ".eebbcababacbbee",
+    ".e7eecbbebbcee7e",
+    ".e667ecbebce766e",
+    ".e67eeedddeee66e",
+    ".e7eff1ebe1ffe6e",
+    ".ee1ffebebeff1ee",
+    ".ee1febbebbef1ee",
+    ".e6eebbefebbee6e",
+    ".e6ebbe111ebbe6e",
+    ".e77ee1fff1ee77e",
+    "..ee11fffff11ee.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+  { /* her eyes shut as the others' */
+    "......eeeee.....",
+    "....ee76667ee...",
+    "...e766363367e..",
+    "..e76366766367e.",
+    "..e63667776636e.",
+    ".e76367ccc76367e",
+    ".e7667cbabc7667e",
+    ".e677cbaaabc776e",
+    ".e6ebbeeaeebbe6e",
+    ".eebbcabaabcbbee",
+    ".e7eecbbabbcee7e",
+    ".e667ecbcbce766e",
+    ".e67eeedddeee66e",
+    ".e7eff1ebe1ffe6e",
+    ".ee1ffebebeff1ee",
+    ".ee1febbebbef1ee",
+    ".e6eebbefebbee6e",
+    ".e6ebbe111ebbe6e",
+    ".e77ee1fff1ee77e",
+    "..ee11fffff11ee.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+  { /* her eyes open */
+    "......eeeee.....",
+    "....ee76667ee...",
+    "...e766363367e..",
+    "..e76366766367e.",
+    "..e63667776636e.",
+    ".e76367ccc76367e",
+    ".e7667cbabc7667e",
+    ".e677cbaaabc776e",
+    ".e6ebbebabebbe6e",
+    ".eebbcebabecbbee",
+    ".e7eecbbabbcee7e",
+    ".e667ecbcbce766e",
+    ".e67eeedddeee66e",
+    ".e7eff1ebe1ffe6e",
+    ".ee1ffebebeff1ee",
+    ".ee1febbebbef1ee",
+    ".e6eebbefebbee6e",
+    ".e6ebbe111ebbe6e",
+    ".e77ee1fff1ee77e",
+    "..ee11fffff11ee.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+  { /* from the side, looking left, her eye shut */
+    "......eeeee.....",
+    "....ee66666ee...",
+    "...e666677666e..",
+    "..e66667666767e.",
+    "..e66676667667e.",
+    "..ebbb76676667e.",
+    "..ebab76676767e.",
+    "..eaab7ee76767e.",
+    "..eeebbbbe6767e.",
+    "..eaabbbe76767e.",
+    "..eaabce676767e.",
+    "..ecbbe6676677e.",
+    "...eeb76676677e.",
+    "..ebbe76676767e.",
+    ".ebbaee6676767e.",
+    ".ebbbe1e676677e.",
+    "..eee1ffe67677e.",
+    "...e1fffe6677e..",
+    "...e1ffffe77e...",
+    "..e1ffffff1e....",
+    "..e1fffffff1e...",
+    ".e11ffffff11e...",
+    "..ee11fff11ee...",
+    "....eeeeeee.....",
+  },
+  { /* from the side, her eye open */
+    "......eeeee.....",
+    "....ee66666ee...",
+    "...e666677666e..",
+    "..e66667666767e.",
+    "..e66676667667e.",
+    "..ebbb76676667e.",
+    "..ebab76676767e.",
+    "..eeab7ee76767e.",
+    "..eaebbbbe6767e.",
+    "..eaabbbe76767e.",
+    "..eaabce676767e.",
+    "..ecbbe6676677e.",
+    "...eeb76676677e.",
+    "..ebbe76676767e.",
+    ".ebbaee6676767e.",
+    ".ebbbe1e676677e.",
+    "..eee1ffe67677e.",
+    "...e1fffe6677e..",
+    "...e1ffffe77e...",
+    "..e1ffffff1e....",
+    "..e1fffffff1e...",
+    ".e11ffffff11e...",
+    "..ee11fff11ee...",
+    "....eeeeeee.....",
+  },
+  { /* from the back */
+    "......eeeee.....",
+    "....ee66666ee...",
+    "...e6666666666e.",
+    "..e66666666666e.",
+    "..e66676667666e.",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7666766676667e",
+    ".e7766766676677e",
+    ".ee776766676677e",
+    ".e1e76766676e1ee",
+    ".e1fe7766677ef1e",
+    ".e1fe7766677ef1e",
+    "..e1fe76667ef1e.",
+    "...e1fe777ef1e..",
+    "..e1fffeeefff1e.",
+    "...e1fffffff1e..",
+    "..e11fffffff11e.",
+    "...ee11fff11ee..",
+    ".....eeeeeee....",
+  },
+};
+static void pose_tiles(uint16_t attr, int pose, int piece_y)   /* piece_y: -16 the upper piece, 0 the lower */
+{
+  int tile = attr & 0xFF, name = (attr >> 8) & 1;
+  uint32_t base = name ? PPU_objTileAdr2(g_ppu) : PPU_objTileAdr1(g_ppu);
+  for (int ty = 0; ty < 2; ty++)
+    for (int tx = 0; tx < 2; tx++) {
+      int t = ((tile + 16 * ty) & 0xF0) | ((tile + tx) & 0x0F);
+      uint32_t a = (base + (uint32_t)t * 16) & 0x7FFF;
+      for (int y = 0; y < 8; y++) {
+        int row = piece_y + 8 * ty + y - POSE_TOP;
+        uint8_t p[4] = { 0 };
+        for (int x = 0; x < 8; x++) {
+          char ch = row >= 0 && row < 24 ? kPose[pose][row][8 * tx + x] : '.';
+          int c = ch == '.' ? 0 : ch <= '9' ? ch - '0' : ch - 'a' + 10;
+          for (int b = 0; b < 4; b++) if (c >> b & 1) p[b] |= (uint8_t)(0x80 >> x);
+        }
+        g_ppu->vram[(a + y) & 0x7FFF] = (uint16_t)(p[0] | p[1] << 8);
+        g_ppu->vram[(a + 8 + y) & 0x7FFF] = (uint16_t)(p[2] | p[3] << 8);
+      }
+    }
+}
+/* her slot's two pieces (in her palette, around the slot) drawn in a pose */
+static void draw_pose(uint32_t slot, int palette, int pose, bool right)
+{
+  if (!g_ppu || !g_ram[slot]) return;
+  int sprite = slot16(slot, SLOT_SPRITE);
+  if (sprite != GODDESS_SPRITE && sprite != GODDESS_SPRITE + 1) return;
+  int sx = slot16(slot, SLOT_X) - hm_rd16(g_ram, HM_CAM_X), sy = slot16(slot, SLOT_Y) - hm_rd16(g_ram, HM_CAM_Y);
+  int found[2], n = 0;
+  for (int i = 0; i < 128 && n < 2; i++) {
+    uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
+    int x = pos & 0xFF, y = pos >> 8;
+    if (((attr >> 9) & 7) != palette || y >= 224) continue;
+    if (abs((int8_t)(uint8_t)(x - (sx - 8))) > 2 || y < sy - 40 || y > sy + 8) continue;
+    found[n++] = i;
+  }
+  if (n != 2) return;
+  int y0 = g_ppu->oam[2 * found[0]] >> 8, y1 = g_ppu->oam[2 * found[1]] >> 8;
+  int upper = y0 <= y1 ? found[0] : found[1], lower = y0 <= y1 ? found[1] : found[0];
+  pose_tiles(g_ppu->oam[2 * upper + 1], pose, -16);
+  pose_tiles(g_ppu->oam[2 * lower + 1], pose, 0);
+  for (int k = 0; k < 2; k++) {
+    int i = k ? lower : upper;
+    g_ppu->oam[2 * i + 1] = (uint16_t)((g_ppu->oam[2 * i + 1] & ~0x4000) | (right ? 0x4000 : 0));
+  }
+}
+static int s_pose = POSE_FRONT;
+static bool s_pose_right;
+static void wedding_pose(void)                 /* the bride's: turned to the groom (on her left) as the scene turns her */
+{
+  if (s_wedding != WEDDING_ON) return;
+  uint32_t bride = 0xB586u + 64u * SLOT_BRIDE;
+  draw_pose(bride, 0, slot16(bride, SLOT_SPRITE) == GODDESS_SPRITE + 1 ? POSE_SIDE : POSE_FRONT, false);
+}
 /* every frame; true while the wedding is being started or played */
 static bool wedding(uint8_t *ram)
 {
@@ -401,6 +664,7 @@ static bool wedding(uint8_t *ram)
   if (s_wedding == NO_WEDDING) {
     if (!(g_hm_goddess_flags & GODDESS_ENGAGED) || (g_hm_goddess_flags & GODDESS_MARRIED)) return false;
     if (today() < g_hm_goddess_day + 7 || map > 3 || !player_free()) return false;
+    if (ram[HM_HOUR] < 6 || ram[HM_HOUR] >= 18 || (hm_rd16(ram, HM_TIME_RUNNING) & 0x0002)) return false;   /* not as the day ends */
     if (hm_rd16(ram, HM_FLAGS_66) & 0x001F) return false;   /* married to a girl since: no wedding */
     /* as the girls' yes does it: her bit, then Event_TransitionToMap $2D */
     hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | LENT_WIFE));
@@ -430,7 +694,11 @@ static bool wedding(uint8_t *ram)
     }
   }
   if (s_wedding == WEDDING_ON) {
-    if (town) return true;
+    static unsigned home_frames;
+    if (town) { home_frames = 0; return true; }
+    bool dark = !g_ppu || PPU_forcedBlank(g_ppu) || PPU_brightness(g_ppu) < 15;
+    if (!player_free() || dark) home_frames = 0;
+    if (++home_frames < 30) return true;               /* the screen lit and the player free a moment first */
     /* the scene is over (the next morning at home) */
     s_wedding = NO_WEDDING;
     g_hm_slot_picture = NULL;
@@ -680,18 +948,93 @@ static void night_wife(uint8_t *ram, bool done)
 /* The ending (summer 30 of the third year, from the morning: StartEnding,
  * src/animals.c, event group $2E) walks the wife and her family through
  * the farm and the town by the wife's bit. For the Goddess, Maria's bit is
- * lent for the whole last day (the ending ends the game), and the wife's
- * hair (OBJ palette 3, the same sprites as in bed) is her green. */
+ * lent for the whole last day (the ending ends the game), and wherever its
+ * scenes show the wife (her pictures $2E2-$2EF: front, back, side, two
+ * each, then her gestures as the front, her chores as the side, her back;
+ * and her turned poses $233, $258-$259) they show the Goddess: her own
+ * picture ($315, through g_hm_slot_picture), drawn in the pose the wife's
+ * picture had (ending_pose, as the married poses: front, side as she
+ * faces, back), in her colours. */
 static bool s_lent_for_ending;
 static bool ending_day(uint8_t *ram)
 {
   return ram[HM_YEAR] == 2 && ram[HM_SEASON] == 1 && ram[HM_DAY] == 30;
 }
+static void ending_picture(uint8_t *ram, uint32_t at);
+enum { SLOTS = 0x20, WIFE_TURNED = 0x233, WIFE_TURNED_2 = 0x258,
+       ENDING_WIFE = 0x0010 };                 /* Eve's bit: her walk ends in the mountain's woods */
+static int8_t s_end_pose[SLOTS];          /* per slot: the pose of the wife's picture it shows, -1 none */
+static bool s_end_right[SLOTS];
+static bool s_end_elf[SLOTS];             /* per slot: one of her family (an elf) */
 static void lend_for_ending(uint8_t *ram)
 {
   if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram)) return;
   s_lent_for_ending = true;
-  hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | LENT_WIFE));
+  hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | ENDING_WIFE));
+  memset(s_end_pose, -1, sizeof s_end_pose);
+  memset(s_end_elf, 0, sizeof s_end_elf);
+  g_hm_slot_picture = ending_picture;
+}
+/* Her family in the ending is the Harvest Sprites: where Maria's people
+ * come (her parents at the house in the morning, $2DB-$2DE and $2E0-$2E1;
+ * and with two more, $293-$295 and $2C5-$2C9, waiting at their house in
+ * the town) the elves are, as at the wedding: front, back or side as they
+ * move (side flipped going right), standing still face front with a hop
+ * now and then; in her colours (OBJ palette 3: the elves' palette 5 XOR
+ * 6), which are theirs too. */
+static bool marias_people(int sprite)
+{
+  return (sprite >= 0x293 && sprite <= 0x295) || (sprite >= 0x2C5 && sprite <= 0x2C9) ||
+         (sprite >= 0x2DB && sprite <= 0x2DE) || (sprite >= 0x2E0 && sprite <= 0x2E1) ||
+         (sprite >= 0x27C && sprite <= 0x281) || (sprite >= 0x25C && sprite <= 0x25F);   /* (the woods': the old man, the carpenter) */
+}
+static int s_elf_x[SLOTS], s_elf_y[SLOTS];
+static unsigned s_end_frames;
+static void ending_elf(uint32_t at, unsigned n)
+{
+  int x = slot16(at, SLOT_X), y = slot16(at, SLOT_Y), dx = x - s_elf_x[n], dy = y - s_elf_y[n];
+  bool fresh = !s_end_elf[n];
+  s_end_elf[n] = true; s_elf_x[n] = x; s_elf_y[n] = y;
+  bool moving = !fresh && (dx || dy) && abs(dx) < 8 && abs(dy) < 8;
+  bool step = moving ? (s_end_frames / 8u) % 2u : ((s_end_frames + n * 13u) / 20u) % 4u == 0;
+  if (moving && abs(dx) >= abs(dy)) dress(at, ELF_SIDE + step, dx > 0, 6);
+  else if (moving && dy < 0) dress(at, ELF_BACK + step, false, 6);
+  else dress(at, ELF_FRONT + step, false, 6);
+}
+static void ending_picture(uint8_t *ram, uint32_t at)
+{
+  if (!s_lent_for_ending) return;
+  unsigned n = (at - 0xB586u) / 64u;
+  if (n >= SLOTS) return;
+  int sprite = slot16(at, SLOT_SPRITE), pose;
+  if (marias_people(sprite) || (s_end_elf[n] && sprite >= ELF_FRONT && sprite <= ELF_SIDE + 1)) { ending_elf(at, n); return; }
+  s_end_elf[n] = false;
+  if (sprite == WIFE_TURNED || sprite == WIFE_TURNED_2 || sprite == WIFE_TURNED_2 + 1) pose = POSE_SIDE;
+  else if (sprite >= 0x2E2 && sprite <= 0x2EF) {
+    int k = sprite - 0x2E2;
+    pose = k < 2 || (k >= 6 && k < 10) ? POSE_FRONT : k < 4 || k >= 14 ? POSE_BACK : POSE_SIDE;
+  } else {
+    if (sprite != GODDESS_SPRITE) s_end_pose[n] = -1;   /* someone else's now */
+    return;
+  }
+  s_end_pose[n] = (int8_t)pose;
+  s_end_right[n] = ram[at + SLOT_ANIMATION] & 0x40;      /* the side picture, flipped: facing right */
+  ram[at + SLOT_SPRITE] = (uint8_t)GODDESS_SPRITE; ram[at + SLOT_SPRITE + 1] = (uint8_t)(GODDESS_SPRITE >> 8);
+  ram[at + SLOT_FLAGS] |= 0x04;                          /* the picture changed */
+}
+static void ending_elves(void);
+/* every frame of the last day: her pieces drawn in their poses */
+static void ending_pose(void)
+{
+  ending_elves();
+  if (!s_lent_for_ending) return;
+  s_end_frames++;
+  for (unsigned n = 0; n < SLOTS; n++) {
+    uint32_t at = 0xB586u + 64u * n;
+    if (s_end_pose[n] < 0 || !g_ram[at] || slot16(at, SLOT_SPRITE) != GODDESS_SPRITE) continue;
+    for (int pal = 0; pal < 8; pal += HER_PALETTE)   /* her picture's own palette 0, or the wife's 3 */
+      draw_pose(at, pal, s_end_pose[n], s_end_pose[n] == POSE_SIDE && s_end_right[n]);
+  }
 }
 static bool expecting(uint8_t *ram)
 {
@@ -744,13 +1087,48 @@ static void put(uint32_t at, int number, int sprite, int palette_xor, int x, int
   g_ram[at + SLOT_SCRIPT_BANK] = 0xB3;
   g_ram[at + SLOT_NUMBER] = (uint8_t)number;
 }
-/* gone: the game drops its object (flag $40), and the slot is freed the
- * frame after */
+/* gone: the game drops its object (flag $40), and the slot is freed once
+ * it has (UpdateSlotSprite writes the last sprite, +18, when it runs the
+ * slot: it is marked $FFFF meanwhile). Freed before that, the object would
+ * stay on the map with nobody to drop it (frames the game runs no slots:
+ * a text box, a menu, the day's end). suitors.c frees its own (the same
+ * idle script) the same way, so neither frees the other's too soon. */
+enum { DROPPING = 0xFFFF };
 static void take_away(uint32_t at)
 {
   if (!slot_runs_idle(at)) return;
-  if (g_ram[at + SLOT_FLAGS] & 0x40) { g_ram[at + SLOT_IN_USE] = 0; return; }
+  if (g_ram[at + SLOT_FLAGS] & 0x40) {
+    if (slot16(at, SLOT_LAST_SPRITE) != DROPPING) g_ram[at + SLOT_IN_USE] = 0;
+    return;
+  }
   g_ram[at + SLOT_FLAGS] |= 0x40;
+  g_ram[at + SLOT_LAST_SPRITE] = g_ram[at + SLOT_LAST_SPRITE + 1] = 0xFF;
+}
+/* wanted again while being taken away: kept (not dropped yet), or freed to
+ * be put anew (dropped) */
+static void keep(uint32_t at)
+{
+  if (!slot_runs_idle(at) || !(g_ram[at + SLOT_FLAGS] & 0x40)) return;
+  if (slot16(at, SLOT_LAST_SPRITE) != DROPPING) { g_ram[at + SLOT_IN_USE] = 0; return; }
+  g_ram[at + SLOT_FLAGS] &= (uint8_t)~0x40;
+  memcpy(&g_ram[at + SLOT_LAST_SPRITE], &g_ram[at + SLOT_SPRITE], 2);
+}
+/* three more elves waiting at the fire in the woods (slots $19-$1B, still
+ * pictures, as the Imp's) */
+static const int kFireElves[][2] = { { 668, 520 }, { 572, 464 }, { 640, 536 } };
+static bool in_the_woods(void) { int m = g_ram[HM_MAP_ID]; return m >= 0x10 && m <= 0x13; }
+static void ending_elves(void)
+{
+  for (int i = 0; i < (int)(sizeof kFireElves / sizeof kFireElves[0]); i++) {
+    uint32_t at = 0xB586u + 64u * (0x19u + (unsigned)i);
+    if (!s_lent_for_ending || !in_the_woods()) { take_away(at); continue; }
+    if (!slot_runs_idle(at)) {
+      if (g_ram[at]) continue;                       /* the slot is the game's now */
+      put(at, 0x19 + i, ELF_FRONT, 6, kFireElves[i][0], kFireElves[i][1]);
+    }
+    bool step = ((s_end_frames + (unsigned)i * 29u) / 20u) % 4u == 0;
+    dress(at, ELF_FRONT + step, false, 6);
+  }
 }
 /* her colours in OBJ palette 3: in the colours the game shows ($7F:0D00,
  * copied to the picture chip's every frame, src/palette.c), the night's
@@ -778,6 +1156,15 @@ static const Spot kFieldSpots[] = { { 20 * 16, 34 * 16 }, { 24 * 16, 35 * 16 }, 
 static const Spot kHouseSpots[] = { { 0x60, 0x62 } };
 /* the doors she goes out and comes in by: the house's, inside, and the house's on the farm */
 static const Spot kHouseDoor = { 0x78, 0xC0 }, kFarmDoor = { 0x148, 0x1C0 };
+/* The house extended twice ($17) has its bedroom on the right, its wall to
+ * the kitchen open only along the bottom. The wives keep to it (in bed from
+ * 18:00; in the morning in the kitchen, by the table at (168, 120)): so does
+ * she. Each time she is put at home there, she comes out of it: from beside
+ * the bed, round the wall, to the wives' place by the table; and she goes
+ * out round the chair to the door. */
+enum { BIG_HOUSE = 0x17 };
+static const Spot kBedroomWay[] = { { 296, 136 }, { 296, 184 }, { 200, 184 } };
+static const Spot kBigHouseSpot = { 168, 120 }, kBigHouseOut = { 176, 184 };
 
 /* where she is now: 1 the farm, 2 the house, 0 neither (as the day goes) */
 static bool bad_weather(void)
@@ -821,15 +1208,36 @@ static const Line kMotherLines[] = {
   { 1, { { "Who knew a goddess could", "be this happy?" } } },
 };
 #define COUNT(a) (int)(sizeof (a) / sizeof (a)[0])
+/* the town's days: her first line that day (season, day) */
+enum { THANKSGIVING = 5 };
+static const struct { int season, day; Line line; } kFestivals[] = {
+  { 0, 1,  { 2, { { "Happy New Year, dear!" }, { "May the spring keep you", "well all year long." } } } },
+  { 0, 23, { 2, { { "It's the Flower Festival!", "Go on, dear, have fun." }, { "I'll watch from here.", "The flowers tell me", "everything anyway." } } } },
+  { 2, 12, { 2, { { "The Harvest Festival!", "The town gives thanks", "for the crops today." }, { "I'll bless ours while", "you're there." } } } },
+  { 2, 20, { 2, { { "The egg hunt is today!" }, { "I won't tell you where", "they hid them...", "I know, though." } } } },
+  { 3, 24, { 2, { { "It's the Star Night." }, { "Wherever you go tonight,", "look up. I'll be looking", "too." } } } },
+  { 3, 10, { 2, { { "It's Thanksgiving today.", "Here you are, dear:", "a cake, made by me!" }, { "Thank you for working so", "hard for us every day." } } } },
+};
+static const Line kHandsFull = { 1, { { "It's Thanksgiving! I have", "something for you... once", "your hands are free." } } };
+static int festival_today(void)
+{
+  for (int i = 0; i < COUNT(kFestivals); i++)
+    if ((g_ram[HM_SEASON] & 3) == kFestivals[i].season && g_ram[HM_DAY] == kFestivals[i].day) return i;
+  return -1;
+}
 
 static struct {
   int place;                       /* where she was put (her_place), 0 none */
   int map;                         /* the map of the last frame */
   bool leaving;                    /* off to the door, to go out or home */
+  bool past;                       /* leaving the big house: round the chair already */
+  int way;                         /* coming out of the bedroom: the next of kBedroomWay */
   bool hobby;                      /* blessing the field (midday, her farm days) */
   int x, y;                        /* where she floats, in 1/16 pixels */
   int spot, rest;                  /* the place she floats to; frames still resting */
   int day, talks;                  /* talks today, for the next line */
+  int festival_day;                /* the day her festival line (and Thanksgiving's cake) was said */
+  bool cake;                       /* the cake: given as her line closes */
   bool want_dialog;
   TextboxTalk talk;
   unsigned frame;
@@ -837,13 +1245,13 @@ static struct {
 
 /* the player's buttons, before the game reads them: A in front of her
  * opens her talk (and is kept from the game until let go) */
+static bool s_hold_a;               /* A kept from the game until let go */
 uint16_t goddess_pad(uint16_t pad)
 {
   static uint16_t prev;
-  static bool hold;
   bool pressed = (pad & B_A) && !(prev & B_A);
   prev = pad;
-  if (hold) { if (pad & B_A) return (uint16_t)(pad & ~B_A); hold = false; }
+  if (s_hold_a) { if (pad & B_A) return (uint16_t)(pad & ~B_A); s_hold_a = false; }
   if (!pressed || !g_cfg.goddess || !(g_hm_goddess_flags & GODDESS_MARRIED) || !slot_runs_idle(HER_SLOT)) return pad;
   if (!player_free() || (hm_rd16(g_ram, HM_FLAGS_5A) & 0x4000)) return pad;   /* a box is open */
   static const int ahead[4][2] = { { 0, 16 }, { 0, -16 }, { 16, 0 }, { -16, 0 } };
@@ -852,7 +1260,7 @@ uint16_t goddess_pad(uint16_t pad)
   int dx = slot16(HER_SLOT, SLOT_X) - fx, dy = slot16(HER_SLOT, SLOT_Y) - fy;
   if (dx < -12 || dx > 12 || dy < -12 || dy > 12) return pad;   /* not in front of her */
   G.want_dialog = true;
-  hold = true;
+  s_hold_a = true;
   return (uint16_t)(pad & ~B_A);
 }
 
@@ -877,9 +1285,21 @@ void goddess_dialog_open(void)
     return;
   }
   if (G.day != today()) { G.day = today(); G.talks = 0; }
+  int fest = festival_today();
+  if (fest >= 0 && G.festival_day != today()) {      /* the town's day: her line for it first */
+    const Line *l = &kFestivals[fest].line;
+    if (fest == THANKSGIVING && g_ram[HM_ITEM_ON_HAND]) l = &kHandsFull;   /* the cake later */
+    else { G.festival_day = today(); G.cake = fest == THANKSGIVING; }
+    memset(&G.talk, 0, sizeof G.talk);
+    G.talk.pages = l->pages;
+    for (int p = 0; p < l->pages; p++)
+      for (int i = 0; i < TEXTBOX_LINES; i++) G.talk.lines[p][i] = l->page[p][i];
+    textbox_talk_open(&G.talk);
+    return;
+  }
   bool farm = g_ram[HM_MAP_ID] <= 3;
   const Line *lines = farm ? kFarmLines : kHomeLines;
-  int n = farm ? COUNT(kFarmLines) : COUNT(kHomeLines);
+  int n = farm ? COUNT(kFarmLines) : COUNT(kHomeLines) - (g_ram[HM_HOUR] < AWAY_FROM);   /* "Rest well tonight": the last, at night */
   if (expecting(g_ram)) { lines = kExpectingLines; n = COUNT(kExpectingLines); }
   else if (a_mother(g_ram) && G.talks % 2 == 0) { lines = kMotherLines; n = COUNT(kMotherLines); }
   unsigned first = ((unsigned)today() * 2654435761u >> 16) % (unsigned)n;
@@ -904,6 +1324,15 @@ bool goddess_dialog_update(const UiInput *in)
   }
   bool over = textbox_talk_update(&G.talk, in);
   if (over) { s_said_pages = 0; memset(s_said, 0, sizeof s_said); }   /* heard */
+  if (over && G.cake) {                              /* Thanksgiving: the cake in his hands, as the wives give it */
+    G.cake = false;
+    g_ram[HM_ITEM_ON_HAND] = IT_CAKE;
+    g_hm_bag_take = 1;                             /* picked up from nowhere: the tile in front is left as it is */
+    s_hold_a = true;                               /* the A that closed her box: not a throw */
+    hm_wr16(g_ram, HM_PLAYER_ACTION, 4);
+    unsigned h = hm_rd16(g_ram, HM_HAPPINESS) + 10u;
+    hm_wr16(g_ram, HM_HAPPINESS, (uint16_t)(h > 999 ? 999 : h));
+  }
   return over;
 }
 void goddess_dialog_draw(uint32_t *dst, int w) { if (s_shop == SHOP_OPEN) shop_draw(dst, w); else textbox_talk_draw(&G.talk, dst, w); }
@@ -959,12 +1388,22 @@ static void move_slot(uint32_t at, int x, int y)
 enum {
   IMP_SPRITE = 0x308,
   WEDDING_GUEST_X = 424, WEDDING_GUEST_Y = 224,   /* the wedding: on the right, between the elves */
-  FAMILY_HOUSE_X = 206, FAMILY_HOUSE_Y = 182,   /* the ending: in front of the house, where her family waits */
+  WOODS_FIRE_X = 648, WOODS_FIRE_Y = 496,   /* the ending: by the fire in the woods, where her family waits */
   BEDSIDE_X = 336, BEDSIDE_Y = 120,    /* where a girl's family stands at the birth */
   TOWN_SQUARE = 0x05,
   NO_PALETTE = -1, IMP_PALETTE = 1,
 };
 static int s_imp_palette = NO_PALETTE;
+/* someone the game brings into the house (a slot below the wife's with a
+ * picture): its colours may be palette 1's, the Imp's; he waits outside */
+static bool visitor(void)
+{
+  for (uint32_t n = 0; n < 0x13; n++) {
+    uint32_t at = 0x0B586u + 0x40u * n;
+    if (g_ram[at] && (g_ram[at + SLOT_FLAGS] & 0x01)) return true;
+  }
+  return false;
+}
 
 static bool imp_place(uint8_t *ram, int *x, int *y)
 {
@@ -973,9 +1412,9 @@ static bool imp_place(uint8_t *ram, int *x, int *y)
     return true;
   }
   int map = ram[HM_MAP_ID];
-  if (in_childbed(ram) && map >= 0x15 && map <= 0x17) { *x = BEDSIDE_X; *y = BEDSIDE_Y; return true; }
-  if (s_lent_for_ending && map == TOWN_SQUARE) {     /* waiting at the family's house */
-    *x = FAMILY_HOUSE_X; *y = FAMILY_HOUSE_Y;
+  if (in_childbed(ram) && map >= 0x15 && map <= 0x17 && !visitor()) { *x = BEDSIDE_X; *y = BEDSIDE_Y; return true; }
+  if (s_lent_for_ending && map >= 0x10 && map <= 0x13) {   /* waiting with the elves at the fire, in the woods */
+    *x = WOODS_FIRE_X; *y = WOODS_FIRE_Y;
     return true;
   }
   return false;
@@ -990,6 +1429,7 @@ static void imp_tick(uint8_t *ram)
   }
   s_imp_palette = s_wedding == WEDDING_ON ? 0 : IMP_PALETTE;
   if (s_wedding != WEDDING_ON) colours_in(s_imp_palette, IMP_COLOURS);
+  keep(IMP_SLOT);
   if (!slot_runs_idle(IMP_SLOT)) {
     if (ram[IMP_SLOT]) return;                       /* the slot is the game's now */
     put(IMP_SLOT, 0x17, IMP_SPRITE, s_imp_palette, x, y);
@@ -1011,7 +1451,14 @@ static void float_frame(uint8_t *ram, bool hobby)
   int x = G.x / GLIDE_SUBPIXELS, y = G.y / GLIDE_SUBPIXELS - 2 - bob;   /* a little off the ground */
   move_slot(HER_SLOT, x, y);
   if (hobby && slot_runs_idle(SPARKLE_SLOT)) move_slot(SPARKLE_SLOT, x, y - 4);
-  int sprite = (G.frame % 150) < 12 ? GODDESS_SPRITE + 1 : GODDESS_SPRITE;
+  /* which way she floats: her pose (married_pose draws it) */
+  static int last_x = -1, last_y, still;
+  int vx = last_x < 0 ? 0 : G.x - last_x, vy = last_x < 0 ? 0 : G.y - last_y;
+  last_x = G.x; last_y = G.y;
+  if (abs(vx) > abs(vy) && abs(vx) > 2) { s_pose = POSE_SIDE; s_pose_right = vx > 0; still = 0; }
+  else if (abs(vy) > 2) { s_pose = vy < 0 ? POSE_BACK : POSE_FRONT; still = 0; }
+  else if (++still > 20) s_pose = POSE_FRONT;      /* resting: facing out */
+  int sprite = GODDESS_SPRITE;                       /* (her other picture, the blink, is drawn: married_pose) */
   if (slot16(HER_SLOT, SLOT_SPRITE) != sprite) {
     ram[HER_SLOT + SLOT_SPRITE] = (uint8_t)sprite; ram[HER_SLOT + SLOT_SPRITE + 1] = (uint8_t)(sprite >> 8);
     ram[HER_SLOT + SLOT_FLAGS] |= 0x04;
@@ -1021,6 +1468,19 @@ static void float_frame(uint8_t *ram, bool hobby)
     ram[SPARKLE_SLOT + SLOT_FLAGS] |= 0x04;
     ram[SPARKLE_SLOT + SLOT_LAST_SPRITE] ^= 1;       /* so the game redraws it */
   }
+}
+
+/* her pose, where she floats as a wife: at home her eyes open (a blink now
+ * and then), on the farm the game's own */
+static void married_pose(void)
+{
+  if (!g_cfg.goddess || !(g_hm_goddess_flags & GODDESS_MARRIED) || !slot_runs_idle(HER_SLOT)) return;
+  int map = g_ram[HM_MAP_ID];
+  bool home = map >= 0x15 && map <= 0x17, blink = (G.frame % 180) < 10;
+  int pose = s_pose;
+  if (home && s_pose == POSE_FRONT) pose = blink ? POSE_BLINK : POSE_OPEN;
+  if (home && s_pose == POSE_SIDE) pose = blink ? POSE_SIDE : POSE_SIDE_OPEN;
+  draw_pose(HER_SLOT, HER_PALETTE, pose, s_pose == POSE_SIDE && s_pose_right);
 }
 
 /* Her day, as a wife's: at home in the morning (in one place, floating),
@@ -1038,9 +1498,10 @@ void goddess_married_tick(uint8_t *ram)
   int map = ram[HM_MAP_ID];
   bool same_map = map == G.map;
   G.map = map;
-  int place = (g_hm_goddess_flags & GODDESS_MARRIED) && hm_diary_loaded(ram) ? her_place(map, ram[HM_HOUR]) : 0;
-  if (s_lent_for_ending) {                            /* the game's wife till the game ends */
-    childbed_colours();
+  int place = (g_hm_goddess_flags & GODDESS_MARRIED) && hm_diary_loaded(ram) && g_hm_goddess_hearts >= LEAST_LOVE ?
+              her_place(map, ram[HM_HOUR]) : 0;
+  if (s_lent_for_ending) {                            /* the game's wife till the game ends: in her colours */
+    her_colours();
     take_away(HER_SLOT); take_away(SPARKLE_SLOT); G.place = 0; G.leaving = false;
     return;
   }
@@ -1052,21 +1513,24 @@ void goddess_married_tick(uint8_t *ram)
   Spot door = map <= 3 ? kFarmDoor : kHouseDoor;
 
   /* her hour to go, with the player here: to the door first */
-  if (!place && G.place && same_map && slot_runs_idle(HER_SLOT)) G.leaving = true;
+  if (!place && G.place && same_map && slot_runs_idle(HER_SLOT) && !G.leaving) { G.leaving = true; G.past = false; }
   if (G.leaving) {
     if (place || !same_map || !slot_runs_idle(HER_SLOT)) G.leaving = false;   /* the player went off, or she stays */
     else {
       take_away(SPARKLE_SLOT);
       her_colours();
       G.frame++;
-      if (glide_to(door)) { take_away(HER_SLOT); G.place = 0; G.leaving = false; return; }
+      if (map == BIG_HOUSE && !G.past) G.past = glide_to(kBigHouseOut);
+      else if (glide_to(door)) { take_away(HER_SLOT); G.place = 0; G.leaving = false; return; }
       float_frame(ram, false);
       return;
     }
   }
   if (!place) { take_away(HER_SLOT); take_away(SPARKLE_SLOT); G.place = 0; return; }
 
+  keep(HER_SLOT);
   bool hobby = place == 1 && ram[HM_HOUR] >= HOBBY_FROM && ram[HM_HOUR] < HOBBY_TO;
+  if (hobby) keep(SPARKLE_SLOT);
   const Spot *spots = hobby ? kFieldSpots : place == 1 ? kFarmSpots : kHouseSpots;
   int n = hobby ? COUNT(kFieldSpots) : place == 1 ? COUNT(kFarmSpots) : COUNT(kHouseSpots);
   if (hobby != G.hobby) { G.hobby = hobby; G.spot = 0; G.rest = 0; }   /* off to the field, or back */
@@ -1075,6 +1539,8 @@ void goddess_married_tick(uint8_t *ram)
     bool by_the_door = G.place == 0 && same_map;     /* her hour came with the player here */
     G.place = place;
     Spot from = by_the_door ? door : spots[0];
+    G.way = COUNT(kBedroomWay);
+    if (place == 2 && map == BIG_HOUSE) { from = kBedroomWay[0]; G.way = 1; }   /* out of the bedroom */
     G.x = from.x * GLIDE_SUBPIXELS; G.y = from.y * GLIDE_SUBPIXELS;
     G.spot = by_the_door ? 0 : 1 % n; G.rest = by_the_door ? 0 : REST_FRAMES;
     if (!slot_runs_idle(HER_SLOT)) put(HER_SLOT, 0x13, GODDESS_SPRITE, HER_PALETTE ^ 0, from.x, from.y);
@@ -1084,7 +1550,10 @@ void goddess_married_tick(uint8_t *ram)
     put(SPARKLE_SLOT, 0x14, SPARKLE_SPRITE, 0, G.x / GLIDE_SUBPIXELS, G.y / GLIDE_SUBPIXELS - 4);
   her_colours();
   G.frame++;
-  if (n > 1) glide(spots, n);
+  if (place == 2 && map == BIG_HOUSE) {
+    if (G.way < COUNT(kBedroomWay)) { if (glide_to(kBedroomWay[G.way])) G.way++; }
+    else glide_to(kBigHouseSpot);
+  } else if (n > 1) glide(spots, n);
   else glide_to(spots[0]);                          /* home: her one place (or on her way to it) */
   float_frame(ram, hobby);
 }
