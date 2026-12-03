@@ -2,6 +2,11 @@
 
 *Español abajo.*
 
+## Unreleased (branch `player-heroine`)
+
+- **Choose your farmer** (Improvements, on): a new game starts with *Choose Your Farmer*, in the look of the game's boxes: Jack or any look in the `looks` folder, each standing and from the side. Each saved game keeps its farmer (in `<rom>.player`, next to the `.srm`).
+- **Farmer editor** (`tools/sprite_editor/index.html`): opens in a browser, nothing to install. It opens your ROM and puts one of the girls' heads (Maria, Ellen, Ann, Nina or Eve) on every frame of the player, with a hair colour none of them has, in Ellen's dress (her own pieces standing and walking, her colours on his overalls in every other pose) or Jack's overalls; then lets you touch up each frame in his 15 colours, and saves the look for `looks`.
+
 ## 1.5.1
 
 ### Fodder in the crop bag, stacks and hand feeding
@@ -105,6 +110,11 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar (rama `player-heroine`)
+
+- **Elige a tu granjero** (Mejoras, activada): una partida nueva empieza con *Choose Your Farmer*, con el estilo de los cuadros del juego: Jack o cualquier aspecto de la carpeta `looks`, cada uno de frente y de lado. Cada partida guardada recuerda a su granjero (en `<rom>.player`, junto a la `.srm`).
+- **Editor de granjeros** (`tools/sprite_editor/index.html`): se abre en el navegador, sin instalar nada. Abre tu ROM y pone la cabeza de una de las chicas (María, Ellen, Ann, Nina o Eve) en todos los cuadros del jugador, con un color de pelo que ninguna tiene, con el vestido de Ellen (sus propias piezas quieta y caminando, sus colores sobre el overol en las demás poses) o el overol de Jack; después deja retocar cada cuadro con sus 15 colores y guarda el aspecto para `looks`.
 
 ## 1.5.1
 
