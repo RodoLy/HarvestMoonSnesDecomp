@@ -2,6 +2,10 @@
 
 *Español abajo.*
 
+## Unreleased (RecompLauncher)
+
+- **RecompLauncher sets it all up**: `recomplauncher.json` takes the USA, European and Japanese ROMs, and the game's page has every option of `config.ini`: video, sound, language, the improvements (male suitors, the Goddess, the pause menu and its crop bag, longer days...), the cheats and the mods (`[Mods] On = *` turns on every folder in `mods/`, in name order). The diaries and save states go to the game's `saves` folder (`--saves <folder>`), so RecompLauncher can back them up; the first time, the ones next to the ROM are copied there (and left where they were).
+
 ## Unreleased (branch `crop-bag-states`)
 
 - **Save states keep the crop bag** ([#5](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/5)): loading a state puts back what the bag held at that moment, as it does with what lies on the map. Before, the bag kept what went into it after the state was saved, so an egg picked up and put in the bag was on the ground and in the bag at once. States saved with earlier builds still load (they carry no bag, so it stays as it is); states saved now do not load in earlier builds.
@@ -74,6 +78,10 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar (RecompLauncher)
+
+- **RecompLauncher lo configura todo**: `recomplauncher.json` acepta las ROMs USA, europea y japonesa, y la página del juego tiene todas las opciones de `config.ini`: video, sonido, idioma, las mejoras (pretendientes hombres, la Diosa, el menú de pausa y su mochila, días más largos...), los trucos y los mods (`[Mods] On = *` activa todas las carpetas de `mods/`, por nombre). Los diarios y estados van a la carpeta `saves` del juego (`--saves <carpeta>`), para que RecompLauncher pueda respaldarlos; la primera vez se copian ahí los que estén junto a la ROM (y se quedan donde estaban).
 
 ## Sin publicar (rama `crop-bag-states`)
 

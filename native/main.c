@@ -9,7 +9,7 @@
  * the frame's time, and the window waits for the next 1/60 s.
  *
  *   HarvestMoonNative [rom.sfc] [--scale N] [--fullscreen] [--no-vsync] [--sprite-limits]
- *                     [--no-launcher] [--script file --headless --dump-dir dir [--mods]]
+ *                     [--no-launcher] [--game rom] [--saves folder] [--script file --headless --dump-dir dir [--mods]]
  *
  * Around the game: a launcher (launcher.c: games, options, controls, the
  * improvements), the recompilation's improvements (mods.c), its pause menu
@@ -58,6 +58,7 @@ static uint32_t s_bg[W_MAX * H];          /* the game's last picture behind the 
 static int s_fw = W;                      /* the picture's width: 256, or wider for widescreen */
 static uint8_t s_sram[SRAM_SIZE], s_sram_saved[SRAM_SIZE];
 static char s_sram_path[1100], s_rom_path[1024];
+static char s_save_dir[1024];                /* --saves: the diaries and states there, not next to the ROM */
 static uint8_t *s_rom; static uint32_t s_rom_size, s_rom_crc;
 static bool s_headless, s_fast, s_quit, s_booted, s_mods = true;
 static bool s_bag_key;        /* the crop bag's key (Q, left trigger, middle button) */
@@ -1673,6 +1674,41 @@ static uint32_t crc32_of(const uint8_t *d, size_t n)
   for (size_t i = 0; i < n; i++) { c ^= d[i]; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1; }
   return c ^ 0xFFFFFFFFu;
 }
+/* --saves <folder> (RecompLauncher's, so it can back them up): the diary
+ * and the states of <rom>.sfc are <folder>/<rom>.srm, .st1 ... .st10. The
+ * first time, those found next to the ROM are copied there (and left). */
+static void copy_file(const char *from, const char *to)
+{
+  size_t n = 0;
+  void *d = SDL_LoadFile(from, &n);
+  if (!d) return;
+  SDL_IOStream *o = SDL_IOFromFile(to, "wb");
+  if (o) { SDL_WriteIO(o, d, n); SDL_CloseIO(o); }
+  SDL_free(d);
+}
+static void saves_moved(void)
+{
+  char old[1100], name[600];
+  snprintf(old, sizeof old, "%s", s_sram_path);
+  const char *b = strrchr(old, '/'), *b2 = strrchr(old, '\\');
+  if (b2 > b) b = b2;
+  snprintf(name, sizeof name, "%s", b ? b + 1 : old);
+  SDL_CreateDirectory(s_save_dir);
+  size_t l = strlen(s_save_dir);
+  bool sep = l && (s_save_dir[l - 1] == '/' || s_save_dir[l - 1] == '\\');
+  snprintf(s_sram_path, sizeof s_sram_path, "%s%s%s", s_save_dir, sep ? "" : "/", name);
+  SDL_PathInfo info;
+  if (SDL_GetPathInfo(s_sram_path, &info)) return;      /* moved already */
+  if (!SDL_GetPathInfo(old, &info)) return;             /* nothing to move */
+  copy_file(old, s_sram_path);
+  for (int slot = 1; slot <= 10; slot++) {
+    char from[1200], to[1200], ext[8];
+    snprintf(ext, sizeof ext, ".st%d", slot);
+    snprintf(from, sizeof from, "%.*s%s", (int)(strlen(old) - 4), old, ext);
+    snprintf(to, sizeof to, "%.*s%s", (int)(strlen(s_sram_path) - 4), s_sram_path, ext);
+    if (SDL_GetPathInfo(from, &info)) copy_file(from, to);
+  }
+}
 /* the ROM at `path` in use, with its battery RAM */
 static bool use_rom(const char *path)
 {
@@ -1692,6 +1728,7 @@ static bool use_rom(const char *path)
   char *dot = strrchr(s_sram_path, '.');
   if (dot && !strchr(dot, '/') && !strchr(dot, '\\')) *dot = 0;
   strncat(s_sram_path, ".srm", sizeof s_sram_path - strlen(s_sram_path) - 1);
+  if (s_save_dir[0]) saves_moved();
   memset(s_sram, 0, sizeof s_sram);
   FILE *f = fopen(s_sram_path, "rb");
   if (f) { size_t got = fread(s_sram, 1, SRAM_SIZE, f); (void)got; fclose(f); }
@@ -1795,6 +1832,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[i], "--widescreen")) cli_ws = true;
     else if (!strcmp(argv[i], "--wav") && i + 1 < argc) s_wav = fopen(argv[++i], "wb");
     else if (!strcmp(argv[i], "--game") && i + 1 < argc) rom_arg = argv[++i];   /* the ROM, named (as RecompLauncher passes it) */
+    else if (!strcmp(argv[i], "--saves") && i + 1 < argc) snprintf(s_save_dir, sizeof s_save_dir, "%s", argv[++i]);   /* (as RecompLauncher passes it) */
     else if (argv[i][0] != '-') rom_arg = argv[i];
   }
   if (s_headless && !cli_mods) {

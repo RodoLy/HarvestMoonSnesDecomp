@@ -241,7 +241,7 @@ void config_save(void)
             c->money, c->stamina, c->freeze_clock, c->stock, c->bags, c->weather);
     fprintf(f, "[Touch]\n# Controls: 0 shown when the screen is touched, 1 always, 2 never\nControls = %d\nSecondScreen = %d\n\n",
             c->touch, c->second_screen);
-    fprintf(f, "[Mods]\n# the folders in mods/ that are turned on, applied in this order\nOn = %s\n\n", c->mods_on);
+    fprintf(f, "[Mods]\n# the folders in mods/ that are turned on, applied in this order (* = all of them)\nOn = %s\n\n", c->mods_on);
     fprintf(f, "[Gamepad]\n# SDL gamepad button names: a (bottom), b (right), x (left), y (top),\n"
                "# back, start, leftshoulder, rightshoulder, dpup, dpdown, dpleft, dpright...\n");
     for (int i = 0; i < NBUTTONS; i++) {

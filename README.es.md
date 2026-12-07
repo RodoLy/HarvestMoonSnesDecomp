@@ -41,11 +41,16 @@ DasK) y es proyecto hermano de
 | **Linux** (x86_64) | [**HarvestMoon-1.0.0-Linux.tar.gz**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.0.0/HarvestMoon-1.0.0-Linux.tar.gz): descomprime y ejecuta `./HarvestMoonNative` | [ver abajo](#compilar-y-comprobar) |
 
 **O desde [RecompLauncher](https://recomplauncher.com)** (Windows, Mac,
-Linux): instala el juego, te pide tu ROM una vez, la revisa y arranca el
-juego directo, con pantalla completa, panorámica y tamaño de ventana en la
-página del juego. El archivo que le dice cómo es
+Linux): instala el juego, te pide tu ROM una vez (USA, Europa o Japón), la
+revisa y arranca el juego directo. Todas las opciones están también en la
+página del juego: video, idioma, las mejoras (pretendientes hombres, la Diosa,
+el menú de pausa y su mochila...), los trucos y los mods (todos los de la
+carpeta de mods, o ninguno). Guarda tus diarios y estados en la carpeta
+`saves` del juego, para poder respaldarlos (la primera vez copia ahí los que
+estén junto a tu ROM). El archivo que le dice cómo es
 [`recomplauncher.json`](recomplauncher.json), en cada descarga. A mano, el
-mismo arranque es `HarvestMoonNative --no-launcher --game "ruta/a/rom.sfc"`.
+mismo arranque es `HarvestMoonNative --no-launcher --game "ruta/a/rom.sfc"`
+(con `--saves "carpeta"` los diarios van ahí).
 Solo con control: **L3** (o Guía) abre el menú del juego, y la línea de
 abajo dice qué botones de tu control eligen y regresan.
 

@@ -1,76 +1,389 @@
 {
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "name": "Harvest Moon (SNES) Native",
   "repo": "RodoLy/HarvestMoonSnesDecomp",
-  "game": {
-    "kind": "iso",
-    "label": "Your Harvest Moon (USA) SNES ROM (.sfc or .smc, not zipped)",
-    "dumps": [
-      { "name": "USA", "size": 2097152, "crc32": "f829129e" }
-    ]
-  },
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Harvest Moon SNES ROM: USA, Europe or Japan (Bokujou Monogatari), .sfc or .smc, not zipped",
+      "help": "A copy of your own cartridge. The game's saves are kept with the game, not next to the ROM.",
+      "formats": [{ "type": "file", "extensions": ["sfc", "smc"] }],
+      "dumps": [
+        { "name": "USA", "size": 2097152, "crc32": "f829129e" },
+        { "name": "Europe", "size": 2097152, "crc32": "d54e1452" },
+        { "name": "Japan (Bokujou Monogatari)", "size": 2097152, "crc32": "d10c3cfa" }
+      ]
+    }
+  ],
   "start": {
     "program": ["HarvestMoonNative.exe", "HarvestMoonNative"],
-    "args": ["--no-launcher", "--game", "{game}"]
+    "args": ["--no-launcher", "--game", "{input:game}", "--saves", "{install}/saves"]
   },
-  "folders": {
-    "logs": [{ "path": "{install}" }]
-  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{install}/config.ini" }]
+    }
+  ],
+  "groups": [{ "id": "Video" }, { "id": "General" }, { "id": "Improvements" }, { "id": "Cheats" }, { "id": "Mods" }],
   "settings": [
     {
       "id": "fullscreen",
-      "label": "Fullscreen",
-      "help": "Start in fullscreen instead of the game's own setting.",
-      "in": "args",
+      "label": "Full screen",
+      "help": "The game over the whole screen (also F11 or Alt+Enter).",
+      "group": "Video",
       "choices": [
-        { "label": "Game's setting", "args": [] },
-        { "label": "Fullscreen", "args": ["--fullscreen"] }
-      ]
-    },
-    {
-      "id": "widescreen",
-      "label": "Widescreen",
-      "help": "Show more of the farm and town at the sides, as wide as the screen.",
-      "in": "args",
-      "choices": [
-        { "label": "Game's setting", "args": [] },
-        { "label": "Widescreen", "args": ["--widescreen"] }
-      ]
+        { "label": "Off", "set": { "Video/Fullscreen": "0" } },
+        { "label": "On", "set": { "Video/Fullscreen": "1" } }
+      ],
+      "defaults": { "Video/Fullscreen": "0" }
     },
     {
       "id": "scale",
       "label": "Window size",
-      "help": "How many times the SNES picture is enlarged in a window.",
-      "in": "args",
+      "help": "How many times the console's picture the window is (when it is not full screen).",
+      "group": "Video",
       "choices": [
-        { "label": "Game's setting", "args": [] },
-        { "label": "2x", "args": ["--scale", "2"] },
-        { "label": "3x", "args": ["--scale", "3"] },
-        { "label": "4x", "args": ["--scale", "4"] },
-        { "label": "5x", "args": ["--scale", "5"] }
-      ]
+        { "label": "x1", "set": { "Video/Scale": "1" } },
+        { "label": "x2", "set": { "Video/Scale": "2" } },
+        { "label": "x3", "set": { "Video/Scale": "3" } },
+        { "label": "x4", "set": { "Video/Scale": "4" } },
+        { "label": "x5", "set": { "Video/Scale": "5" } },
+        { "label": "x6", "set": { "Video/Scale": "6" } }
+      ],
+      "defaults": { "Video/Scale": "3" }
+    },
+    {
+      "id": "picture",
+      "label": "Picture",
+      "help": "Sharp: as large as the window allows, with no uneven pixels. Exact: whole multiples only, with a border. Smooth: the pixels' edges rounded, for a softer picture.",
+      "group": "Video",
+      "choices": [
+        { "label": "Sharp", "set": { "Video/ExactPixels": "0", "Video/SmoothPixels": "0" } },
+        { "label": "Exact pixels", "set": { "Video/ExactPixels": "1", "Video/SmoothPixels": "0" } },
+        { "label": "Smooth", "set": { "Video/ExactPixels": "0", "Video/SmoothPixels": "1" } }
+      ],
+      "defaults": { "Video/ExactPixels": "0", "Video/SmoothPixels": "0" }
+    },
+    {
+      "id": "filter",
+      "label": "Filter",
+      "help": "The look of an old TV. Scanlines: dark lines between the picture's rows. CRT: the lines plus the screen's red, green and blue stripes and its rounded glow. Green: four shades of green, as on the first handheld screens.",
+      "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "Video/Filter": "0" } },
+        { "label": "Scanlines", "set": { "Video/Filter": "1" } },
+        { "label": "CRT", "set": { "Video/Filter": "2" } },
+        { "label": "Green", "set": { "Video/Filter": "3" } }
+      ],
+      "defaults": { "Video/Filter": "0" }
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "help": "Shows more of the map at the sides instead of black bars, as wide as your screen. At a map's edge and in small rooms it looks like the original (4:3).",
+      "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "Video/Widescreen": "0" } },
+        { "label": "On", "set": { "Video/Widescreen": "1" } }
+      ],
+      "defaults": { "Video/Widescreen": "0" }
     },
     {
       "id": "vsync",
-      "label": "V-sync",
-      "help": "Turn it off only if the game stutters on your screen.",
-      "in": "args",
+      "label": "Vertical sync",
+      "help": "Frames follow the screen's refresh (smoothest on 60 Hz screens). Turned off by itself if the screen cannot keep up.",
+      "group": "Video",
       "advanced": true,
       "choices": [
-        { "label": "Game's setting", "args": [] },
-        { "label": "Off", "args": ["--no-vsync"] }
-      ]
+        { "label": "Off", "set": { "Video/VSync": "0" } },
+        { "label": "On", "set": { "Video/VSync": "1" } }
+      ],
+      "defaults": { "Video/VSync": "1" }
     },
     {
       "id": "sprite_limits",
-      "label": "Sprite flicker",
-      "help": "The SNES's own limit of sprites per line, with its flicker.",
-      "in": "args",
-      "advanced": true,
+      "label": "Sprites",
+      "help": "Without limit: no flicker when many things share a line. Console: its limit of 32 sprites a line, as on the SNES.",
+      "group": "Video",
       "choices": [
-        { "label": "Game's setting", "args": [] },
-        { "label": "Like the console", "args": ["--sprite-limits"] }
-      ]
+        { "label": "Without limit", "set": { "Video/SpriteLimits": "0" } },
+        { "label": "As the console", "set": { "Video/SpriteLimits": "1" } }
+      ],
+      "defaults": { "Video/SpriteLimits": "0" }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "help": "The sound's volume.",
+      "group": "General",
+      "slider": { "key": "Sound/Volume", "min": 0, "max": 100, "step": 10, "format": "%d" },
+      "defaults": { "Sound/Volume": "100" }
+    },
+    {
+      "id": "fast_forward",
+      "label": "Fast forward (Tab)",
+      "help": "How fast the game goes while Tab (or the gamepad's right trigger) is held. The music speeds up with it.",
+      "group": "General",
+      "choices": [
+        { "label": "x2", "set": { "General/FastForward": "2" } },
+        { "label": "x3", "set": { "General/FastForward": "3" } },
+        { "label": "x4", "set": { "General/FastForward": "4" } },
+        { "label": "x6", "set": { "General/FastForward": "6" } }
+      ],
+      "defaults": { "General/FastForward": "3" }
+    },
+    {
+      "id": "language",
+      "label": "Language",
+      "help": "The language of the program's menus, the pause menu and the improvements' lines (the game's own text is the ROM's).",
+      "group": "General",
+      "choices": [
+        { "label": "English", "set": { "General/Language": "en" } },
+        { "label": "Español", "set": { "General/Language": "es" } },
+        { "label": "Italiano", "set": { "General/Language": "it" } }
+      ],
+      "defaults": { "General/Language": "en" }
+    },
+    {
+      "id": "mouse",
+      "label": "Mouse controls",
+      "help": "Left click next to you uses the tool there, left click farther walks there, right click talks or picks up. The keyboard and the pad still work.",
+      "group": "General",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/MouseControls": "0" } },
+        { "label": "On", "set": { "Improvements/MouseControls": "1" } }
+      ],
+      "defaults": { "Improvements/MouseControls": "0" }
+    },
+    {
+      "id": "fast_text",
+      "label": "Fast text",
+      "help": "Dialogue is written 4 times faster, as if you held A all the time.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/FastText": "0" } },
+        { "label": "On", "set": { "Improvements/FastText": "1" } }
+      ],
+      "defaults": { "Improvements/FastText": "0" }
+    },
+    {
+      "id": "day_length",
+      "label": "Longer days",
+      "help": "The game clock runs slower. Normally a day (6:00 to 18:00) lasts 3 real minutes.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/DayLength": "0" } },
+        { "label": "1.5x (4.5 minutes)", "set": { "Improvements/DayLength": "1" } },
+        { "label": "2x (6 minutes)", "set": { "Improvements/DayLength": "2" } },
+        { "label": "3x (9 minutes)", "set": { "Improvements/DayLength": "3" } },
+        { "label": "4x (12 minutes)", "set": { "Improvements/DayLength": "4" } }
+      ],
+      "defaults": { "Improvements/DayLength": "0" }
+    },
+    {
+      "id": "pause_menu",
+      "label": "Pause menu (Harvest Moon 64 style)",
+      "help": "M key or right-stick click (R3): tools, the girls' hearts and your farm's status. The game is paused while it is open.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/PauseMenu": "0" } },
+        { "label": "On", "set": { "Improvements/PauseMenu": "1" } }
+      ],
+      "defaults": { "Improvements/PauseMenu": "0" }
+    },
+    {
+      "id": "crop_bag",
+      "label": "Crop bag",
+      "help": "Part of the pause menu. Q (left trigger, middle mouse button): what you carry goes into a bag of 9; with free hands, the last one comes out (or choose it in the menu's Inventory tab). Held a second at the shipping box, it ships them all, one by one.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/CropBag": "0" } },
+        { "label": "On", "set": { "Improvements/CropBag": "1" } }
+      ],
+      "when": { "Improvements/PauseMenu": "1" },
+      "defaults": { "Improvements/CropBag": "0" }
+    },
+    {
+      "id": "title_options",
+      "label": "OPTIONS on the title screen",
+      "help": "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens the program's options menu.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/TitleOptions": "0" } },
+        { "label": "On", "set": { "Improvements/TitleOptions": "1" } }
+      ],
+      "defaults": { "Improvements/TitleOptions": "0" }
+    },
+    {
+      "id": "endless",
+      "label": "Endless game",
+      "help": "The game no longer stops after Year 3: you watch the ending, then wake up on Summer 30 and keep farming through Year 4, 5 and beyond.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/Endless": "0" } },
+        { "label": "On", "set": { "Improvements/Endless": "1" } }
+      ],
+      "defaults": { "Improvements/Endless": "0" }
+    },
+    {
+      "id": "walk_crops",
+      "label": "Walk through crops",
+      "help": "Crops on the farm no longer block your way, so you can reach the middle of a 3x3 patch to water it. They sway as you pass.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/WalkThroughCrops": "0" } },
+        { "label": "On", "set": { "Improvements/WalkThroughCrops": "1" } }
+      ],
+      "defaults": { "Improvements/WalkThroughCrops": "0" }
+    },
+    {
+      "id": "one_seed",
+      "label": "One seed at a time",
+      "help": "A seed bag is 9 seeds: each use sows only the tile in front of you, in any order you like. The bag and the stamina go at the 9th seed.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/OneSeedAtATime": "0" } },
+        { "label": "On", "set": { "Improvements/OneSeedAtATime": "1" } }
+      ],
+      "defaults": { "Improvements/OneSeedAtATime": "0" }
+    },
+    {
+      "id": "wife_helps",
+      "label": "Your wife helps",
+      "help": "Married, with her ten hearts: talk to her twice in a day and she offers to help on the farm for a day, three or a week. Mornings, she feeds the animals and waters the crops (half of the work at most), then goes to her own midday chores.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/WifeHelps": "0" } },
+        { "label": "On", "set": { "Improvements/WifeHelps": "1" } }
+      ],
+      "defaults": { "Improvements/WifeHelps": "0" }
+    },
+    {
+      "id": "wife_clothes",
+      "label": "Her old clothes some days",
+      "help": "Married: some days (one in two) your wife wears the clothes she wore before the wedding, wherever she is.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/WifeOldClothes": "0" } },
+        { "label": "On", "set": { "Improvements/WifeOldClothes": "1" } }
+      ],
+      "defaults": { "Improvements/WifeOldClothes": "0" }
+    },
+    {
+      "id": "goddess",
+      "label": "The Goddess of Spring",
+      "help": "Throw something into her small pond on the mountain: the first offering each day raises her hearts by what it is worth, and her favourites much more. With her ten hearts and the house built up, a Golden Feather (5,000 G from the Blue Feather's seller, on Sundays in town) shown at her pond may get a yes, and a week later the wedding is in front of the church.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/HarvestGoddess": "0" } },
+        { "label": "On", "set": { "Improvements/HarvestGoddess": "1" } }
+      ],
+      "defaults": { "Improvements/HarvestGoddess": "0" }
+    },
+    {
+      "id": "male_suitors",
+      "label": "Male suitors",
+      "help": "Five men of the town can be courted as the girls are: Eve's fan, a carpenter, Ann's father and the two shipping workers. Talk to them and give them things; at five hearts someone comes to the farm with his heart event; ask him to dance at the festivals; at ten hearts show him the Blue Feather. Then the wedding, his days on the farm, a baby and the ending with him.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/MaleSuitors": "0" } },
+        { "label": "On", "set": { "Improvements/MaleSuitors": "1" } }
+      ],
+      "defaults": { "Improvements/MaleSuitors": "0" }
+    },
+    {
+      "id": "money",
+      "label": "Infinite money",
+      "help": "Keeps your money at the most the game allows: 9,999,990 G.",
+      "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "Cheats/Money": "0" } },
+        { "label": "On", "set": { "Cheats/Money": "1" } }
+      ],
+      "defaults": { "Cheats/Money": "0" }
+    },
+    {
+      "id": "stamina",
+      "label": "Infinite stamina",
+      "help": "Your stamina is always topped up: you never get tired.",
+      "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "Cheats/Stamina": "0" } },
+        { "label": "On", "set": { "Cheats/Stamina": "1" } }
+      ],
+      "defaults": { "Cheats/Stamina": "0" }
+    },
+    {
+      "id": "freeze_clock",
+      "label": "Stop the clock",
+      "help": "Time does not pass during the day. Going to bed still moves on to the next day.",
+      "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "Cheats/FreezeClock": "0" } },
+        { "label": "On", "set": { "Cheats/FreezeClock": "1" } }
+      ],
+      "defaults": { "Cheats/FreezeClock": "0" }
+    },
+    {
+      "id": "stock",
+      "label": "Infinite lumber and fodder",
+      "help": "Keeps the lumber and the fodder in the silo at 999 (the game's maximum).",
+      "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "Cheats/Stock": "0" } },
+        { "label": "On", "set": { "Cheats/Stock": "1" } }
+      ],
+      "defaults": { "Cheats/Stock": "0" }
+    },
+    {
+      "id": "bags",
+      "label": "Infinite seeds and feed",
+      "help": "Seed and feed bags you already have are refilled to 99.",
+      "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "Cheats/Bags": "0" } },
+        { "label": "On", "set": { "Cheats/Bags": "1" } }
+      ],
+      "defaults": { "Cheats/Bags": "0" }
+    },
+    {
+      "id": "weather",
+      "label": "Weather",
+      "help": "Choose the weather of ordinary days. Festivals are left alone.",
+      "group": "Cheats",
+      "choices": [
+        { "label": "As the game", "set": { "Cheats/Weather": "0" } },
+        { "label": "Always sunny", "set": { "Cheats/Weather": "1" } },
+        { "label": "Always rain (snow in winter)", "set": { "Cheats/Weather": "2" } },
+        { "label": "No hurricanes or storms", "set": { "Cheats/Weather": "3" } }
+      ],
+      "defaults": { "Cheats/Weather": "0" }
+    },
+    {
+      "id": "mods",
+      "label": "Mods",
+      "help": "The mods in the mods folder (Open the mods folder: one folder per mod, with its .ips or .bps patches). All: every one, in name order. To choose some of them and their order, use the game's menu (Esc, Mods).",
+      "group": "Mods",
+      "choices": [
+        { "label": "Off", "set": { "Mods/On": "" } },
+        { "label": "All in the mods folder", "set": { "Mods/On": "*" } }
+      ],
+      "defaults": { "Mods/On": "" }
     }
+  ],
+  "saves": ["{install}/saves"],
+  "folders": {
+    "saves": [{ "path": "{install}/saves" }],
+    "mods": [{ "path": "{install}/mods" }],
+    "logs": [{ "path": "{install}" }]
+  },
+  "actions": [
+    { "id": "open_saves", "label": "Open the saves folder", "open": "saves" },
+    { "id": "open_mods", "label": "Open the mods folder", "open": "mods" },
+    { "id": "open_logs", "label": "Open the logs folder", "open": "logs" }
   ]
 }

@@ -21,7 +21,7 @@
  * the CRC of the ROM they were made for and are checked against it.
  *
  * The mods turned on are kept in config.ini ([Mods] On, their folders in
- * the order they are applied).
+ * the order they are applied; "*": every folder there, in name order).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,6 +81,8 @@ static void read_ini(ModPack *m)
   fclose(f);
 }
 
+/* On = * (as RecompLauncher sets it): every folder in mods/, in name order */
+static bool all_on(void) { return !strcmp(g_cfg.mods_on, "*"); }
 /* is `folder` in the ';' list? its place (0...), or -1 */
 static int place_in(const char *list, const char *folder)
 {
@@ -127,7 +129,7 @@ int modpack_scan(void)
   }
   SDL_free(names);
   qsort(s_packs, (size_t)s_n, sizeof s_packs[0], by_name);
-  for (int i = 0; i < s_n; i++) s_packs[i].on = place_in(g_cfg.mods_on, s_packs[i].folder) >= 0;
+  for (int i = 0; i < s_n; i++) s_packs[i].on = all_on() || place_in(g_cfg.mods_on, s_packs[i].folder) >= 0;
   return s_n;
 }
 int modpack_count(void) { return s_n; }
@@ -136,6 +138,13 @@ const ModPack *modpack_get(int i) { return i >= 0 && i < s_n ? &s_packs[i] : NUL
 void modpack_set(int i, bool on)
 {
   if (i < 0 || i >= s_n) return;
+  if (all_on()) {                                /* "every one": the list it stands for, then the change */
+    g_cfg.mods_on[0] = 0;
+    for (int k = 0; k < s_n; k++) {
+      size_t o = strlen(g_cfg.mods_on);
+      if (o + strlen(s_packs[k].folder) + 2 < sizeof g_cfg.mods_on) { if (o) strcat(g_cfg.mods_on, ";"); strcat(g_cfg.mods_on, s_packs[k].folder); }
+    }
+  }
   ModPack *m = &s_packs[i];
   char out[sizeof g_cfg.mods_on] = "";
   /* the list without it, then (when on) it at the end */
@@ -305,7 +314,13 @@ int modpack_apply(uint8_t **rom, uint32_t *size, char *err, size_t n)
   if (!g_cfg.mods_on[0]) return 0;
   modpack_scan();
   int done = 0;
-  const char *p = g_cfg.mods_on;
+  char every[sizeof g_cfg.mods_on] = "";
+  if (all_on())
+    for (int k = 0; k < s_n; k++) {
+      size_t o = strlen(every);
+      if (o + strlen(s_packs[k].folder) + 2 < sizeof every) { if (o) strcat(every, ";"); strcat(every, s_packs[k].folder); }
+    }
+  const char *p = all_on() ? every : g_cfg.mods_on;
   while (*p) {
     const char *e = strchr(p, ';');
     char folder[128];
