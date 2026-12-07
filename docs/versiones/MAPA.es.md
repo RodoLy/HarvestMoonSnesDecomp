@@ -16,6 +16,12 @@ ya se juega.
 
 Ninguna ROM ni pedazo de ella está en el repo: solo direcciones.
 
+**Cambiar de ROM**, en el menú del launcher, pasa de una a otra, también en
+pleno juego: el juego empieza de nuevo con la otra ROM, como tras un RESET.
+Pasar de la ROM USA a la japonesa, y de la japonesa a la europea, da los
+mismos cuadros y la misma WRAM que reiniciar con esa ROM (390 cuadros cada
+una).
+
 ## Cómo funciona (`src/romver.c`)
 
 - `hm_rom_select` mira la suma de verificación de la cabecera de la ROM

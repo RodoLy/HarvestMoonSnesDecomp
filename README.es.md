@@ -28,7 +28,8 @@ DasK) y es proyecto hermano de
 > [!IMPORTANT]
 > **Necesitas tu propia copia legal de Harvest Moon (USA o Europa) o de Bokujou Monogatari (Japón).** No se incluye
 > la ROM ni nada sacado de ella: la primera vez el programa te pide tu
-> copia, la revisa y la recuerda. Por favor no pidas ROMs.
+> copia, la revisa y la recuerda (**Cambiar de ROM**, en su menú, juega
+> otra). Por favor no pidas ROMs.
 
 **[⬇ Descargar la v1.0.0](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/tag/v1.0.0)** (todas las versiones: [Releases](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases)) · Novedades: [CHANGELOG.md](CHANGELOG.md)
 

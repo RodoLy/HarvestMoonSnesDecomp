@@ -15,6 +15,12 @@ somewhere else. This is how each piece is found, and what plays already.
 
 No ROM, nor any piece of one, is in the repository: only addresses.
 
+The launcher's **Change ROM** goes from one to another, also in the game:
+the game starts again with the other ROM, as after a RESET. Changing from
+the USA ROM to the Japanese one, and from the Japanese to the European
+one, gives the same frames and WRAM as restarting with that ROM (390
+frames each).
+
 ## How it works (`src/romver.c`)
 
 - `hm_rom_select` looks at the loaded ROM's header checksum (`$FFDC-$FFDF`,

@@ -5,10 +5,11 @@
  * sunny day; in the game it opens over the last picture
  * (Escape, the pad's L3 or Guide button, or OPTIONS on the title screen)
  * with the game standing still. Its pages:
- *   (the first time, when no ROM is found) Choose your ROM: the ROMs
- *                 found next to the program (and in roms/), or any other
- *                 picked with the system's file window; each is checked
- *                 (its header, its CRC) and the choice is remembered.
+ *   Change ROM    (by itself the first time, when no ROM is found) the
+ *                 ROMs found next to the program (and in roms/), or any
+ *                 other picked with the system's file window; each is
+ *                 checked (its header, its CRC) and the choice is
+ *                 remembered. In the game another one starts it again.
  *   Options       window, full screen, the picture, vsync, widescreen,
  *                 sprites, volume, fast forward, language.
  *   Controls      the keys and the gamepad's buttons for each SNES button,
@@ -78,6 +79,7 @@ static struct {
   int confirm_arg;
   Game games[40];
   int ngames;
+  bool no_rom;            /* the ROM page is open because there is none yet: Quit on it, and nothing to go back to */
   int slot;
   uint32_t frame;
   Item items[48];
@@ -163,6 +165,7 @@ bool launcher_rom_ok(const char *path, char *out, size_t n)
   if (out) snprintf(out, n, "%s", verdict_text(g.verdict));
   return g.verdict >= 1;
 }
+static bool have_rom(void) { return g_cfg.rom[0] && launcher_rom_ok(g_cfg.rom, NULL, 0); }
 static void add_game(const char *path)
 {
   if (L.ngames == (int)(sizeof L.games / sizeof L.games[0])) return;
@@ -348,6 +351,7 @@ static void build(void)
     } else {
       add(K_ACTION, A_PLAY, T("Play"), T("Start Harvest Moon with your ROM."));
     }
+    add(K_ACTION, A_GAMES, T("Change ROM"), T("Play another ROM (USA, Europe or Japan), next to the program or in another folder. Each one has its own diaries."));
     add(K_ACTION, A_OPTIONS, T("Options"), T("Window, full screen, the picture, widescreen, sound, fast forward and language."));
     add(K_ACTION, A_CONTROLS, T("Controls"), T("The keys and the gamepad's buttons. Connect a gamepad (USB or Bluetooth) at any time: it appears here."));
     add(K_ACTION, A_MODS, T("Improvements"), T("Fast text, longer days, a pause menu with a crop bag, walking through crops, your wife's help, an endless game and cheats."));
@@ -364,7 +368,7 @@ static void build(void)
       it->dim = g->verdict <= 0;
     }
     add(K_ACTION, A_BROWSE, T("Look for another file..."), T("Open the system's file window to pick a ROM (.sfc or .smc) anywhere on this computer."));
-    add(K_ACTION, A_QUIT, T("Quit"), T("Close the program."));
+    if (L.no_rom) add(K_ACTION, A_QUIT, T("Quit"), T("Close the program."));
     break;
   case P_OPTIONS:
 #ifndef SDL_PLATFORM_ANDROID
@@ -500,6 +504,7 @@ static void go(int page)
   if (L.sel[page] < 0) L.sel[page] = 0;
   if (page == P_GAMES) {          /* the chosen one under the cursor */
     for (int i = 0; i < L.ngames; i++) if (!strcmp(L.games[i].path, g_cfg.rom)) L.sel[page] = i;
+    L.no_rom = !have_rom();
   }
 }
 static void confirm(int what, int arg) { L.confirm = what; L.confirm_arg = arg; L.confirm_sel = 1; }
@@ -508,13 +513,13 @@ static void choose_game(int i)
 {
   Game *g = &L.games[i];
   if (g->verdict < 1) { host_toast(verdict_text(g->verdict)); return; }
-  bool changed = strcmp(g->path, g_cfg.rom) != 0;
-  if (L.in_game && changed && strcmp(g->path, host_rom())) { confirm(A_GAME, i); return; }
+  if (L.in_game && strcmp(g->path, host_rom())) { confirm(A_GAME, i); return; }   /* not the one playing: it starts again */
   snprintf(g_cfg.rom, sizeof g_cfg.rom, "%s", g->path);
   config_save();
-  if (!L.in_game) { L.page = P_MAIN; L.sel[P_MAIN] = 0; }
+  L.no_rom = false;
+  L.page = P_MAIN;
+  if (!L.in_game) L.sel[P_MAIN] = 0;   /* on Play */
 }
-static bool have_rom(void) { return g_cfg.rom[0] && launcher_rom_ok(g_cfg.rom, NULL, 0); }
 
 static void activate(Item *it, int dir)
 {
@@ -791,7 +796,7 @@ int launcher_update(const UiInput *in)
   }
   if (act_result) return act_result;
   if (in->back || in->rclick) {
-    if (L.page == P_GAMES && !have_rom()) { /* there is nothing to go back to yet */ }
+    if (L.page == P_GAMES && L.no_rom) { /* there is nothing to go back to yet */ }
     else if (L.page != P_MAIN) { L.page = P_MAIN; }
     else if (L.in_game) return LA_PLAY;
   }
@@ -842,8 +847,14 @@ static void draw_main(void)
   int bw = 0;
   for (int i = 0; i < L.nitems; i++) { int w = ui_text_w(UI_BODY, L.items[i].label); if (w > bw) bw = w; }
   bw += 34;
-  int rows = L.nitems, rh = 13;
-  int by = 54, bh = 12 + rows * rh;
+  /* between the title (down to 47) and the text box (from 176): the rows 13
+   * pixels apart, or closer when the game's longer list, or the new-version
+   * sign under it (5 pixels down, 22 tall), would not fit */
+  int rows = L.nitems, under = banner_on() ? 27 : 0;
+  int rh = 13, by = 54;
+  if (by + 12 + rows * rh + under > 173) by = 52;
+  while (rh > 11 && by + 12 + rows * rh + under > 173) rh--;
+  int bh = 12 + rows * rh;
   int bx = cx - bw / 2;
   ui_frame(bx, by, bw, bh, C_PAPER);
   int sel = L.sel[P_MAIN];
@@ -1019,7 +1030,7 @@ static void draw_confirm(void)
   const char *q = L.confirm == A_RESET ? T("Restart the game?")
                 : L.confirm == A_QUIT ? T("Quit the game?")
                 : T("Play this other ROM? The game starts again.");
-  const char *note = L.confirm == A_GAME ? "" : T("What was not saved in a diary is lost.");
+  const char *note = T("What was not saved in a diary is lost.");
   ui_text_wrap(UI_BODY, x + 10, y + 18, w - 20, 13, 2, q, C_INK);
   ui_text(UI_SMALL, x + 10, y + 42, note, C_INK_SOFT);
   const char *opt[2] = { T("Yes"), T("No") };
@@ -1134,7 +1145,7 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
       else snprintf(d, sizeof d, "%s\n\"%s\"  ·  %u KB  ·  CRC %08X\n%s", verdict_text(g->verdict), g->title,
                     (unsigned)(g->size / 1024), (unsigned)g->crc, g->path);
       textbox(d, hint);
-    } else textbox(it && it->id == A_QUIT ? it->desc
+    } else textbox(it && (it->id == A_QUIT || !L.no_rom) ? it->desc
                    : T("First time: choose your own copy of Harvest Moon (USA, Europe or Japan). It is checked and remembered; next time the game opens with it."), hint);
     break;
   }
