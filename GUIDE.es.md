@@ -2080,10 +2080,14 @@ Con todas las rutinas reescritas, el juego corre sin el código recompilado
   llamar a `hm_GameLoop`) no hay ninguna rutina a medias, solo la WRAM, los
   registros y los chips: ahí se guardan los estados (`hw.c`,
   `native_state_save`) y se vuelve a ellos con un `longjmp` desde donde sea
-  (un cuadro dentro de una espera, el launcher). El juego sin fin usa lo
-  mismo: guarda la máquina en la tarde del 29 de verano del año 3, deja
-  correr el final, y vuelve a ese punto con `$0973 = 2` (pasar al día
-  siguiente, como al dormir) y la fecha del final apagada una vez.
+  (un cuadro dentro de una espera, el launcher). Un estado es la máquina,
+  luego la memoria propia de las mejoras (`mods_saveload`: los
+  pretendientes, la Diosa, los días de la esposa) y la de la mochila de
+  cosechas (`mods_bag_saveload`); uno guardado antes de que se guardara
+  una parte trae solo las primeras, y sigue cargando. El juego sin fin
+  usa lo mismo: guarda la máquina en la tarde del 29 de verano del año 3,
+  deja correr el final, y vuelve a ese punto con `$0973 = 2` (pasar al
+  día siguiente, como al dormir) y la fecha del final apagada una vez.
 
 ---
 

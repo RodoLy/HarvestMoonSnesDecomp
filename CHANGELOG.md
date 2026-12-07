@@ -2,6 +2,10 @@
 
 *Español abajo.*
 
+## Unreleased (branch `crop-bag-states`)
+
+- **Save states keep the crop bag** ([#5](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/5)): loading a state puts back what the bag held at that moment, as it does with what lies on the map. Before, the bag kept what went into it after the state was saved, so an egg picked up and put in the bag was on the ground and in the bag at once. States saved with earlier builds still load (they carry no bag, so it stays as it is); states saved now do not load in earlier builds.
+
 ## Unreleased (branch `rom-japon`)
 
 - **Bokujou Monogatari (Japan)** plays too: the launcher recognises the Japanese cartridge and the game runs on its data, its text and its font (the kana name screen, its dialogues, the diary 「1年目春の月 3日」, the dates). As with the European one, each table is looked up where the Japanese ROM has it (`src/romver_japan.inc`, made by `tools/rom_align.c`, which now also takes by hand the stretches no anchor finds: `--same`).
@@ -70,6 +74,10 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar (rama `crop-bag-states`)
+
+- **Los estados guardados recuerdan la mochila de cosechas** ([#5](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/5)): al cargar un estado, la mochila vuelve a tener lo que tenía en ese momento, igual que lo que hay en el mapa. Antes conservaba lo que se metió después de guardar el estado, así que un huevo recogido y metido en la mochila quedaba en el suelo y en la mochila a la vez. Los estados guardados con versiones anteriores siguen cargando (no traen la mochila, así que se queda como está); los que se guarden ahora no cargan en versiones anteriores.
 
 ## Sin publicar (rama `rom-japon`)
 

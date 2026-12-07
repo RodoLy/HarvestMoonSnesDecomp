@@ -59,4 +59,5 @@ void mods_endless_restored(void);      /* it was loaded back */
 void mods_reset(void);                 /* a new game / ROM: forget everything */
 typedef struct SaveLoadInfo SaveLoadInfo;
 void mods_saveload(SaveLoadInfo *i);   /* their part of a save state (native/hw.c) */
-void mods_state_loaded(bool kept);     /* a state was loaded; kept: it had their part */
+void mods_bag_saveload(SaveLoadInfo *i);   /* the crop bag's part, after theirs */
+void mods_state_loaded(bool kept, bool bag);   /* a state was loaded; kept: it had their part; bag: the bag's */

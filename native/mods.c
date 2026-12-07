@@ -704,7 +704,8 @@ static void seeds_frame(uint8_t *ram)
  *     it. The game ships each one itself, so money and counts are its
  *     own. It stops when the bag is empty, at an item the box does not
  *     take, when a throw shipped nothing, or with the arrows.
- * The bag goes with the diary (src/save.c). It is part of the pause menu
+ * The bag goes with the diary (src/save.c) and with a save state
+ * (mods_bag_saveload). It is part of the pause menu
  * (on only with it): the menu's Bag tab shows it and takes out the one
  * chosen (mods_bag_choose: moved to the end, then out as above). */
 static struct {
@@ -763,6 +764,25 @@ bool mods_bag_choose(int i)
   if (!bag_on() || i < 0 || i >= bag_count()) return false;
   s_bag_pending = i;
   return true;
+}
+/* A save state (native/hw.c) keeps the bag as it is at that moment, as it
+ * keeps what lies on the map: loaded from before an egg went into the bag,
+ * the egg is on the ground again and not in the bag. A state saved before
+ * the bag was kept leaves the bag as it is. Either way what the bag was
+ * doing stops (shipping one after the other, one chosen in the pause
+ * menu), and the day's shipped money is the loaded one (no throw seen, no
+ * new day). */
+void mods_bag_saveload(SaveLoadInfo *i)
+{
+  i->func(i, g_hm_bag, sizeof g_hm_bag);
+  i->func(i, &g_hm_bag_take, sizeof g_hm_bag_take);
+}
+static void bag_state_loaded(bool kept)
+{
+  if (!kept) g_hm_bag_take = 0;
+  s_bag.ship = 0; s_bag.wait = 0; s_bag.held = -1;
+  s_bag_pending = -1;
+  s_bag.shipped = shipped_money();
 }
 uint16_t mods_bag_pad(uint16_t pad, bool key)
 {
@@ -1170,7 +1190,7 @@ void mods_saveload(SaveLoadInfo *i)
   i->func(i, &g_hm_wife_until, sizeof g_hm_wife_until);
   suitors_saveload(i);
 }
-void mods_state_loaded(bool kept) { suitors_state_loaded(kept); }
+void mods_state_loaded(bool kept, bool bag) { suitors_state_loaded(kept); bag_state_loaded(bag); }
 
 void mods_reset(void)
 {

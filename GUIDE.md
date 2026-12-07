@@ -2004,10 +2004,14 @@ With every routine rewritten, the game runs without the recompiled code
   about to call `hm_GameLoop`) no routine is half done, only the WRAM, the
   registers and the chips: save states are made there (`hw.c`,
   `native_state_save`) and loaded back with a `longjmp` from anywhere (a
-  frame inside a wait, the launcher). The endless game uses the same: it
-  keeps the machine on the evening of Summer 29, Year 3, lets the ending
-  play, and goes back there with `$0973 = 2` (on to the next day, as when
-  sleeping) and the ending's date check off once.
+  frame inside a wait, the launcher). A state is the machine, then the
+  improvements' own memory (`mods_saveload`: the suitors, the Goddess, the
+  wife's days) and the crop bag's (`mods_bag_saveload`); one saved before
+  a part was kept holds the first parts alone, and still loads. The
+  endless game uses the same: it keeps the machine on the evening of
+  Summer 29, Year 3, lets the ending play, and goes back there with
+  `$0973 = 2` (on to the next day, as when sleeping) and the ending's
+  date check off once.
 
 ---
 
