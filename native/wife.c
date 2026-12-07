@@ -42,6 +42,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "ui.h"
+#include "gamefont.h"
 #include "textbox.h"
 #include "wife.h"
 
@@ -655,7 +656,6 @@ void wife_clean_point(uint8_t *ram, const HmRegs *regs)
 
 /* ── The offer ─────────────────────────────────────────────────────────── */
 bool wife_dialog_wanted(void) { bool b = W.want_dialog; W.want_dialog = false; return b; }
-void wife_dialog_open(void) { W.sel = 0; W.page = 0; W.printer.shown = 0; W.printer.tick = 0; }
 
 static const int kDays[3] = { 1, 3, 7 };
 static int s_ox;                       /* where the 256 columns start (widescreen) */
@@ -666,20 +666,29 @@ static void accept(int days)
   W.planned = false;
 }
 /* Her words are in the game's own text box (textbox.c), in English as the
- * game's. */
+ * game's; in Japanese with the Japanese ROM (japanese.c). */
 static const char *const kAnswer[3] = { "Leave the farm to me,", "darling! I'll do half the", "work every morning." };
 static const char *const kAsk[2] = { "Darling, may I help you", "on the farm?" };
 /* the choices, on the third line: a white arrow before the one chosen */
 static const char *const kOpts[4] = { "1 day", "3 days", "1 week", "No" };
-static int opt_x(int i) { static const int at[4] = { 1, 8, 16, 24 }; return 16 + 8 * at[i]; }
+static int opt_x(int i) { return textbox_choice_x(kOpts, i); }
+static const char *s_answer[3], *s_ask[2];         /* as shown (textbox_lines) */
+static char s_room[3 + 2][TEXTBOX_BYTES];
+
+void wife_dialog_open(void)
+{
+  W.sel = 0; W.page = 0; W.printer.shown = 0; W.printer.tick = 0;
+  textbox_lines(kAnswer, 3, s_answer, s_room);
+  textbox_lines(kAsk, 2, s_ask, s_room + 3);
+}
 
 static int page_letters(void)
 {
   int n = 0;
-  if (W.page == 1) for (int i = 0; i < 3; i++) n += textbox_letters(kAnswer[i]);
+  if (W.page == 1) for (int i = 0; i < 3; i++) n += textbox_letters(s_answer[i]);
   else {
-    for (int i = 0; i < 2; i++) n += textbox_letters(kAsk[i]);
-    for (int i = 0; i < 4; i++) n += textbox_letters(kOpts[i]);
+    for (int i = 0; i < 2; i++) n += textbox_letters(s_ask[i]);
+    for (int i = 0; i < 4; i++) n += textbox_letters(textbox_words(kOpts[i]));
   }
   return n;
 }
@@ -691,7 +700,7 @@ bool wife_dialog_update(const UiInput *in)
   if (in->pressed & (B_UP | B_LEFT)) W.sel = (W.sel + n - 1) % n;
   if (in->pressed & (B_DOWN | B_RIGHT)) W.sel = (W.sel + 1) % n;
   for (int i = 0; i < n; i++) {
-    int x = s_ox + opt_x(i) - 8, wdt = 8 * ((int)strlen(kOpts[i]) + 1);
+    int x = s_ox + opt_x(i) - 8, wdt = gamefont_width(textbox_words(kOpts[i])) + 8;
     if (in->mouse_x >= x && in->mouse_x < x + wdt && in->mouse_y >= 191 && in->mouse_y < 207) {
       if (in->mouse_moved) W.sel = i;
       if (in->click) { W.sel = i; goto chosen; }
@@ -714,12 +723,12 @@ void wife_dialog_draw(uint32_t *dst, int w)
   textbox_frame(ox);
   int left = W.printer.shown;
   if (W.page == 1) {
-    for (int i = 0; i < 3; i++) textbox_line(ox, i, kAnswer[i], &left);
+    for (int i = 0; i < 3; i++) textbox_line(ox, i, s_answer[i], &left);
     return;
   }
-  for (int i = 0; i < 2; i++) textbox_line(ox, i, kAsk[i], &left);
+  for (int i = 0; i < 2; i++) textbox_line(ox, i, s_ask[i], &left);
   for (int i = 0; i < 4; i++) {
-    textbox_text(ox + opt_x(i), 191, kOpts[i], &left);
+    textbox_text(ox + opt_x(i), 191, textbox_words(kOpts[i]), &left);
     if (i == W.sel && W.printer.shown >= page_letters()) {     /* the arrow, once all is printed */
       int ax = ox + opt_x(i) - 7, ay = 191 + 6;
       for (int k = 0; k < 4; k++) ui_vline(ax + k, ay + k, 7 - 2 * k, UI_RGB(0xFFFFFF));

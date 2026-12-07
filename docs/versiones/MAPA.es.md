@@ -190,8 +190,30 @@ el orden de USA. Sus partidas japonesas se vuelven a cargar; una partida de
 un cartucho o emulador japonés (con la RAM japonesa) lo más probable es que
 no (no se probó).
 
-Sin cubrir: las mejoras (los pretendientes hombres, la Diosa, la ayuda de tu
-esposa) escriben sus textos con la fuente del juego, y la japonesa tiene
-kana, dígitos y mayúsculas pero no minúsculas, así que esos textos todavía
-no se leen bien. Tampoco llegan los guiones a la mayoría de los diálogos y
-eventos.
+**Las mejoras hablan japonés.** El juego no tiene textos para los
+pretendientes hombres, la Diosa ni la ayuda de tu esposa, y su fuente
+japonesa no tiene minúsculas, así que con esta ROM dicen sus frases en
+japonés: `native/japanese.c` le da a cada texto en inglés su japonés (349),
+en kana y con los kanji que trae la fuente (una palabra cuyos kanji no trae
+va en kana). `gamefont.c` los dibuja con las letras de la propia fuente, de
+16 x 16 (su tabla de grupos en `$83:98A8`), y `textbox_wrap` (`textbox.c`)
+los corta en los renglones del cuadro: 13 letras por renglón, entre dos
+letras cualesquiera, pero ningún renglón empieza con 、。！？ー… ni con un
+kana pequeño; una frase nueva empieza en un renglón nuevo salvo que quepa en
+lo que queda, y una que pasaría al renglón siguiente baja entera desde un 、
+cuando se puede. Las opciones quedan como las del juego (la primera en la
+segunda columna, dos columnas entre cada una). Con las ROM de USA y europea
+los textos siguen en inglés y no cambia nada.
+
+Cómo se revisó, con capturas: los escenarios de las mejoras con la ROM
+japonesa (una charla y un regalo al carpintero, la Golden Feather comprada
+en el pueblo, un evento de corazón, las bodas, la Diosa casada, los duendes
+trayendo un bebé), cada página que abren; y cada texto japonés contra su inglés (están todos), la
+fuente (cada letra está en ella) y el cuadro (cada uno cabe, con los
+renglones cortados como se dijo). Con las ROM de USA y europea los mismos
+escenarios dan las mismas imágenes y partidas que antes, byte a byte.
+
+Sin cubrir: los guiones no llegan a la mayoría de los diálogos y eventos. El
+japonés de las mejoras es una traducción hecha para este port, no del
+juego, y los textos que los escenarios no abren se revisaron solo con el
+script.

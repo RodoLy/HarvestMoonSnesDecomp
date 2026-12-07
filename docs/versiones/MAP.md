@@ -177,7 +177,28 @@ previous version, byte for byte.
 Its Japanese games load back; a save from a Japanese cartridge or emulator
 (the Japanese RAM) most likely does not (not tried).
 
-Not covered: the improvements (the male suitors, the Goddess, your wife's
-help) write their texts with the game's font, and the Japanese one has kana,
-digits and capital letters but no lower case, so those texts do not read
-right yet. Most dialogues and events are not reached by the scripts either.
+**The improvements speak Japanese.** The game has no text for the male
+suitors, the Goddess or your wife's help, and its Japanese font has no
+lower case, so with this ROM they say their lines in Japanese:
+`native/japanese.c` gives each English text its Japanese (349 of them), in
+kana and the kanji the font has (a word whose kanji it lacks goes in kana).
+`gamefont.c` draws them with the font's own letters, 16 x 16 (its table of
+groups at `$83:98A8`), and `textbox_wrap` (`textbox.c`) breaks them into
+the box's lines: 13 letters a line, between any two letters, but no line
+starts with 、。！？ー… or a small kana; a new sentence starts a new line
+unless it fits on what is left, and one that would run onto the next line
+goes down whole from a 、 when it can. The choices sit as the game's do (the
+first at the second column, two columns between). With the USA and the
+European ROMs the texts stay in English and nothing changes.
+
+Checked with pictures: the improvements' scenarios with the Japanese ROM
+(a talk and a gift to the carpenter, the Golden Feather bought in town, a
+heart event, the weddings, a married Goddess, the Sprites bringing a baby),
+every page they open; and every Japanese text against its English (each one is there), the
+font (each letter is in it) and the box (each fits, with the lines broken
+as above). With the USA and the European ROMs the same scenarios give the
+same frames and saves as before, byte for byte.
+
+Not covered: most dialogues and events are not reached by the scripts. The
+improvements' Japanese is a translation made for this port, not the game's,
+and the texts the scenarios do not open were checked by script only.

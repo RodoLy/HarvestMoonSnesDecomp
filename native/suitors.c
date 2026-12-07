@@ -29,7 +29,7 @@
  * at night, when the day is over.
  *
  * Everything they say is in the game's own text box (textbox.c), in
- * English, as the game's.
+ * English, as the game's; in Japanese with the Japanese ROM (japanese.c).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -409,15 +409,16 @@ static uint32_t s_counter_slot;                      /* the slot at the counter,
 /* ── What they say ──────────────────────────────────────────────────────
  * Wrapped to the box's width, a page each say(); the box opens at the end
  * of the frame. A question may follow the pages: two answers on the
- * box's last line, as the game's own choices. */
+ * box's last line, as the game's own choices. In English, or in Japanese
+ * with the Japanese ROM (textbox_words). */
 enum { PAGES = 6 };   /* as many as the box takes (textbox.h) */
-static char s_said[PAGES][TEXTBOX_LINES][TEXTBOX_COLUMNS + 1];
+static char s_said[PAGES * TEXTBOX_LINES][TEXTBOX_BYTES];   /* the pages' lines */
 static int s_said_pages;
 static bool s_want_dialog;
 static TextboxTalk s_talk;
 static struct {
   bool asked, open;                    /* a question follows the pages / it is on screen */
-  char line[2][TEXTBOX_COLUMNS + 1];
+  char line[2][TEXTBOX_BYTES];
   const char *opt[2];
   int sel;
   TextboxPrinter printer;
@@ -426,34 +427,16 @@ static struct {
 
 static void say(const char *words)
 {
-  int line = 0;
-  const char *p = words;
-  while (*p && s_said_pages < PAGES) {
-    char *out = s_said[s_said_pages][line];
-    int n = 0;
-    while (*p == ' ') p++;
-    for (;;) {                                       /* whole words while they fit */
-      const char *end = p;
-      while (*end && *end != ' ') end++;
-      int len = (int)(end - p);
-      if (n && n + 1 + len > TEXTBOX_COLUMNS) break;
-      if (!n && len > TEXTBOX_COLUMNS) len = TEXTBOX_COLUMNS;   /* a word longer than a line */
-      if (n) out[n++] = ' ';
-      memcpy(out + n, p, (size_t)len); n += len; out[n] = 0;
-      p += len;
-      while (*p == ' ') p++;
-      if (!*p) break;
-    }
-    if (++line == TEXTBOX_LINES || !*p) { s_said_pages++; line = 0; }
-  }
+  int n = textbox_wrap(textbox_words(words), s_said + s_said_pages * TEXTBOX_LINES, (PAGES - s_said_pages) * TEXTBOX_LINES);
+  s_said_pages += (n + TEXTBOX_LINES - 1) / TEXTBOX_LINES;
   s_want_dialog = true;
 }
 /* a question after what is said: two lines at most, two answers */
 static void ask(const char *question, const char *a, const char *b, void (*answered)(int))
 {
   memset(&Q, 0, sizeof Q);
-  snprintf(Q.line[0], sizeof Q.line[0], "%s", question);
-  Q.opt[0] = a; Q.opt[1] = b;
+  textbox_wrap(textbox_words(question), Q.line, 2);
+  Q.opt[0] = textbox_words(a); Q.opt[1] = textbox_words(b);
   Q.answered = answered;
   Q.asked = true;
   s_want_dialog = true;
@@ -1830,7 +1813,10 @@ static void open_pages(void)
   memset(&s_talk, 0, sizeof s_talk);
   s_talk.pages = s_said_pages;
   for (int p = 0; p < s_said_pages; p++)
-    for (int i = 0; i < TEXTBOX_LINES; i++) s_talk.lines[p][i] = s_said[p][i][0] ? s_said[p][i] : NULL;
+    for (int i = 0; i < TEXTBOX_LINES; i++) {
+      const char *line = s_said[p * TEXTBOX_LINES + i];
+      s_talk.lines[p][i] = line[0] ? line : NULL;
+    }
   textbox_talk_open(&s_talk);
 }
 void suitors_dialog_open(void)
@@ -1838,7 +1824,10 @@ void suitors_dialog_open(void)
   if (s_said_pages) open_pages();
   else if (Q.asked) { Q.open = true; Q.printer.shown = Q.printer.tick = 0; }
 }
-static int q_letters(void) { return textbox_letters(Q.line[0]) + textbox_letters(Q.opt[0]) + textbox_letters(Q.opt[1]); }
+static int q_letters(void)
+{
+  return textbox_letters(Q.line[0]) + textbox_letters(Q.line[1]) + textbox_letters(Q.opt[0]) + textbox_letters(Q.opt[1]);
+}
 static int q_opt_x(int i) { return 16 + 8 * (i ? 15 : 1); }
 bool suitors_dialog_update(const UiInput *in)
 {
@@ -1867,7 +1856,7 @@ void suitors_dialog_draw(uint32_t *dst, int w)
   int ox = (w - 256) / 2;
   textbox_frame(ox);
   int left = Q.printer.shown;
-  textbox_line(ox, 0, Q.line[0], &left);
+  for (int i = 0; i < 2; i++) textbox_line(ox, i, Q.line[i], &left);
   for (int i = 0; i < 2; i++) {
     textbox_text(ox + q_opt_x(i), 191, Q.opt[i], &left);
     if (i == Q.sel && Q.printer.shown >= q_letters()) {   /* the arrow, once all is printed */

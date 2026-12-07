@@ -14,7 +14,9 @@
  *     sound (host_text_sound), at most every 4th letter when it runs fast;
  *   - the arrow in the bottom right corner, blinking, when there is more.
  *
- * Words are in English, as the game's: its font has no accents.
+ * Words are in English, as the game's: its font has no accents. With the
+ * Japanese ROM they are in Japanese (japanese.c: its font has no lower
+ * case), 13 letters a line (textbox_wrap).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,6 +25,7 @@
 #include "config.h"
 #include "ui.h"
 #include "gamefont.h"
+#include "japanese.h"
 #include "textbox.h"
 
 #define BOX_LILAC UI_RGB(0x8484B5)
@@ -95,6 +98,157 @@ int textbox_letters(const char *s)
   int n = 0;
   while (s && *s) { ui_utf8_next(&s); n++; }
   return n;
+}
+
+/* ── The words: English, or Japanese ──────────────────────────────────── */
+const char *textbox_words(const char *english)
+{
+  const char *ja = japanese(english);
+  return ja ? ja : english;
+}
+
+const char *textbox_japanese_lines(const char *const *english, int n)
+{
+  char key[512];
+  size_t k = 0;
+  for (int i = 0; i < n; i++) {
+    if (!english[i] || !*english[i]) continue;
+    size_t len = strlen(english[i]);
+    if (k + 1 + len >= sizeof key) return NULL;
+    if (k) key[k++] = ' ';
+    memcpy(key + k, english[i], len);
+    k += len;
+  }
+  key[k] = 0;
+  return japanese(key);
+}
+
+void textbox_lines(const char *const *english, int n, const char **shown, char (*room)[TEXTBOX_BYTES])
+{
+  const char *ja = textbox_japanese_lines(english, n);
+  int k = ja ? textbox_wrap(ja, room, n) : 0;
+  for (int i = 0; i < n; i++) shown[i] = !ja ? english[i] : i < k ? room[i] : "";
+}
+
+/* What a line is wrapped by: a letter of the Japanese version's font (16
+ * wide), a word of narrower ones, or a '\n' or '\f' (w -1); `space`, after
+ * a space. */
+typedef struct { const char *s; int bytes, w; bool space; uint32_t first, last; } Token;
+static bool next_token(const char *p, Token *t)
+{
+  bool space = false;
+  while (*p == ' ') { p++; space = true; }
+  if (!*p) return false;
+  const char *q = p;
+  uint32_t c = ui_utf8_next(&q);
+  *t = (Token){ p, (int)(q - p), -1, space, c, c };
+  if (c == '\n' || c == '\f') return true;
+  t->w = gamefont_char_width(c);
+  if (t->w > 8) return true;
+  while (*q) {
+    const char *r = q;
+    uint32_t d = ui_utf8_next(&r);
+    if (d == ' ' || d == '\n' || d == '\f' || gamefont_char_width(d) > 8) break;
+    q = r; t->last = d; t->w += 8;
+  }
+  t->bytes = (int)(q - p);
+  return true;
+}
+/* Japanese: what may not start a line, and what may not end one */
+static bool no_line_start(uint32_t c)
+{
+  static const char kNoStart[] = "、。！？ー…‥』ぁぃぅぇぉっゃゅょァィゥェォッャュョ";
+  for (const char *p = kNoStart; *p;) if (ui_utf8_next(&p) == c) return true;
+  return false;
+}
+static bool no_line_end(uint32_t c) { return c == 0x300E; }   /* 『 */
+/* and what ends a sentence: a new one starts a new line when it does not
+ * fit on what is left of this one */
+static bool sentence_end(uint32_t c) { return c == 0x3002 || c == 0xFF01 || c == 0xFF1F; }   /* 。！？ */
+static int sentence_width(const char *p)
+{
+  int w = 0;
+  Token t;
+  while (next_token(p, &t) && t.w >= 0) {
+    w += t.w + (w && t.space ? 8 : 0);
+    p = t.s + t.bytes;
+    if (sentence_end(t.last)) break;
+  }
+  return w;
+}
+/* a better place to end a line, between two letters: after a 、, or (not
+ * `comma`) where a word of kanji or katakana starts after a hiragana */
+static bool good_break(const Token *before, const Token *after, bool comma)
+{
+  if (no_line_start(after->first) || no_line_end(before->last)) return false;
+  if (comma) return before->last == 0x3001;
+  return before->last >= 0x3041 && before->last <= 0x309F && after->w > 8 && !(after->first >= 0x3041 && after->first <= 0x309F);
+}
+
+int textbox_wrap(const char *text, char (*lines)[TEXTBOX_BYTES], int most)
+{
+  enum { WIDTH = 8 * TEXTBOX_COLUMNS, MOST_ON_LINE = TEXTBOX_COLUMNS + 1 };
+  int n = 0;
+  const char *p = text;
+  Token t;
+  while (n < most && next_token(p, &t)) {
+    if (t.w < 0) {                                   /* '\n': the line is over already; '\f': the page too */
+      p = t.s + 1;
+      if (t.first == '\f' && next_token(p, &t)) while (n % TEXTBOX_LINES && n < most) lines[n++][0] = 0;
+      continue;
+    }
+    char *out = lines[n];
+    Token on[MOST_ON_LINE];                          /* the line's tokens, */
+    const char *from[MOST_ON_LINE];                  /* where each was read (before its space) */
+    int at[MOST_ON_LINE], x[MOST_ON_LINE];           /* and where it went: its byte, its pixel */
+    int k = 0, used = 0, bytes = 0;
+    uint32_t ended = 0;                              /* the line's last letter, but a wide space */
+    bool full = false;
+    out[0] = 0;
+    while (k < MOST_ON_LINE && next_token(p, &t) && t.w >= 0) {
+      if (!used && t.first == 0x3000) { p = t.s + t.bytes; continue; }   /* a wide space (after ！？) starts no line */
+      if (used && sentence_end(ended) && used + sentence_width(p) > WIDTH) break;
+      int space = used && t.space;
+      if (!used && (t.w > WIDTH || t.bytes >= TEXTBOX_BYTES)) {   /* a word longer than a line: what fits */
+        const char *q = t.s;
+        int w = 0;
+        while (q < t.s + t.bytes) {
+          const char *r = q;
+          ui_utf8_next(&r);
+          if (w + 8 > WIDTH || r - t.s >= TEXTBOX_BYTES) break;
+          q = r; w += 8;
+        }
+        t.bytes = (int)(q - t.s); t.w = w;
+      }
+      else if (used + 8 * space + t.w > WIDTH || bytes + space + t.bytes >= TEXTBOX_BYTES) { full = true; break; }
+      on[k] = t; from[k] = p; at[k] = bytes; x[k] = used; k++;
+      if (space) out[bytes++] = ' ';
+      memcpy(out + bytes, t.s, (size_t)t.bytes);
+      bytes += t.bytes; out[bytes] = 0;
+      used += 8 * space + t.w;
+      if (t.first != 0x3000) ended = t.last;
+      p = t.s + t.bytes;
+    }
+    /* (Japanese) a sentence that runs onto the next line goes there whole when it can: this line
+     * ends sooner, after a 、 (or, for its last letter or two, where a word of kanji starts) */
+    int tail = full ? sentence_width(p) : 0;
+    for (int comma = 1; tail && comma >= 0 && full && (comma || tail <= 32); comma--)
+      for (int j = k - 1; j >= 1 && x[j] >= 64 && used - x[j] + tail <= WIDTH; j--)   /* (four letters kept) */
+        if (good_break(&on[j - 1], &on[j], comma)) { k = j; p = from[j]; out[at[j]] = 0; full = false; break; }
+    while (full && k > 1 && (no_line_start(t.first) || no_line_end(on[k - 1].last))) {   /* the last goes down too */
+      k--;
+      p = from[k]; out[at[k]] = 0; t = on[k];
+    }
+    if (k) n++;
+  }
+  return n;
+}
+
+int textbox_choice_x(const char *const *english, int i)
+{
+  int x = 16 + 8;
+  for (int j = 0; j < i; j++) x += gamefont_width(textbox_words(english[j])) + 16;
+  return x;
 }
 
 bool textbox_print(TextboxPrinter *p, int total, const UiInput *in)

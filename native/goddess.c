@@ -84,7 +84,8 @@
  * Talking to her: A in front of her opens the game's own text box
  * (textbox.c: its frame and font, the letters one by one with the game's
  * letter sound), with her line for the place and the day; talking again
- * that day brings the next line. Her words are in English, as the game's.
+ * that day brings the next line. Her words are in English, as the game's;
+ * in Japanese with the Japanese ROM (japanese.c).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -156,30 +157,23 @@ static const char *const kLines[4][4] = {
  * game's people talk: each say() is wrapped to the box's width and starts
  * a page of its own; the box opens at the end of the frame
  * (goddess_dialog_wanted). */
-static char s_said[6][TEXTBOX_LINES][TEXTBOX_COLUMNS + 1];
+enum { PAGES = 6 };   /* as many as the box takes (textbox.h) */
+static char s_said[PAGES * TEXTBOX_LINES][TEXTBOX_BYTES];   /* the pages' lines */
 static int s_said_pages;
 static void say(const char *words)
 {
-  int line = 0;
-  const char *p = words;
-  while (*p && s_said_pages < 6) {
-    char *out = s_said[s_said_pages][line];
-    int n = 0;
-    while (*p == ' ') p++;
-    for (;;) {                                       /* whole words while they fit */
-      const char *end = p;
-      while (*end && *end != ' ') end++;
-      int len = (int)(end - p);
-      if (n && n + 1 + len > TEXTBOX_COLUMNS) break;
-      if (!n && len > TEXTBOX_COLUMNS) len = TEXTBOX_COLUMNS;   /* a word longer than a line */
-      if (n) out[n++] = ' ';
-      memcpy(out + n, p, (size_t)len); n += len; out[n] = 0;
-      p += len;
-      while (*p == ' ') p++;
-      if (!*p) break;
+  int n = textbox_wrap(textbox_words(words), s_said + s_said_pages * TEXTBOX_LINES, (PAGES - s_said_pages) * TEXTBOX_LINES);
+  s_said_pages += (n + TEXTBOX_LINES - 1) / TEXTBOX_LINES;
+}
+/* the box's pages: what she said */
+static void said_pages(TextboxTalk *t)
+{
+  t->pages = s_said_pages;
+  for (int p = 0; p < s_said_pages; p++)
+    for (int i = 0; i < TEXTBOX_LINES; i++) {
+      const char *line = s_said[p * TEXTBOX_LINES + i];
+      t->lines[p][i] = line[0] ? line : NULL;
     }
-    if (++line == TEXTBOX_LINES || !*p) { s_said_pages++; line = 0; }
-  }
 }
 
 static bool s_offered;                               /* she comes out to answer (goddess_frame) */
@@ -754,8 +748,10 @@ static enum { NO_SHOP, SHOP_ASKED, SHOP_OPEN } s_shop;
 static bool s_keep_no_text;                  /* her "no" after a golden sale: not said */
 static int s_shop_sel;
 static TextboxPrinter s_shop_printer;
-static const char *s_shop_lines[2] = { "A feather for your love?", "Blue 1000G, golden 5000G." };
+static const char *const kShopLines[2] = { "A feather for your love?", "Blue 1000G, golden 5000G." };
 static const char *const kShopOpts[3] = { "Blue", "Golden", "No" };
+static const char *s_shop_lines[2];          /* as shown (textbox_lines) */
+static char s_shop_room[2][TEXTBOX_BYTES];
 
 bool goddess_golden_feather(void) { return g_cfg.goddess && (g_hm_goddess_flags & GODDESS_GOLDEN_FEATHER); }
 static bool blue_bought(void) { return hm_rd16(g_ram, HM_FLAGS_6C) & BLUE_BOUGHT; }
@@ -788,16 +784,17 @@ static void sell_golden(void)
 }
 
 /* her choice, drawn as the wife's offer is: two lines, the choices on the third */
-static int shop_opt_x(int i) { static const int at[3] = { 1, 7, 15 }; return 16 + 8 * at[i]; }
+static int shop_opt_x(int i) { return textbox_choice_x(kShopOpts, i); }
 static bool shop_opt_ok(int i) { return i != 0 || !blue_bought(); }
 static int shop_letters(void)
 {
   int n = textbox_letters(s_shop_lines[0]) + textbox_letters(s_shop_lines[1]);
-  for (int i = 0; i < 3; i++) if (shop_opt_ok(i)) n += textbox_letters(kShopOpts[i]);
+  for (int i = 0; i < 3; i++) if (shop_opt_ok(i)) n += textbox_letters(textbox_words(kShopOpts[i]));
   return n;
 }
 static void shop_open(void)
 {
+  textbox_lines(kShopLines, 2, s_shop_lines, s_shop_room);
   s_shop = SHOP_OPEN;
   s_shop_sel = 1;                                    /* the golden one */
   s_shop_printer.shown = s_shop_printer.tick = 0;
@@ -823,7 +820,7 @@ static void shop_draw(uint32_t *dst, int w)
   for (int i = 0; i < 2; i++) textbox_line(ox, i, s_shop_lines[i], &left);
   for (int i = 0; i < 3; i++) {
     if (!shop_opt_ok(i)) continue;
-    textbox_text(ox + shop_opt_x(i), 191, kShopOpts[i], &left);
+    textbox_text(ox + shop_opt_x(i), 191, textbox_words(kShopOpts[i]), &left);
     if (i == s_shop_sel && s_shop_printer.shown >= shop_letters()) {   /* the arrow, once all is printed */
       int ax = ox + shop_opt_x(i) - 7, ay = 191 + 6;
       for (int k = 0; k < 4; k++) ui_vline(ax + k, ay + k, 7 - 2 * k, UI_RGB(0xFFFFFF));
@@ -1273,6 +1270,28 @@ uint16_t goddess_pad(uint16_t pad)
   return (uint16_t)(pad & ~B_A);
 }
 
+/* one of her lines into the box: its pages as written, or its Japanese
+ * (textbox_japanese_lines) wrapped anew */
+static void open_line(const Line *l)
+{
+  static char room[PAGES * TEXTBOX_LINES][TEXTBOX_BYTES];
+  const char *english[3 * TEXTBOX_LINES];
+  for (int p = 0; p < 3; p++)
+    for (int i = 0; i < TEXTBOX_LINES; i++) english[p * TEXTBOX_LINES + i] = p < l->pages ? l->page[p][i] : NULL;
+  const char *ja = textbox_japanese_lines(english, 3 * TEXTBOX_LINES);
+  memset(&G.talk, 0, sizeof G.talk);
+  if (ja) {
+    int n = textbox_wrap(ja, room, PAGES * TEXTBOX_LINES);
+    G.talk.pages = (n + TEXTBOX_LINES - 1) / TEXTBOX_LINES;
+    for (int i = 0; i < n; i++) G.talk.lines[i / TEXTBOX_LINES][i % TEXTBOX_LINES] = room[i][0] ? room[i] : NULL;
+  } else {
+    G.talk.pages = l->pages;
+    for (int p = 0; p < l->pages; p++)
+      for (int i = 0; i < TEXTBOX_LINES; i++) G.talk.lines[p][i] = l->page[p][i];
+  }
+  textbox_talk_open(&G.talk);
+}
+
 bool goddess_dialog_wanted(void)
 {
   if (s_shop == SHOP_ASKED) return true;
@@ -1287,9 +1306,7 @@ void goddess_dialog_open(void)
   if (s_shop == SHOP_ASKED) { shop_open(); return; }
   if (s_said_pages) {                                /* what she just said (an offering, the feather...) */
     memset(&G.talk, 0, sizeof G.talk);
-    G.talk.pages = s_said_pages;
-    for (int p = 0; p < s_said_pages; p++)
-      for (int i = 0; i < TEXTBOX_LINES; i++) G.talk.lines[p][i] = s_said[p][i][0] ? s_said[p][i] : NULL;
+    said_pages(&G.talk);
     textbox_talk_open(&G.talk);
     return;
   }
@@ -1299,11 +1316,7 @@ void goddess_dialog_open(void)
     const Line *l = &kFestivals[fest].line;
     if (fest == THANKSGIVING && g_ram[HM_ITEM_ON_HAND]) l = &kHandsFull;   /* the cake later */
     else { G.festival_day = today(); G.cake = fest == THANKSGIVING; }
-    memset(&G.talk, 0, sizeof G.talk);
-    G.talk.pages = l->pages;
-    for (int p = 0; p < l->pages; p++)
-      for (int i = 0; i < TEXTBOX_LINES; i++) G.talk.lines[p][i] = l->page[p][i];
-    textbox_talk_open(&G.talk);
+    open_line(l);
     return;
   }
   bool farm = g_ram[HM_MAP_ID] <= 3;
@@ -1314,11 +1327,7 @@ void goddess_dialog_open(void)
   unsigned first = ((unsigned)today() * 2654435761u >> 16) % (unsigned)n;
   const Line *l = &lines[(first + (unsigned)G.talks) % (unsigned)n];
   G.talks++;
-  memset(&G.talk, 0, sizeof G.talk);
-  G.talk.pages = l->pages;
-  for (int p = 0; p < l->pages; p++)
-    for (int i = 0; i < TEXTBOX_LINES; i++) G.talk.lines[p][i] = l->page[p][i];
-  textbox_talk_open(&G.talk);
+  open_line(l);
 }
 bool goddess_dialog_update(const UiInput *in)
 {
@@ -1326,9 +1335,7 @@ bool goddess_dialog_update(const UiInput *in)
     if (!shop_update(in)) return false;
     if (!s_said_pages) return true;                  /* the Blue Feather, or no */
     textbox_talk_open(&G.talk);                      /* what the golden sale says, next */
-    G.talk.pages = s_said_pages;
-    for (int p = 0; p < s_said_pages; p++)
-      for (int i = 0; i < TEXTBOX_LINES; i++) G.talk.lines[p][i] = s_said[p][i][0] ? s_said[p][i] : NULL;
+    said_pages(&G.talk);
     return false;
   }
   bool over = textbox_talk_update(&G.talk, in);

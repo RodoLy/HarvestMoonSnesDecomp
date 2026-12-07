@@ -8,6 +8,27 @@
 #include "host.h"
 
 enum { TEXTBOX_LINES = 3, TEXTBOX_COLUMNS = 27 };   /* what fits in the box */
+enum { TEXTBOX_BYTES = 64 };                         /* a line's room: its 27 letters, or 13 in Japanese */
+
+/* The words to show for `english`: themselves, or their Japanese with the
+ * Japanese ROM (japanese.c), when there is one. */
+const char *textbox_words(const char *english);
+/* The same for English written over `n` lines (looked up joined by single
+ * spaces): shown[i], the lines themselves, or their Japanese wrapped into
+ * `room` ("" a line it leaves empty). */
+void textbox_lines(const char *const *english, int n, const char **shown, char (*room)[TEXTBOX_BYTES]);
+const char *textbox_japanese_lines(const char *const *english, int n);   /* NULL: none */
+/* `text` wrapped into lines of the box's width, at most `most`: English at
+ * its spaces; Japanese between any two of its letters, but no line starts
+ * with 、。！？ー… or a small kana, nor ends with 『, a sentence starts a
+ * new line unless it fits on what is left, and one that would run onto the
+ * next line goes down whole from a 、 when it can. '\n' ends a line and
+ * '\f' a page. Returns the lines written. */
+int textbox_wrap(const char *text, char (*lines)[TEXTBOX_BYTES], int most);
+/* x (of the 256 columns) of choice i of a row of them on the third line,
+ * as the game's: the first at the second column, two columns between each;
+ * `english`, the choices before textbox_words */
+int textbox_choice_x(const char *const *english, int i);
 
 /* the box, 240 x 64 at (8, 151) of the 256 columns that start at `ox` */
 void textbox_frame(int ox);
