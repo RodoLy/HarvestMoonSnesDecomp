@@ -146,7 +146,7 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    first time you step out of the house (6:00): you stay at the door,
    someone walks up the path to you from off the screen, speaks, and
    walks back down it and off the farm; only then can you move (the same
-   for whoever comes the next morning). Go where they say, walk up to him:
+   for whoever comes the next morning). Go where they say, talk to him (A in front of him, as the girls' scenes wait for):
    his scene, a choice, and the day ends. The
    next morning there is something on the farm. For Ann's father, carry a
    Flower.

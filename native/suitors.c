@@ -510,10 +510,6 @@ static void player_ahead(int *x, int *y)
   *x = hm_rd16(g_ram, HM_PLAYER_X) + ahead[f][0];
   *y = hm_rd16(g_ram, HM_PLAYER_Y) + ahead[f][1];
 }
-static bool near_player(int x, int y, int d)
-{
-  return abs(hm_rd16(g_ram, HM_PLAYER_X) - x) < d && abs(hm_rd16(g_ram, HM_PLAYER_Y) - y) < d;
-}
 
 /* Free ground, as the game's own collision sees it (collision.c, and the
  * wife's help in wife.c): the tile under a point is free when its property
@@ -723,7 +719,8 @@ static int suitor_at(int fx, int fy, int *slot)
  * morning of good weather that is not a festival, someone comes to the
  * farm (in front of the house's door) and asks for help. He is then
  * somewhere else (the mountain, the town) until the player finds him;
- * finding him is his scene, with a choice, and then the day is over (the
+ * talking to him there is his scene (as the girls': their scenes wait for
+ * the player to talk), with a choice, and then the day is over (the
  * night comes, as when the player goes to bed). The next morning there is
  * something on the farm. Once each: g_hm_suitor_events. */
 enum { CALL_FROM = 6, CALL_TO = 12 };          /* the morning: the hours someone may come */
@@ -880,20 +877,7 @@ static void event_tick(void)
     const Suitor *s = &kSuitors[E.who];
     int sprite = e->pose == 1 ? s->back : e->pose == 2 ? s->side : s->front;
     if (!ours(SLOT_AT(VISITOR_SLOT))) { if (g_ram[SLOT_AT(VISITOR_SLOT)]) return; put(VISITOR_SLOT, sprite, false, e->x, e->y); }
-    if (near_player(e->x, e->y, 36) && player_free(true)) {
-      show(VISITOR_SLOT, s->front, false);           /* he turns to the player */
-      bool flower = e->flower && g_ram[HM_ITEM_ON_HAND] == IT_FLOWER && (hm_rd16(g_ram, HM_GAME_STATE) & 0x0002);
-      say(e->scene);
-      if (flower && take_from_hands(IT_FLOWER)) {
-        say(e->flower);
-        add_love(E.who, e->love[0] + 100);
-        E.end_day = true;
-      } else if (e->question) ask(e->question, e->opt[0], e->opt[1], event_answer);
-      else { add_love(E.who, e->love[0]); E.end_day = true; }
-      g_hm_suitor_events |= (uint8_t)(1u << E.who);
-      E.state = EV_FOUND;
-    }
-    return;
+    return;                                        /* until the player talks to him (event_talk) */
   }
   case EV_FOUND:
     if (!s_said_pages && !Q.asked && !Q.open && E.end_day) {   /* all said: the night comes */
@@ -908,6 +892,35 @@ static void event_tick(void)
     if (today() != E.day) E.state = EV_NONE;
     return;
   }
+}
+/* (from the player's A) he is found, in front of the player: his scene. As
+ * the girls' in the game (Ann's, Nina's, Ellen's, Eve's: their scripts wait
+ * for the player to talk to them), walking up to him is not enough. True:
+ * said. */
+static void face_player(int who, int slot);
+static bool event_talk(void)
+{
+  if (E.state != EV_CALLED || E.who < 0 || M.next_morning || !M.gone || today() != E.day) return false;
+  const HeartEvent *e = &kSuitors[E.who].event;
+  int map = g_ram[HM_MAP_ID];
+  uint32_t at = SLOT_AT(VISITOR_SLOT);
+  if (map < e->map_from || map > e->map_to || !ours(at)) return false;
+  int fx, fy;
+  player_ahead(&fx, &fy);
+  int dx = slot16(at, SLOT_X) - fx, dy = slot16(at, SLOT_Y) - fy;
+  if (dx < -12 || dx > 12 || dy < -12 || dy > 12) return false;
+  face_player(E.who, VISITOR_SLOT);                  /* he turns to the player */
+  bool flower = e->flower && g_ram[HM_ITEM_ON_HAND] == IT_FLOWER && (hm_rd16(g_ram, HM_GAME_STATE) & 0x0002);
+  say(e->scene);
+  if (flower && take_from_hands(IT_FLOWER)) {
+    say(e->flower);
+    add_love(E.who, e->love[0] + 100);
+    E.end_day = true;
+  } else if (e->question) ask(e->question, e->opt[0], e->opt[1], event_answer);
+  else { add_love(E.who, e->love[0]); E.end_day = true; }
+  g_hm_suitor_events |= (uint8_t)(1u << E.who);
+  E.state = EV_FOUND;
+  return true;
 }
 
 /* ── 4. The festivals: a dance ──────────────────────────────────────────
@@ -1764,6 +1777,7 @@ uint16_t suitors_pad(uint16_t pad)
   if (!pressed || !g_cfg.male_suitors || !player_free(true)) return pad;
   if (today() == 1) return pad;                      /* the first day: the shipper's own lesson, as the game has it */
   int slot = -1;
+  if (event_talk()) { hold = true; return (uint16_t)(pad & ~B_A); }
   if (ann_talk(&slot)) { hold = true; return (uint16_t)(pad & ~B_A); }
   bool holding = hm_rd16(g_ram, HM_GAME_STATE) & 0x0002;
   int who = suitor_in_front(&slot, holding && g_ram[HM_ITEM_ON_HAND]);
