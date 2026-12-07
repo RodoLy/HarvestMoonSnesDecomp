@@ -12,6 +12,11 @@
  *
  * Leftovers: X = the last table offset read, A = the last code, C from the
  * day comparisons.
+ *
+ * The Japanese version's (at the same address) keeps one code for each: the
+ * season's at $08B1 (from its table $82:8A01, a word per season) and the
+ * weekday's at $08B3 ($82:8A09, a word per day); there is no suffix. Its
+ * leftovers: X = the weekday times 2, A = its code, C = 0 (the ASL).
  * ───────────────────────────────────────────────────────────────────────── */
 #include "hm_decomp.h"
 #include "hm_ram.h"   /* from the recompilation project */
@@ -24,6 +29,9 @@
 #define SEASON_NAMES    HM_ROM(0x828AD9)  /* 16 bytes per season */
 #define WEEKDAY_NAMES   HM_ROM(0x828B19)  /* 32 bytes per weekday */
 #define ORDINAL_NAMES   HM_ROM(0x828BF9)  /* 4 bytes per suffix: st, nd, rd, th */
+/* The Japanese version's own (its addresses, not the USA ones) */
+#define JP_SEASON_NAMES  0x828A01         /* a word per season */
+#define JP_WEEKDAY_NAMES 0x828A09         /* a word per weekday */
 
 /* The text buffers (data bank WRAM) */
 #define WEEKDAY_TEXT    0x008BF   /* 9 x 16b */
@@ -42,6 +50,15 @@ static void copy_text(uint8_t *ram, HmRegs *r, uint32_t table, uint16_t x, uint3
 
 void hm_LoadDateNames(uint8_t *ram, HmRegs *r)
 {
+  if (hm_japanese()) {
+    r->x = (uint16_t)(ram[HM_SEASON] << 1);
+    hm_wr16(ram, HM_JP_SEASON_TEXT, hm_bus_rd16(ram, JP_SEASON_NAMES + r->x));
+    r->x = (uint16_t)(ram[HM_WEEKDAY] << 1);
+    r->a = hm_bus_rd16(ram, JP_WEEKDAY_NAMES + r->x);
+    hm_wr16(ram, HM_JP_WEEKDAY_TEXT, r->a);
+    r->c = 0;
+    return;
+  }
   copy_text(ram, r, SEASON_NAMES, (uint16_t)(ram[HM_SEASON] << 4), HM_SEASON_TEXT, 6);
   copy_text(ram, r, WEEKDAY_NAMES, (uint16_t)(ram[HM_WEEKDAY] << 5), WEEKDAY_TEXT, 9);
 

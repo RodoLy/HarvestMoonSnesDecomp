@@ -104,7 +104,7 @@ extern const uint8_t *g_rom;
  * address back as it is. Only what the rewrites take from their own code needs
  * it: a pointer read from the ROM already points into the loaded ROM. */
 typedef struct HmRomShift { uint32_t from; int32_t add; } HmRomShift;
-enum { HM_ROM_USA, HM_ROM_EUROPE };
+enum { HM_ROM_USA, HM_ROM_EUROPE, HM_ROM_JAPAN };
 extern int g_hm_rom_version;
 extern const HmRomShift *g_hm_rom_to, *g_hm_rom_back;
 extern unsigned g_hm_rom_to_n, g_hm_rom_back_n;
@@ -120,6 +120,25 @@ static inline uint32_t hm_rom_usa(uint32_t addr)
   return g_hm_rom_back ? hm_rom_shift(g_hm_rom_back, g_hm_rom_back_n, addr) : addr;
 }
 #define HM_ROM(usa) hm_rom_at(usa)
+/* The Japanese version's code differs from the USA one's in a few places,
+ * each checked where it is (text.c: its letters are one or two tiles wide,
+ * the USA one's always one). */
+static inline bool hm_japanese(void) { return g_hm_rom_version == HM_ROM_JAPAN; }
+static inline bool hm_wide_letters(void) { return hm_japanese(); }
+/* Its RAM is laid out a little differently too: the date's names take 20
+ * bytes ($08A1-$08B4) where the USA ones take 52 ($08A1-$08D4), so what
+ * follows them, up to the copies of the screen registers ($19EA), sits 32
+ * bytes lower. The rewrites keep the USA layout: an address the Japanese
+ * ROM's data names (an event script's operand, the text's tables of numbers
+ * and names) goes through hm_ram_usa first. */
+static inline uint32_t hm_ram_usa(uint32_t addr)
+{
+  uint8_t bank = (uint8_t)(addr >> 16);
+  uint16_t at = (uint16_t)addr;
+  if (hm_japanese() && (bank == 0x7E || (bank & 0x7F) < 0x40) && at >= 0x08B5 && at < 0x19CB)
+    return addr + 0x20;
+  return addr;
+}
 /* The same for a place named by its USA file offset (LoROM: $80:8000 is 0),
  * as the native code reads g_rom: the same data's file offset in the
  * loaded ROM. */

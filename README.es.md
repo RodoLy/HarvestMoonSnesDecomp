@@ -26,7 +26,7 @@ DasK) y es proyecto hermano de
 ## Jugarlo
 
 > [!IMPORTANT]
-> **Necesitas tu propia copia legal de Harvest Moon (USA o Europa).** No se incluye
+> **Necesitas tu propia copia legal de Harvest Moon (USA o Europa) o de Bokujou Monogatari (Japón).** No se incluye
 > la ROM ni nada sacado de ella: la primera vez el programa te pide tu
 > copia, la revisa y la recuerda. Por favor no pidas ROMs.
 
@@ -204,9 +204,11 @@ Este repositorio y sus versiones **no contienen la ROM ni nada generado a
 partir de ella** (ni código, gráficos, textos o música del juego): los
 programas leen tu copia al iniciar. Necesitas tu propia copia legal de
 *Harvest Moon (USA)*, SHA-256
-`73a3aa87ddd5ce5df5ba51292316f42b6e128280179b0a1b11b4dcddc17d4163`, o de
+`73a3aa87ddd5ce5df5ba51292316f42b6e128280179b0a1b11b4dcddc17d4163`, de
 *Harvest Moon (Europe)*, SHA-256
-`8132c05907286564bff12906df6f30c2dc6166c7e3f2a6dcafadef8aa29106df`
+`8132c05907286564bff12906df6f30c2dc6166c7e3f2a6dcafadef8aa29106df`, o de
+*Bokujou Monogatari (Japan)*, SHA-256
+`c6f59a195737ff5c5eaa15a9f38e8ec38dcb9f6b62a649a93ac4e0d14ba90392`
 (ver [docs/versiones/MAPA.es.md](docs/versiones/MAPA.es.md)).
 
 ## Licencia

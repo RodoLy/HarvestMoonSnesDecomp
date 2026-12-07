@@ -12,7 +12,7 @@ ya se juega.
 |---|---|
 | Harvest Moon (USA) | la de referencia |
 | **Harvest Moon (Europe)**, PAL | **se juega**: el launcher la reconoce y el juego corre sobre sus datos |
-| Bokujou Monogatari (J) (V1.0) | medida, no se juega: falta su sistema de texto (ver abajo) |
+| **Bokujou Monogatari (J) (V1.0)** | **se juega**: el launcher la reconoce y el juego corre sobre sus datos, su texto y su RAM (ver abajo) |
 
 Ninguna ROM ni pedazo de ella está en el repo: solo direcciones.
 
@@ -23,9 +23,9 @@ Ninguna ROM ni pedazo de ella está en el repo: solo direcciones.
 - `hm_rom_at(dirección de USA)` da la dirección de lo mismo en la ROM
   cargada; `hm_rom_usa` hace lo contrario. Con la ROM de USA (o con algo que
   no es ROM) devuelven la dirección tal cual.
-- Por versión hay dos tablas, `src/romver_europe.inc`, hechas con
-  `tools/rom_align.c`: desde qué byte cambia la distancia, y cuánto (290 y
-  284 entradas).
+- Por versión hay dos tablas hechas con `tools/rom_align.c`: desde qué byte
+  cambia la distancia, y cuánto (`src/romver_europe.inc`, 290 y 284
+  entradas; `src/romver_japan.inc`, 63 y 60).
 
 Solo se traduce lo que el C toma **de su propio código**; un puntero leído
 de la ROM ya apunta dentro de la ROM cargada. Eso deja cuatro casos:
@@ -41,8 +41,9 @@ de la ROM ya apunta dentro de la ROM cargada. Eso deja cuatro casos:
    `coloranim.c`), la flecha del texto (`text.c`), los gráficos de tiles
    (`mapedit.c`) y las copias por DMA (`intro.c`, `names.c`).
 4. **Direcciones de rutinas leídas de la ROM** (`MAP_ROUTINES`, "la rutina
-   de cada mapa", `maptiles.c`): el C reconoce la rutina por su dirección de
-   USA, así que el valor leído pasa por `hm_rom_usa`.
+   de cada mapa", `maptiles.c`; los ciclos de colores de cada mapa,
+   `coloranim.c`): el C reconoce la rutina por su dirección de USA, así que
+   el valor leído pasa por `hm_rom_usa`.
 
 Lo nativo que lee la ROM por su cuenta también traduce: el menú de pausa
 (`pause.c`: estantes, precios, caras de las chicas y de los pretendientes),
@@ -100,9 +101,9 @@ a 60 cuadros por segundo, con los tiempos de la de USA.
 
 ```
 build\tools\llvm-mingw-...\bin\x86_64-w64-mingw32-clang.exe -O2 -o rom_align.exe tools\rom_align.c
-rom_align usa.sfc otra.sfc mapa.txt [--trace lecturas.bin informe.txt] [--addrs lista.txt]
-          [--sites lugares.txt informe.txt] [--translate lugares.txt salida.txt] [--c-table salida.inc nombre]
-          [--code primera última [m8] [x8]]
+rom_align usa.sfc otra.sfc mapa.txt [--same primera-última=otra]... [--trace lecturas.bin informe.txt]
+          [--addrs lista.txt] [--sites lugares.txt informe.txt] [--translate lugares.txt salida.txt]
+          [--c-table salida.inc nombre] [--code primera última [m8] [x8]]
 ```
 
 - `rom_align` toma como anclas las secuencias de 12 bytes que están una sola
@@ -111,6 +112,9 @@ rom_align usa.sfc otra.sfc mapa.txt [--trace lecturas.bin informe.txt] [--addrs 
   otros bytes**, o **sin lugar** (ahí se agregó o se quitó algo). Un tramo
   corto con otra distancia que sus dos vecinos, cuando ellos coinciden, es
   una coincidencia por azar (valores repetidos) y toma la de ellos.
+- `--same` da a mano un tramo que ningún ancla encuentra (direcciones de USA
+  primera-última, y dónde tiene la otra ROM la primera): lo mismo a esa
+  distancia, como cuando cada entrada de una tabla apunta a otro lugar.
 - `tools/rom_trace.ps1` compila aparte una versión de medición (no toca
   `HarvestMoonNative.exe`) que anota cada byte de ROM que lee el juego y cada
   uno que leen los chips por DMA, y la corre con `scripts/` y las partidas de
@@ -136,23 +140,58 @@ en el repo: pesa 200 KB y sale en menos de un segundo).
 
 ## La japonesa
 
-El mismo método da la mayor parte del camino, pero además le falta:
+Se juega: el launcher la reconoce (su propio título está en kana, así que
+muestra "BOKUJOU MONOGATARI") y el juego corre sobre sus datos, su texto y su
+fuente: la pantalla de nombres en kana, sus diálogos, el diario y las fechas.
+Sus textos, letras y cuadrícula de nombres se leen de la ROM japonesa como
+todo lo demás. Además de las tablas, le hizo falta:
 
-- su **texto**: otra codificación (kana), otra fuente, otro largo de renglón,
-  dakuten, y la pantalla de nombres en kana;
-- ocho constantes **sin lugar**, casi todas de texto: los nombres de
-  estaciones, días y sufijos (`calendar.c`), los renglones del diario
-  (`video.c`) y la tabla de textos (`$83:9BF6`);
-- que el launcher la acepte (su título está en kana);
-- su **RAM**: `rom_align --code` sobre los bancos de código (`$80`-`$84`)
-  muestra 1 875 instrucciones con otra dirección de RAM. 1 816 son variables
-  corridas `$20` hacia abajo, casi todas entre `$08D5` y `$09B6` (el mapa al
-  que se va, `$098B` en la de USA, es `$096B` en la japonesa); el resto son
-  datos leídos como código. El C es coherente con la RAM de USA, pero los
-  datos de la ROM japonesa que nombran una variable (guiones de eventos,
-  tablas) apuntarían a otra: habría que traducirlos también. La europea
-  tiene la misma RAM que la de USA.
+- **Dos tramos que ningún ancla encuentra**, dados a mano a `rom_align`
+  (`--same`): los punteros de los textos (`$83:9BF6` en la ROM de USA,
+  `$83:9B9C` en la japonesa: su tabla de nombres, justo antes, es más corta,
+  61 entradas contra 82, y cada puntero es distinto) y el primer ciclo de
+  colores del menú del título.
+- **Su RAM.** Los nombres de la fecha ocupan 20 bytes (`$08A1-$08B4`) donde
+  los de USA ocupan 52 (`$08A1-$08D4`), así que lo que sigue, hasta las
+  copias de los registros de pantalla (`$08D5-$19EA` en la de USA), queda
+  `$20` más abajo. El C mantiene la RAM de USA; una dirección que nombran los
+  datos de la ROM japonesa (el operando de un guion de eventos, las tablas
+  de números y nombres del texto) pasa antes por `hm_ram_usa`
+  (`hm_decomp.h`). La europea tiene la misma RAM que la de USA.
+- **Lo que su código hace a su manera.** Los bancos `$80`-`$84` comparados
+  instrucción por instrucción, con el corrimiento de la RAM y las
+  direcciones de ROM igualados: todo lo demás es el mismo código. Cada uno
+  de estos tiene su rama japonesa en el C:
+  - `LoadDateNames` (`calendar.c`): un código para la estación (`$08B1`) y
+    uno para el día de la semana (`$08B3`), sin sufijo;
+  - `FindMostLovedName` (`people.c`): el nombre de la chica en 4 códigos,
+    tomados de los operandos de su propia rutina;
+  - `DrawSaveFileLine` (`video.c`): el renglón del diario, 「1年目春の月 3日」;
+  - las letras (`text.c`): de dos tiles de ancho (los dígitos y el código
+    `$270`, de uno), y la marca de espera en la VRAM `$5520`;
+  - las pantallas del diario (`intro.c`): con una partida guardada, BG1 pasa
+    a x = `$100` (la otra mitad de su dibujo).
 
-Un experimento (las tablas de la japonesa agregadas a `romver.c`) pasa el logo
-de Pack-In-Video, la intro y el título; en el título el logo está en la capa
-que el juego desliza para las nubes, y la pantalla de diarios sale rota.
+  Lo demás son las escrituras del reset al hardware y dos instrucciones de
+  `PrintTextFrame` en otro orden (con el mismo resultado).
+
+Cómo se revisó, con capturas: el título, la intro, una partida nueva (la
+pantalla de nombres, los diálogos, el repartidor), el guion `nights` (diez
+noches forzadas hasta Año Nuevo), el guion `actions` (herramientas y
+botones: el mismo recorrido que con la ROM de USA, a lo sumo un píxel de
+diferencia; el cuadro de la fecha 「春の月 1日月曜日」), una noche que escribe
+el diario y esa partida cargada de nuevo (「ああああ 1年目夏の月10日」, y la
+misma fecha en la RAM), y una partida de prueba de USA cargada (su nombre
+sale en kana, como debe). Con las ROM de USA y europea no cambia nada:
+`scripts/` y las partidas de prueba, contra la versión anterior, byte a byte.
+
+**Partidas guardadas:** la versión nativa guarda su propia RAM, que mantiene
+el orden de USA. Sus partidas japonesas se vuelven a cargar; una partida de
+un cartucho o emulador japonés (con la RAM japonesa) lo más probable es que
+no (no se probó).
+
+Sin cubrir: las mejoras (los pretendientes hombres, la Diosa, la ayuda de tu
+esposa) escriben sus textos con la fuente del juego, y la japonesa tiene
+kana, dígitos y mayúsculas pero no minúsculas, así que esos textos todavía
+no se leen bien. Tampoco llegan los guiones a la mayoría de los diálogos y
+eventos.

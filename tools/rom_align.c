@@ -2,9 +2,9 @@
  * of the game (the Japanese Bokujou Monogatari), found by comparing the two
  * ROMs; nothing from either is written out, only addresses.
  *
- *   rom_align usa.sfc other.sfc map.txt [--trace trace.bin report.txt]
- *             [--addrs list.txt] [--sites sites.txt report.txt]
- *             [--c-table out.c name]
+ *   rom_align usa.sfc other.sfc map.txt [--same first-last=other]...
+ *             [--trace trace.bin report.txt] [--addrs list.txt]
+ *             [--sites sites.txt report.txt] [--c-table out.c name]
  *
  * How: 12-byte sequences that appear exactly once in each ROM are anchors;
  * from each the match is grown byte by byte both ways, giving runs of equal
@@ -23,9 +23,14 @@
  * stretches read that are not equal.
  * --addrs: a list of SNES addresses (one per line, $83:9BF6 or 0x839BF6),
  * each answered with its kind and its address in the other ROM.
- * --sites: lines "where<TAB>offset" (a place in the C source and a ROM byte
- * it read, from the measuring build): per place, how many of its reads are at
- * the same address in the other ROM, moved, or not there.
+ * --sites: lines "where<TAB>offset" or "where<TAB>first-last" (a place in the C
+ * source and the ROM bytes it read, from the measuring build): per place, how
+ * many of its reads are at the same address in the other ROM, moved, or not
+ * there.
+ * --same: a stretch the anchors cannot find, given by hand (USA SNES
+ * addresses first-last, the other ROM's address of first): the same thing
+ * there. A table whose every entry changed has no anchor in it: the texts'
+ * pointers of the Japanese version, all pointing elsewhere.
  * --c-table: the map as a C table for src/romver.c.
  * --code first last [m8] [x8]: the USA code in that range, disassembled, each
  * instruction against its place in the other ROM; prints only real
@@ -176,7 +181,8 @@ static int cmp_len(const void *a, const void *b)
 int main(int argc, char **argv)
 {
   if (argc < 4) {
-    fprintf(stderr, "usage: rom_align usa.sfc other.sfc map.txt [--trace trace.bin report.txt] [--addrs list.txt]\n");
+    fprintf(stderr, "usage: rom_align usa.sfc other.sfc map.txt [--same first-last=other]... [--trace trace.bin report.txt]\n"
+                    "       [--addrs list.txt] [--sites sites.txt report.txt] [--c-table out.c name] [--code first last]\n");
     return 2;
   }
   uint32_t nu, no;
@@ -283,6 +289,26 @@ int main(int argc, char **argv)
     i = e;
   }
   printf("chance matches set right: %u\n", fixed);
+
+  /* --same first-last=other: a stretch no anchor can find, given by hand: the
+   * same thing as at `other` in the other ROM (a table whose every entry
+   * changed, as the texts' pointers) */
+  for (int a = 4; a + 1 < argc; a++) {
+    if (strcmp(argv[a], "--same")) continue;
+    unsigned first, last, other; uint32_t fo, lo, oo;
+    if (sscanf(argv[a + 1], "%x-%x=%x", &first, &last, &other) != 3 || !file_off(first, nu, &fo) ||
+        !file_off(last, nu, &lo) || !file_off(other, no, &oo) || lo < fo) {
+      fprintf(stderr, "--same %s: give USA first-last=other, SNES addresses in hex\n", argv[a + 1]);
+      return 2;
+    }
+    int32_t d = (int32_t)oo - (int32_t)fo;
+    for (uint32_t t = fo; t <= lo; t++) {
+      int ok = (int64_t)t + d < no && u[t] == o[t + d];
+      kind[t] = ok ? EQUAL : SAME; delta[t] = d;
+    }
+    printf("same by hand: $%02X:%04X..$%02X:%04X at $%02X:%04X\n", first >> 16, first & 0xFFFF,
+           last >> 16, last & 0xFFFF, other >> 16, other & 0xFFFF);
+  }
 
   /* map.txt */
   FILE *f = fopen(argv[3], "w");
@@ -484,18 +510,23 @@ int main(int argc, char **argv)
       typedef struct { char where[96]; uint32_t n[5], first_bad; } Site;   /* n: here, shifted, same, moved, all */
       Site *s = NULL; int ns = 0, cs = 0;
       char line[256];
+      int k = -1;
       while (fgets(line, sizeof line, l)) {
-        char *tab = strchr(line, '\t'); if (!tab) continue;
-        *tab = 0; uint32_t off = (uint32_t)strtoul(tab + 1, NULL, 16);
-        if (off >= nu) continue;
-        int k = 0; while (k < ns && strcmp(s[k].where, line)) k++;
-        if (k == ns) {
-          if (ns == cs) { cs = cs ? cs * 2 : 256; s = realloc(s, cs * sizeof *s); }
-          memset(&s[ns], 0, sizeof *s); snprintf(s[ns].where, sizeof s[ns].where, "%s", line); s[ns].first_bad = UINT32_MAX; ns++;
+        char *tab = strchr(line, '\t'), *end; if (!tab) continue;
+        *tab = 0; uint32_t off = (uint32_t)strtoul(tab + 1, &end, 16), last = off;
+        if (*end == '-') last = (uint32_t)strtoul(end + 1, NULL, 16);   /* a run of bytes: first-last */
+        if (k < 0 || strcmp(s[k].where, line)) {                       /* (the lines come by place) */
+          k = 0; while (k < ns && strcmp(s[k].where, line)) k++;
+          if (k == ns) {
+            if (ns == cs) { cs = cs ? cs * 2 : 256; s = realloc(s, cs * sizeof *s); }
+            memset(&s[ns], 0, sizeof *s); snprintf(s[ns].where, sizeof s[ns].where, "%s", line); s[ns].first_bad = UINT32_MAX; ns++;
+          }
         }
-        int what = kind[off] == EQUAL ? (delta[off] ? 1 : 0) : kind[off] == SAME ? 2 : 3;
-        s[k].n[what]++; s[k].n[4]++;
-        if (what && off < s[k].first_bad) s[k].first_bad = off;
+        for (; off <= last && off < nu; off++) {
+          int what = kind[off] == EQUAL ? (delta[off] ? 1 : 0) : kind[off] == SAME ? 2 : 3;
+          s[k].n[what]++; s[k].n[4]++;
+          if (what && off < s[k].first_bad) s[k].first_bad = off;
+        }
       }
       fclose(l);
       int bad = 0;

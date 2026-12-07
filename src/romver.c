@@ -13,6 +13,11 @@
  * Harvest Moon (Europe), PAL: the same game in English. Its code is moved a
  * few bytes here and there (the tables in banks $80-$84 with it), and some
  * of its pictures with letters are its own (bank $9F, the title's lines).
+ *
+ * Bokujou Monogatari (Japan): the game in Japanese, with its own text and
+ * letters (two tiles wide). Its code is moved too, a few of its routines do
+ * things their own way (each has its branch in the C: hm_japanese(),
+ * hm_decomp.h) and part of its RAM sits $20 lower (hm_ram_usa).
  */
 #include "hm_decomp.h"
 
@@ -21,6 +26,7 @@ const HmRomShift *g_hm_rom_to, *g_hm_rom_back;
 unsigned g_hm_rom_to_n, g_hm_rom_back_n;
 
 #include "romver_europe.inc"
+#include "romver_japan.inc"
 
 static const struct {
   uint16_t complement, checksum;
@@ -31,6 +37,8 @@ static const struct {
   [HM_ROM_USA]    = { 0x81C3, 0x7E3C, "Harvest Moon (USA)", NULL, NULL, NULL, NULL },
   [HM_ROM_EUROPE] = { 0x9053, 0x6FAC, "Harvest Moon (Europe)",
                       kRomToEurope, kRomFromEurope, &kRomToEurope_count, &kRomFromEurope_count },
+  [HM_ROM_JAPAN]  = { 0xB159, 0x4EA6, "Bokujou Monogatari (Japan)",
+                      kRomToJapan, kRomFromJapan, &kRomToJapan_count, &kRomFromJapan_count },
 };
 
 int hm_rom_select(const uint8_t *rom, uint32_t size)

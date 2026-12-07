@@ -655,8 +655,9 @@ void hm_StartMapColourAnimations(uint8_t *ram, HmRegs *r)
   r->a = hm_bus_rd16(ram, db_addr(r, (uint16_t)(SUB_TABLE + r->x)));
   r->c = r->a >= 0xFFFF;
   if (r->a == 0xFFFF) return;
-  uint16_t pc = hm_bus_rd16(ram, ((uint32_t)r->pb << 16) | (uint16_t)(SUB_TABLE + r->x));
-  void (*fn)(uint8_t *, HmRegs *) = sub_at(pc);
+  uint32_t entry = hm_rom_at(((uint32_t)r->pb << 16) | (uint16_t)(SUB_TABLE + r->x));
+  uint16_t pc = hm_bus_rd16(ram, entry);                /* the routine, known by its USA address */
+  void (*fn)(uint8_t *, HmRegs *) = sub_at((uint16_t)hm_rom_usa((entry & 0xFF0000) | pc));
   hm_push8(ram, r, (uint8_t)(0x95B1 >> 8));            /* JSR (Subrutines_Table,X) */
   hm_push8(ram, r, (uint8_t)0x95B1);
   if (fn) fn(ram, r);

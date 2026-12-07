@@ -260,6 +260,9 @@
 #define HM_HORSE_NAME            0x089D  /* 4 bytes */
 #define HM_SEASON_TEXT           0x08B3  /* 6 x 16b: the season's name, as text codes
                                             (LoadDateNames) */
+#define HM_JP_SEASON_TEXT        0x08B1  /* 16b: the Japanese version's instead, one
+                                            code (its RAM: hm_decomp.h) */
+#define HM_JP_WEEKDAY_TEXT       0x08B3  /* 16b: and its weekday's */
 #define HM_PLAYER_NAME_WORDS     0x08D5  /* 4 x 16b: 16-bit copies of the names: the
                                             player's, */
 #define HM_DOG_NAME_WORDS        0x08DD  /* the dog's, */

@@ -2,6 +2,12 @@
 
 *Español abajo.*
 
+## Unreleased (branch `rom-japon`)
+
+- **Bokujou Monogatari (Japan)** plays too: the launcher recognises the Japanese cartridge and the game runs on its data, its text and its font (the kana name screen, its dialogues, the diary 「1年目春の月 3日」, the dates). As with the European one, each table is looked up where the Japanese ROM has it (`src/romver_japan.inc`, made by `tools/rom_align.c`, which now also takes by hand the stretches no anchor finds: `--same`).
+- What the Japanese version does its own way is in the C too: its RAM (the date's names are shorter, so most variables sit 32 bytes lower; what its data names is translated), the date's and the girl's names, the diary's line, its letters two tiles wide and the diary screens. With the USA and European ROMs nothing changes. Details: [docs/versiones/MAP.md](docs/versiones/MAP.md).
+- Not yet: the improvements' texts (the male suitors, the Goddess, your wife's help) are drawn with the game's font, and the Japanese one has no lower case.
+
 ## Unreleased (branch `rom-europa`)
 
 - **Harvest Moon (Europe)** plays too: the launcher recognises the PAL cartridge and the game runs on its data (its title, its diary). The program follows the USA version and looks each of that ROM's tables up where the European one has it (`src/romver.c`, tables made by `tools/rom_align.c`). With the USA ROM nothing changes.
@@ -63,6 +69,12 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar (rama `rom-japon`)
+
+- **Bokujou Monogatari (Japón)** también se juega: el launcher reconoce el cartucho japonés y el juego corre sobre sus datos, su texto y su fuente (la pantalla de nombres en kana, sus diálogos, el diario 「1年目春の月 3日」, las fechas). Como con la europea, cada tabla se busca donde la tiene la ROM japonesa (`src/romver_japan.inc`, hecha con `tools/rom_align.c`, que ahora también acepta a mano los tramos que ningún ancla encuentra: `--same`).
+- Lo que la japonesa hace a su manera también está en el C: su RAM (los nombres de la fecha son más cortos, así que casi todas las variables quedan 32 bytes más abajo; lo que nombran sus datos se traduce), los nombres de la fecha y de la chica, el renglón del diario, sus letras de dos tiles de ancho y las pantallas del diario. Con las ROM de EE. UU. y Europa no cambia nada. Detalles: [docs/versiones/MAPA.es.md](docs/versiones/MAPA.es.md).
+- Todavía no: los textos de las mejoras (los pretendientes hombres, la Diosa, la ayuda de tu esposa) se dibujan con la fuente del juego, y la japonesa no tiene minúsculas.
 
 ## Sin publicar (rama `rom-europa`)
 

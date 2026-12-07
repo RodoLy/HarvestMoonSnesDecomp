@@ -32,7 +32,7 @@
 
 /* VRAM (word addresses) */
 #define VRAM_LETTERS      0x5000     /* the box's letter tiles (the first letter at + $10) */
-#define VRAM_WAIT_MARK    0x5528     /* where the "waiting" mark blinks */
+#define VRAM_WAIT_MARK    (hm_wide_letters() ? 0x5520 : 0x5528)   /* where the "waiting" mark blinks */
 
 /* $0189 is HM_TEXT_TICK (hm_ram.h): the frames between letters (0-4) */
 #define NAME_LAST         0x018D     /* the name's letters - 1 */
@@ -293,8 +293,9 @@ void hm_FindLetterGraphics(uint8_t *ram, HmRegs *r)
 /* ─────────────────────────────────────────────────────────────────────────
  * DrawLetter ($83:9823, JSL, RTL; CODE_839823 in HM-Decomp). A = letter
  * code: copies it to the tile at the cursor $0185 (CopyLetterToVram). Callers
- * pass X = 1 or 0 (a wide letter?), but the routine starts with LDX #0
- * and the width is always 0: one 8x8 tile per half.
+ * pass X = 1 or 0 (a wide letter), but the routine starts with LDX #0
+ * and the width is always 0: one 8x8 tile per half. The Japanese version
+ * has no LDX #0: its letters are two tiles wide but for the digits (X = 0).
  * Leftovers: those of CopyLetterToVram. The PHX of 0 stays on the stack.
  * ───────────────────────────────────────────────────────────────────────── */
 #define RET_823_FIND    0x982B
@@ -302,11 +303,12 @@ void hm_FindLetterGraphics(uint8_t *ram, HmRegs *r)
 
 void hm_DrawLetter(uint8_t *ram, HmRegs *r)
 {
-  r->x = 0;
-  push16(ram, r, 0);                                  /* LDX #0; PHX */
+  uint16_t width = hm_wide_letters() ? (uint8_t)r->x : 0;   /* the Japanese version: the caller's X */
+  r->x = width;
+  push16(ram, r, width);                              /* LDX #0; PHX */
   jsr(ram, r, RET_823_FIND, hm_FindLetterGraphics);
   hm_pull8(ram, r); hm_pull8(ram, r);                 /* PLX */
-  r->a = 0;                                           /* TXA: the width */
+  r->a = width;                                       /* TXA: the width */
   r->x = rd16(ram, r, HM_TEXT_X);
   jsl(ram, r, RET_823_COPY, hm_CopyLetterToVram);
 }
@@ -315,15 +317,17 @@ void hm_DrawLetter(uint8_t *ram, HmRegs *r)
  * AdvanceLetterCursor ($83:9838, JSR, RTS; CODE_839838 in HM-Decomp). The
  * cursor $0185 goes one tile (8 words) forward; at the end of a line
  * ($xx80) it skips the $80 words of the bottom halves. Like DrawLetter,
- * it ignores the X its callers pass (LDX #0): $80 = 8 always.
+ * it ignores the X its callers pass (LDX #0): $80 = 8 always. The
+ * Japanese version takes it: X * 8 + 8.
  * Leftovers: X = 0; A = the low byte of $0185 and C from CMP #$80, or
  * A = the new $0185 and C from that ADC.
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AdvanceLetterCursor(uint8_t *ram, HmRegs *r)
 {
-  r->x = 0;
-  hm_dp_w16(ram, r, CURSOR_STEP, 8);                  /* TXA; ASL x3; ADC #8 */
-  uint16_t at = (uint16_t)(rd16(ram, r, HM_TEXT_X) + 8);
+  if (!hm_wide_letters()) r->x = 0;                   /* (the Japanese version: the caller's X) */
+  uint16_t step = (uint16_t)(((uint8_t)r->x << 3) + 8);
+  hm_dp_w16(ram, r, CURSOR_STEP, step);               /* TXA; ASL x3; ADC #8 */
+  uint16_t at = (uint16_t)(rd16(ram, r, HM_TEXT_X) + step);
   wr16(ram, r, HM_TEXT_X, at);
   if ((at & 0xFF) != 0x80) {
     r->a = at & 0xFF;
@@ -434,7 +438,8 @@ void hm_PrintDigit(uint8_t *ram, HmRegs *r)
  * "waiting at the end of the box": only the arrow blinks (TextBoxArrow),
  * bit 7 "a digit was printed" (no more leading zeros).
  * Codes $BC-$C5 (digits) and $270 are "narrow" ($0190 = 0), others 1; the
- * width is ignored anyway (see DrawLetter).
+ * USA version ignores the width (see DrawLetter), the Japanese one draws the
+ * others two tiles wide.
  * Quirk: after a number or a name, $0187 += 2 is done in 8 bits (only the
  * low byte), so a text longer than 256 codes would jump back.
  * ═════════════════════════════════════════════════════════════════════════ */
@@ -487,9 +492,11 @@ static void print_number(uint8_t *ram, HmRegs *r)
     wr8(ram, r, HM_PRINT_LEFT, text_byte(ram, r, y)); /* digits */
     y = (uint16_t)(y + 2);
     uint16_t x = (uint16_t)((text_word(ram, r, y) - 1) << 2);
-    hm_dp_w16(ram, r, SOURCE, hm_bus_rd16(ram, (TEXT_NUMBERS + x) & 0xFFFFFF));
+    uint16_t at = hm_bus_rd16(ram, (TEXT_NUMBERS + x) & 0xFFFFFF);
     x = (uint16_t)(x + 2);
-    *hm_dp(ram, r, SOURCE_BANK) = hm_bus_rd8(ram, (TEXT_NUMBERS + x) & 0xFFFFFF);
+    uint32_t from = hm_ram_usa((uint32_t)hm_bus_rd8(ram, (TEXT_NUMBERS + x) & 0xFFFFFF) << 16 | at);
+    hm_dp_w16(ram, r, SOURCE, (uint16_t)from);        /* (the Japanese RAM: hm_decomp.h) */
+    *hm_dp(ram, r, SOURCE_BANK) = (uint8_t)(from >> 16);
     wr8(ram, r, HM_PRINT_NUMBER, 0); wr8(ram, r, HM_PRINT_NUMBER + 1, 0); wr8(ram, r, HM_PRINT_NUMBER + 2, 0);
     wr8(ram, r, HM_TEXT_BOX_STATE, rd8(ram, r, HM_TEXT_BOX_STATE) & 0x7F);
     x = (uint16_t)(x + 1);
@@ -524,9 +531,11 @@ static void print_name(uint8_t *ram, HmRegs *r)
   uint16_t y = (uint16_t)(rd16(ram, r, HM_TEXT_CODE_AT) * 2 + 4);
   r->y = y;
   uint16_t x = (uint16_t)((text_word(ram, r, y) - 1) << 2);
-  hm_dp_w16(ram, r, SOURCE, hm_bus_rd16(ram, (TEXT_NAMES + x) & 0xFFFFFF));
+  uint16_t at = hm_bus_rd16(ram, (TEXT_NAMES + x) & 0xFFFFFF);
   x = (uint16_t)(x + 2);
-  *hm_dp(ram, r, SOURCE_BANK) = hm_bus_rd8(ram, (TEXT_NAMES + x) & 0xFFFFFF);
+  uint32_t from = hm_ram_usa((uint32_t)hm_bus_rd8(ram, (TEXT_NAMES + x) & 0xFFFFFF) << 16 | at);
+  hm_dp_w16(ram, r, SOURCE, (uint16_t)from);          /* (the Japanese RAM: hm_decomp.h) */
+  *hm_dp(ram, r, SOURCE_BANK) = (uint8_t)(from >> 16);
   uint8_t left = (uint8_t)(rd8(ram, r, HM_PRINT_LEFT) - 1);
   wr8(ram, r, HM_PRINT_LEFT, left);
   uint8_t which = (uint8_t)(rd8(ram, r, NAME_LAST) - left);  /* SEC; SBC $018C */

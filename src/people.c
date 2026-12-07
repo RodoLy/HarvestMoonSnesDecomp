@@ -18,7 +18,8 @@
 #define CHILD_BORN     0x0010
 
 /* WRAM of the data bank */
-#define MOST_LOVED_NAME 0x008A1  /* 5 x 16b: the text codes of a name */
+#define MOST_LOVED_NAME 0x008A1  /* 5 x 16b: the text codes of a name (the
+                                    Japanese version's: 4) */
 
 /* Direct page: $7E is named by its role in each routine */
 #define DIVIDEND       0x7E      /* 16b: DivisionUnsigned's dividend, then the
@@ -40,7 +41,17 @@ enum { MARIA, ANN, NINA, ELLEN, EVE, GIRLS };
  * HM-Decomp's branch labels are swapped: index 1 writes "Ann", 2 "Nina".
  * Leftovers: $7E = the most hearts, X = $0A, Y = the girl, A = the last
  * code written, C = 1.
+ * The Japanese version's ($82:8CD4) writes four codes ($08A1-$08A7), each
+ * the operand of an LDA # in its code (two in a row of the same one take a
+ * single LDA): kJpGirlNameAt has where they are in its bank $82.
  * ───────────────────────────────────────────────────────────────────────── */
+static const uint16_t kJpGirlNameAt[GIRLS][4] = {
+  { 0x8D1A, 0x8D20, 0x8D26, 0x8D2C },
+  { 0x8D35, 0x8D3B, 0x8D41, 0x8D41 },
+  { 0x8D4D, 0x8D53, 0x8D59, 0x8D5F },
+  { 0x8D68, 0x8D6E, 0x8D74, 0x8D7A },
+  { 0x8D83, 0x8D89, 0x8D8F, 0x8D8F },
+};
 static const uint16_t kGirlNames[GIRLS][5] = {
   { 0x26, 0x00, 0x11, 0x08, 0x00 },   /* "Maria" */
   { 0x1A, 0x0D, 0x0D, 0xB1, 0xB1 },   /* "Ann  " */
@@ -58,9 +69,16 @@ void hm_FindMostLovedName(uint8_t *ram, HmRegs *r)
     if (hearts >= best) { best = hearts; girl = i; }
   }
   hm_dp_w16(ram, r, MOST_HEARTS, best);
-  for (unsigned k = 0; k < 5; k++)
-    hm_wr16(ram, MOST_LOVED_NAME + 2 * k, kGirlNames[girl][k]);
-  r->a = kGirlNames[girl][4];
+  if (hm_japanese()) {
+    for (unsigned k = 0; k < 4; k++) {
+      r->a = hm_bus_rd16(ram, 0x820000u | kJpGirlNameAt[girl][k]);
+      hm_wr16(ram, MOST_LOVED_NAME + 2 * k, r->a);
+    }
+  } else {
+    for (unsigned k = 0; k < 5; k++)
+      hm_wr16(ram, MOST_LOVED_NAME + 2 * k, kGirlNames[girl][k]);
+    r->a = kGirlNames[girl][4];
+  }
   r->x = 0x0A;
   r->y = (uint16_t)girl;
   r->c = 1;

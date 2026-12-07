@@ -548,13 +548,15 @@ static void file_screen_end(uint8_t *ram, HmRegs *r, uint32_t back, uint32_t sta
   g_hm_next = back;
 }
 /* LoadGameSlotResume of slot A; with no saved game there (X = 0), BG1's
- * x = 0 */
+ * x = 0. The Japanese version also moves BG1 to x = $100 when there is one
+ * (the other half of its picture). */
 static void slot_resume(uint8_t *ram, HmRegs *r, uint16_t slot, uint16_t at)
 {
   r->a = slot;                                             /* REP #$20 */
   jsl(ram, r, at, 0x83, hm_LoadGameSlotResume);
   r->c = 1;                                                /* REP #$30; CPX #0 */
   if (r->x == 0) { r->a = 0; wr16(ram, r, HM_CAM_X, 0); }
+  else if (hm_japanese()) { r->a = 0x0100; wr16(ram, r, HM_CAM_X, 0x0100); }
 }
 
 /* stage 7's frames ($82:E0EB): the new game's file screen */
@@ -584,6 +586,7 @@ static void new_file(uint8_t *ram, HmRegs *r, uint8_t entry)
   r->a = rd8(ram, r, SAVE_SLOT);                           /* SEP #$20; LDA #0; XBA; LDA */
   jsl(ram, r, 0xE02F, 0x83, hm_LoadGameSlotResume);
   r->c = 1;                                                /* REP #$30; CPX #0 */
+  if (r->x != 0 && hm_japanese()) { r->a = 0x0100; wr16(ram, r, HM_CAM_X, 0x0100); }   /* (as slot_resume) */
   uint8_t slot = rd8(ram, r, SAVE_SLOT);                   /* SEP #$20 */
   set_a8(r, slot);
   file_marks(ram, r, slot != 0, slot ? 0xE096 : 0xE05C, slot ? 0xE0B1 : 0xE077);

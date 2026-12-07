@@ -11,7 +11,7 @@ somewhere else. This is how each piece is found, and what plays already.
 |---|---|
 | Harvest Moon (USA) | the reference |
 | **Harvest Moon (Europe)**, PAL | **plays**: the launcher knows it and the game runs on its data |
-| Bokujou Monogatari (J) (V1.0) | measured, does not play: its text system is missing (see below) |
+| **Bokujou Monogatari (J) (V1.0)** | **plays**: the launcher knows it and the game runs on its data, its text and its RAM (see below) |
 
 No ROM, nor any piece of one, is in the repository: only addresses.
 
@@ -22,9 +22,9 @@ No ROM, nor any piece of one, is in the repository: only addresses.
 - `hm_rom_at(USA address)` gives the address of the same thing in the loaded
   ROM; `hm_rom_usa` the other way. With the USA ROM (or anything that is not
   ROM) both give the address back as it is.
-- Per version, two tables in `src/romver_europe.inc`, made by
-  `tools/rom_align.c`: from which byte on the distance changes, and by how
-  much (290 and 284 entries).
+- Per version, two tables made by `tools/rom_align.c`: from which byte on
+  the distance changes, and by how much (`src/romver_europe.inc`, 290 and
+  284 entries; `src/romver_japan.inc`, 63 and 60).
 
 Only what the C takes **from its own code** is looked up; a pointer read from
 the ROM already points into the loaded ROM. Four cases:
@@ -40,8 +40,9 @@ the ROM already points into the loaded ROM. Four cases:
    (`text.c`), the tile graphics (`mapedit.c`) and DMA copies (`intro.c`,
    `names.c`).
 4. **Routine addresses read from the ROM** (`MAP_ROUTINES`, each map's
-   routine, `maptiles.c`): the C knows a routine by its USA address, so the
-   value read goes through `hm_rom_usa`.
+   routine, `maptiles.c`; each map's colour cycles, `coloranim.c`): the C
+   knows a routine by its USA address, so the value read goes through
+   `hm_rom_usa`.
 
 The native code that reads the ROM by itself does the same: the pause menu
 (`pause.c`: shelves, prices, the girls' and the suitors' faces), `mods.c`
@@ -96,9 +97,9 @@ version is PAL, but it plays here at 60 frames a second, with the USA timing.
 
 ```
 x86_64-w64-mingw32-clang -O2 -o rom_align.exe tools/rom_align.c
-rom_align usa.sfc other.sfc map.txt [--trace reads.bin report.txt] [--addrs list.txt]
-          [--sites places.txt report.txt] [--translate places.txt out.txt] [--c-table out.inc name]
-          [--code first last [m8] [x8]]
+rom_align usa.sfc other.sfc map.txt [--same first-last=other]... [--trace reads.bin report.txt]
+          [--addrs list.txt] [--sites places.txt report.txt] [--translate places.txt out.txt]
+          [--c-table out.inc name] [--code first last [m8] [x8]]
 ```
 
 - `rom_align` anchors on 12-byte sequences found once in each ROM and grows
@@ -106,6 +107,9 @@ rom_align usa.sfc other.sfc map.txt [--trace reads.bin report.txt] [--addrs list
   another), **same place, other bytes**, or **no place** (something was added
   or taken out there). A short run at a distance of its own between two
   neighbours that agree is a chance match (repeated values) and takes theirs.
+- `--same` gives by hand a stretch no anchor finds (USA addresses
+  first-last, then where the other ROM has the first): the same thing at
+  that distance, as when every entry of a table points somewhere else.
 - `tools/rom_trace.ps1` builds a separate measuring program (it does not touch
   `HarvestMoonNative.exe`) that notes every ROM byte the game reads and every
   one the chips read by DMA, and runs it over `scripts/` and the test saves.
@@ -124,20 +128,56 @@ repository: 200 KB, made in under a second).
 
 ## The Japanese version
 
-The same method covers most of the way, but it also needs its **text** (kana
-encoding, font, line length, dakuten, the kana name screen), eight constants
-with **no place** (mostly text: season, weekday and suffix names in
-`calendar.c`, the diary lines in `video.c`, the text table at `$83:9BF6`),
-the launcher to accept it (its title is in kana), and its **RAM**:
-`rom_align --code` over the code banks (`$80`-`$84`) finds 1,875
-instructions with another RAM address. 1,816 are variables moved down by
-`$20`, nearly all between `$08D5` and `$09B6` (the map to go to, `$098B` in
-the USA version, is `$096B` in the Japanese one); the rest is data read as
-code. The C is consistent with the USA RAM, but the Japanese ROM's data that
-names a variable (event scripts, tables) would point at another one: it
-would need translating too. The European version has the same RAM as the
-USA one.
+It plays: the launcher knows it (its own title is in kana, so it shows
+"BOKUJOU MONOGATARI") and the game runs on its data, its text and its font:
+the kana name screen, its dialogues, the diary and the dates. Its texts,
+letters and name grid are read from the Japanese ROM like everything else.
+Besides the tables it needed:
 
-An experiment (the Japanese tables added to `romver.c`) gets through the
-Pack-In-Video logo, the intro and the title; on the title the logo is on the
-layer the game slides for the clouds, and the diary screen comes out broken.
+- **Two stretches no anchor finds**, given to `rom_align` by hand
+  (`--same`): the texts' pointers (`$83:9BF6` in the USA ROM, `$83:9B9C` in
+  the Japanese one: its table of names before them is shorter, 61 entries
+  against 82, and every pointer is different) and the title menu's first
+  colour cycle.
+- **Its RAM.** The date's names take 20 bytes (`$08A1-$08B4`) where the USA
+  ones take 52 (`$08A1-$08D4`), so what follows them, up to the copies of
+  the screen registers (`$08D5-$19EA` in the USA version), sits `$20` lower.
+  The C keeps the USA RAM; an address the Japanese ROM's data names (an
+  event script's operand, the text's tables of numbers and names) goes
+  through `hm_ram_usa` (`hm_decomp.h`) first. The European version has the
+  same RAM as the USA one.
+- **What its code does its own way.** Banks `$80`-`$84` compared
+  instruction by instruction, with the RAM shift and the ROM addresses
+  evened out: everything else is the same code. Each of these has its
+  Japanese branch in the C:
+  - `LoadDateNames` (`calendar.c`): one code for the season (`$08B1`) and
+    one for the weekday (`$08B3`), no suffix;
+  - `FindMostLovedName` (`people.c`): the girl's name in 4 codes, taken from
+    its own routine's operands;
+  - `DrawSaveFileLine` (`video.c`): the diary's line, 「1年目春の月 3日」;
+  - the letters (`text.c`): two tiles wide (the digits and code `$270` one
+    tile), and the waiting mark at VRAM `$5520`;
+  - the diary screens (`intro.c`): with a saved game BG1 moves to x = `$100`
+    (the other half of its picture).
+
+  The rest are the reset's writes to the hardware and two instructions of
+  `PrintTextFrame` in another order (the same result).
+
+How it was checked, with pictures: the title, the intro, a new game (the
+name screen, the dialogues, the shipper), the `nights` script (ten forced
+nights up to the New Year), the `actions` script (tools and buttons: the
+same path as with the USA ROM, a pixel off at most; the date box
+「春の月 1日月曜日」), a night that writes the diary and that game loaded back
+(「ああああ 1年目夏の月10日」, and the same date in RAM), and a USA test save
+loaded (its name comes out in kana, as it should). With the USA and the
+European ROMs nothing changes: `scripts/` and the test saves, against the
+previous version, byte for byte.
+
+**Saves:** the native version saves its own RAM, which keeps the USA layout.
+Its Japanese games load back; a save from a Japanese cartridge or emulator
+(the Japanese RAM) most likely does not (not tried).
+
+Not covered: the improvements (the male suitors, the Goddess, your wife's
+help) write their texts with the game's font, and the Japanese one has kana,
+digits and capital letters but no lower case, so those texts do not read
+right yet. Most dialogues and events are not reached by the scripts either.

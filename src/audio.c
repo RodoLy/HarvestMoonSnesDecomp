@@ -680,7 +680,7 @@ void hm_PickMapMusicAnyHour(uint8_t *ram, HmRegs *r)
   hm_dp_w16(ram, r, SONG_LIST, list);
   uint8_t season = hm_bus_rd8(ram, WRAM_LONG(HM_SEASON));
   r->y = season;
-  uint8_t song = hm_bus_rd8(ram, (db_addr(r, list) + season) & 0xFFFFFF);   /* LDA ($7E),Y */
+  uint8_t song = hm_bus_rd8(ram, (((uint32_t)r->db << 16 | list) + season) & 0xFFFFFF);   /* LDA ($7E),Y: a pointer from the ROM */
   r->a = song;
   hm_bus_wr8(ram, db_addr(r, HM_WANTED_SONG), song);
 }

@@ -508,9 +508,11 @@ static uint16_t flag_bit_arg(uint8_t *ram, HmRegs *r)
 /* the 24-bit address argument of the Jumpif commands: $72-$74 */
 static void address_arg(uint8_t *ram, HmRegs *r)
 {
-  hm_dp_w16(ram, r, DP_POINTER, arg16(ram, r));
+  uint16_t at = arg16(ram, r);
   advance(ram, r, 2);
-  *hm_dp(ram, r, DP_POINTER_BANK) = arg8(ram, r);
+  uint32_t addr = hm_ram_usa((uint32_t)arg8(ram, r) << 16 | at);   /* (the Japanese RAM: hm_decomp.h) */
+  hm_dp_w16(ram, r, DP_POINTER, (uint16_t)addr);
+  *hm_dp(ram, r, DP_POINTER_BANK) = (uint8_t)(addr >> 16);
   advance(ram, r, 1);
 }
 

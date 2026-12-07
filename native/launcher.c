@@ -64,7 +64,7 @@ typedef struct {
 typedef struct {
   char path[1024], file[256], title[24];
   uint32_t size, crc;
-  int verdict;            /* 2 / 3 the known ROMs (USA / Europe), 1 another Harvest Moon, 0 another game, -1 unreadable,
+  int verdict;            /* 2 / 3 / 4 the known ROMs (USA / Europe / Japan), 1 another Harvest Moon, 0 another game, -1 unreadable,
                              -2 a compressed file (.zip, .7z, .rar, .gz): to extract first */
 } Game;
 
@@ -109,7 +109,8 @@ static uint32_t crc32(const uint8_t *d, size_t n)
   return c ^ 0xFFFFFFFFu;
 }
 enum { KNOWN_CRC = 0xF829129Eu,          /* Harvest Moon (USA), 2 MB */
-       KNOWN_CRC_EUROPE = 0xD54E1452u };  /* Harvest Moon (Europe), 2 MB: played through src/romver.c */
+       KNOWN_CRC_EUROPE = 0xD54E1452u,    /* Harvest Moon (Europe), 2 MB: played through src/romver.c */
+       KNOWN_CRC_JAPAN = 0xD10C3CFAu };   /* Bokujou Monogatari (Japan), 2 MB: the same, its title in kana */
 
 static void inspect(Game *g)
 {
@@ -140,13 +141,15 @@ static void inspect(Game *g)
   for (int i = 0; i < 21; i++) { uint8_t c = rom[0x7FC0 + i]; g->title[k++] = (c >= 32 && c < 127) ? (char)c : ' '; }
   while (k && g->title[k - 1] == ' ') k--;
   g->title[k] = 0;
-  g->verdict = g->crc == KNOWN_CRC ? 2 : g->crc == KNOWN_CRC_EUROPE ? 3 : !strncmp(g->title, "HARVEST MOON", 12) ? 1 : 0;
+  if (g->crc == KNOWN_CRC_JAPAN) snprintf(g->title, sizeof g->title, "BOKUJOU MONOGATARI");   /* (its own is in kana) */
+  g->verdict = g->crc == KNOWN_CRC ? 2 : g->crc == KNOWN_CRC_EUROPE ? 3 : g->crc == KNOWN_CRC_JAPAN ? 4 : !strncmp(g->title, "HARVEST MOON", 12) ? 1 : 0;
   free(d);
 }
 static const char *verdict_text(int v)
 {
   return v == 2 ? T("Harvest Moon (USA): checked, ready to play.")
        : v == 3 ? T("Harvest Moon (Europe): checked, ready to play.")
+       : v == 4 ? T("Bokujou Monogatari (Japan): checked, ready to play.")
        : v == 1 ? T("Another version of Harvest Moon: it may work (the program follows the USA one).")
        : v == 0 ? T("Not Harvest Moon: this program only plays Harvest Moon (SNES).")
        : v == -2 ? T("A compressed file (.zip / .7z): extract it first and choose the .sfc or .smc inside.")
@@ -1132,7 +1135,7 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
                     (unsigned)(g->size / 1024), (unsigned)g->crc, g->path);
       textbox(d, hint);
     } else textbox(it && it->id == A_QUIT ? it->desc
-                   : T("First time: choose your own copy of Harvest Moon (USA or Europe). It is checked and remembered; next time the game opens with it."), hint);
+                   : T("First time: choose your own copy of Harvest Moon (USA, Europe or Japan). It is checked and remembered; next time the game opens with it."), hint);
     break;
   }
   case P_OPTIONS: draw_header(T("Options"), 0, NULL); draw_list(28); break;
