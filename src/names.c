@@ -114,6 +114,7 @@ static void flag_off(uint8_t *ram, HmRegs *r, uint32_t addr, uint16_t bits)
 /* SetPlayerName ($80:80ED): $0881-$0884 and $08D5-$08DB */
 void hm_SetPlayerName(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8080ED);
   dark(ram, r, 0x80FD);
   keep_name(ram, r, db(r, HM_PLAYER_NAME), HM_PLAYER_NAME_WORDS);
   go_to_map(ram, r);
@@ -123,6 +124,7 @@ void hm_SetPlayerName(uint8_t *ram, HmRegs *r)
  * off */
 void hm_SetCowNameBought(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80815F);
   dark(ram, r, 0x816F);
   new_cow(ram, r, 0, 0x8184);
   go_to_map(ram, r);
@@ -133,6 +135,7 @@ void hm_SetCowNameBought(uint8_t *ram, HmRegs *r)
  * off */
 void hm_SetCowNameBorn(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8081D2);
   dark(ram, r, 0x81E2);
   new_cow(ram, r, 1, 0x81F7);
   flag_off(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0004);
@@ -143,6 +146,7 @@ void hm_SetCowNameBorn(uint8_t *ram, HmRegs *r)
 /* SetDogName ($80:8254): $0899-$089C and $08DD-$08E3 */
 void hm_SetDogName(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808254);
   dark(ram, r, 0x8264);
   keep_name(ram, r, db(r, HM_DOG_NAME), HM_DOG_NAME_WORDS);
   go_to_map(ram, r);
@@ -151,6 +155,7 @@ void hm_SetDogName(uint8_t *ram, HmRegs *r)
 /* SetHorseName ($80:82C6): $089D-$08A0 and $08E5-$08EB */
 void hm_SetHorseName(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8082C6);
   dark(ram, r, 0x82D6);
   keep_name(ram, r, db(r, HM_HORSE_NAME), HM_HORSE_NAME_WORDS);
   go_to_map(ram, r);
@@ -159,6 +164,7 @@ void hm_SetHorseName(uint8_t *ram, HmRegs *r)
 /* SetKid1Name ($80:8338): $7F1F3D-$7F1F40 (the save's) and $08ED-$08F3 */
 void hm_SetKid1Name(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808338);
   dark(ram, r, 0x8348);
   keep_name(ram, r, WRAM_LONG(HM_KID1_NAME), HM_KID1_NAME_WORDS);
   go_to_map(ram, r);
@@ -167,6 +173,7 @@ void hm_SetKid1Name(uint8_t *ram, HmRegs *r)
 /* SetKid2Name ($80:83AE): $7F1F41-$7F1F44 and $08F5-$08FB */
 void hm_SetKid2Name(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8083AE);
   dark(ram, r, 0x83BE);
   keep_name(ram, r, WRAM_LONG(HM_KID2_NAME), HM_KID2_NAME_WORDS);
   go_to_map(ram, r);
@@ -320,6 +327,7 @@ static bool name_frame(uint8_t *ram, HmRegs *r, uint8_t entry)
 
 void hm_NamesScreen(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E80C);
   uint8_t entry = r->p;
   set_a8(r, 0x5F);                                         /* SEP #$20 */
   *hm_dp(ram, r, HM_MAP_ID) = 0x5F;
@@ -394,5 +402,6 @@ void hm_NamesScreen(uint8_t *ram, HmRegs *r)
  * JML back to it does) */
 void hm_NamesScreenFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E95F);
   name_frame(ram, r, r->p);
 }

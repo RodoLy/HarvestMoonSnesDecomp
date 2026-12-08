@@ -33,9 +33,16 @@ mods/
   Author = Tu nombre
   Version = 1.0
   Description = El granjero usa bufanda y abrigo todo el año.
+  ROM = USA
   ```
 
-  Sin él, el mod aparece con el nombre de su carpeta.
+  Sin él, el mod aparece con el nombre de su carpeta. **`ROM`** dice para
+  qué versión de la ROM se hicieron los parches: `USA`, `Europe` o `Japan`
+  (una o varias, separadas por comas); si no lo dice, `USA`. La página de
+  Mods lo muestra en una columna (USA, EUR, JPN), y un mod que no es para la
+  ROM con la que juegas aparece atenuado y no se aplica (sus bytes caerían
+  en lugares equivocados). Los mods que cambian el código del juego solo
+  funcionan con la ROM USA.
 - **`*.ips` y `*.bps`**: los parches, que se aplican en el orden de sus
   nombres de archivo. Son los parches de siempre del ROM hacking, así que
   cualquier parche hecho para **Harvest Moon (USA)** se puede usar.
@@ -58,11 +65,48 @@ Lo único que se comparte es el parche: nunca compartas la ROM.
 ## Qué funciona
 
 Este programa es el juego reescrito en C: lee los **datos** de la ROM
-(gráficos, textos, mapas, paletas, música, tablas del juego) pero no su
-**código** 65816. Así que lo que un parche cambia en los datos se ve en
-el juego, y lo que cambia en el código no hace nada. La mayoría de los
-hacks de gráficos y textos son datos; los que agregan código nuevo (una
-fuente de ancho variable, eventos nuevos) solo funcionan a medias.
+(gráficos, textos, mapas, paletas, música, tablas del juego), así que un
+parche que cambia datos (la mayoría de los hacks de gráficos y textos) se
+ve en el juego tal cual.
+
+Los parches que cambian el **código** 65816 del juego (hacks de jugabilidad
+como *Intuitive Ranch Master*, parches de corrección) también funcionan: al
+aplicar los mods, el programa compara la ROM parchada con la original, y
+cada rutina del juego cuyo código cambiaron los mods corre **desde la ROM
+parchada**, en un intérprete 65816 integrado, sobre la misma memoria y los
+mismos chips que el C. Todo lo demás sigue en C. Esto solo pasa con un mod
+en `mods/` que esté activado: sin mods, o con mods que solo cambian datos,
+el juego corre solo con su C, exactamente como antes.
+
+Lo que conviene saber:
+
+- **Las mejoras y un mod de código.** Las mejoras (Juego infinito, la mochila
+  de cosechas, semillas de una en una, caminar entre cultivos, los
+  pretendientes hombres, la Diosa...) están escritas en el C. Donde un mod cambia
+  la misma rutina en la que actúa una mejora, corre la versión del mod; con
+  los mods conocidos, la mejora se hace en el mismo punto del código del mod,
+  así que actúan las dos. Con *Intuitive Ranch Master* 2.6.1 todo sigue
+  funcionando: la mochila de cosechas y caminar entre cultivos (al soltar un
+  objeto) y semillas de una en una (con sus semillas, que ya no piden volver
+  a regar) funcionan junto con él, igual que los pretendientes, la Diosa,
+  la ayuda de la esposa, Juego infinito y el menú de pausa (las rutinas que
+  el código del mod llama sin haberlas cambiado siguen corriendo en C, con
+  sus mejoras). Lo que el propio mod cambia, lo cambia: el año del diario se
+  muestra a su manera (1st, 2nd, 3rd, 4th... hasta 9th), y la esposa (o el
+  esposo, que sigue los guiones de la esposa) entra por la puerta en lugar
+  de estar en dos lugares a la vez. Con otro mod de código que cambie esas
+  mismas rutinas, su código corre tal cual y la mejora no actúa ahí.
+- **La página de Mods lo dice.** Para cada mod: si cambia solo datos o el
+  código del juego; si es de código, qué mejoras funcionan con él (están
+  adaptadas solo a *Intuitive Ranch Master* 2.6.1: con otro mod, u otra
+  versión, que cambie sus rutinas, la página nombra las que no van a
+  funcionar); y cuando dos mods activados cambian los mismos bytes, que ahí
+  gana el último activado.
+- Con un mod de código el juego sigue a 60 cuadros por segundo: solo crece
+  un poco el trabajo de la computadora en cada cuadro, y un cuadro tarda
+  bastante menos de un milisegundo de los 16,7 que tiene, así que no se nota.
+- Los estados guardados son de los mods con los que se hicieron (como
+  antes).
 
 ## Detalles
 

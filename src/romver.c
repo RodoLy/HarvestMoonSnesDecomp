@@ -41,6 +41,16 @@ static const struct {
                       kRomToJapan, kRomFromJapan, &kRomToJapan_count, &kRomFromJapan_count },
 };
 
+int hm_rom_identify(const uint8_t *rom, uint32_t size)
+{
+  if (!rom || size < 0x8000) return -1;
+  uint16_t complement = (uint16_t)(rom[0x7FDC] | rom[0x7FDD] << 8);
+  uint16_t checksum = (uint16_t)(rom[0x7FDE] | rom[0x7FDF] << 8);
+  for (int i = 0; i < (int)(sizeof kVersions / sizeof kVersions[0]); i++)
+    if (kVersions[i].complement == complement && kVersions[i].checksum == checksum) return i;
+  return -1;
+}
+
 int hm_rom_select(const uint8_t *rom, uint32_t size)
 {
   int v = HM_ROM_USA;

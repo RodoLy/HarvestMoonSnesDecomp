@@ -101,6 +101,7 @@ static bool crop_for_player(uint8_t *ram, const HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_CollideTileCorner(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83B0F6);
   uint16_t which = r->a;
   push16(ram, r, which);                                   /* PHA */
   set16(ram, r, POINT_X, r->x);
@@ -194,6 +195,7 @@ static uint16_t two_corners(uint8_t *ram, HmRegs *r, bool along_y, uint16_t firs
 
 void hm_CollideMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83AF37);
   static const Corner C[4] = { { 0xAF5E, 0xAF72 }, { 0xAFC6, 0xAFDA },
                                { 0xB02E, 0xB042 }, { 0xB094, 0xB0A8 } };
   uint16_t dir = r->a;
@@ -259,6 +261,7 @@ void hm_CollideMap(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_CollideEventObjects(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83AD91);
   uint16_t dir = r->a;
   r->x = dir;                                              /* TAX */
   r->a = hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_60)) & 0x4000;
@@ -324,6 +327,7 @@ void hm_CollideEventObjects(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_CollidePlayer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83AEC3);
   uint16_t dir = r->a;
   r->c = (dir & 0x8000) != 0;
   r->x = (uint16_t)(dir << 1);

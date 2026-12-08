@@ -52,6 +52,7 @@ static uint16_t pull16(uint8_t *ram, HmRegs *r)
 
 void hm_GetTileContent(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82B124);
   hm_push8(ram, r, (uint8_t)(RET_CONTENT_INDEX >> 8));
   hm_push8(ram, r, (uint8_t)RET_CONTENT_INDEX);
   hm_GetTileIndex(ram, r);
@@ -75,6 +76,7 @@ void hm_GetTileContent(uint8_t *ram, HmRegs *r)
 
 void hm_GetTileProperty(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82AC61);
   uint16_t which = r->a;
   hm_dp_w16(ram, r, PROPERTY_WHICH, which);
   if (hm_rd16(ram, HM_FLAGS_5C) & 0x0008) {
@@ -150,6 +152,7 @@ static void tool_works_if(uint8_t *ram, HmRegs *r, uint16_t ret, uint8_t bit)
 
 void hm_CheckToolSuccess(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82AA71);
   uint8_t tool = hm_bus_rd8(ram, ((uint32_t)r->db << 16) + HM_TOOL_SELECTED);
   switch (tool) {
   case 0x01: case 0x11: tool_works_if(ram, r, 0xAAED, 0x01); return;   /* sickle */
@@ -227,6 +230,7 @@ static uint16_t sub2(uint16_t a, uint16_t b, uint16_t c, uint8_t *carry)
 
 void hm_CalculateTileInFront(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D14E);
   uint16_t ahead = (uint16_t)(r->a << 4);
   hm_dp_w16(ram, r, FRONT_AHEAD, ahead);
   hm_dp_w16(ram, r, FRONT_EXTRA_X, r->x);
@@ -244,6 +248,7 @@ void hm_CalculateTileInFront(uint8_t *ram, HmRegs *r)
 
 void hm_TileAtOffsetFromPlayer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D1A4);
   uint16_t dx = (uint16_t)(r->x << 4), dy = (uint16_t)(r->y << 4);
   hm_dp_w16(ram, r, OFFSET_X_PIXELS, dx);
   hm_dp_w16(ram, r, OFFSET_Y_PIXELS, dy);
@@ -283,16 +288,19 @@ static void tile_ahead_then_check(uint8_t *ram, HmRegs *r, uint16_t tiles,
 
 void hm_PreCheckToolSuccess(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8292A0);
   tile_ahead_then_check(ram, r, 1, 0x92AE, 0x92BA);
 }
 
 void hm_PreCheckToolSuccessLine(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8292BC);
   tile_ahead_then_check(ram, r, (uint16_t)(r->a + 1), 0x92C8, 0x92D4);
 }
 
 void hm_PreCheckToolSuccessSquare(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8292D6);
   uint16_t at = (uint16_t)(r->a << 2);
   uint16_t dx = hm_bus_rd16(ram, SQUARE_OFFSETS + at);
   push16(ram, r, dx);                            /* PHA ... PLA */
@@ -310,6 +318,7 @@ void hm_PreCheckToolSuccessSquare(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_CheckToolSuccessForSound(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82927D);
   tile_ahead_then_check(ram, r, 1, 0x928B, 0x9297);
   hm_bus_wr8(ram, ((uint32_t)r->db << 16) | HM_TOOL_SOUND_CHOICE, (uint8_t)r->a);
 }

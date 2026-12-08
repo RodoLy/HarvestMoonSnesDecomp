@@ -50,6 +50,7 @@ static void copy_text(uint8_t *ram, HmRegs *r, uint32_t table, uint16_t x, uint3
 
 void hm_LoadDateNames(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8289D6);
   if (hm_japanese()) {
     r->x = (uint16_t)(ram[HM_SEASON] << 1);
     hm_wr16(ram, HM_JP_SEASON_TEXT, hm_bus_rd16(ram, JP_SEASON_NAMES + r->x));

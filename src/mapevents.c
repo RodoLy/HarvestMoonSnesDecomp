@@ -96,21 +96,35 @@ static bool winter_10_morning(uint8_t *ram, HmRegs *r)
 }
 
 /* ── one script, always ─────────────────────────────────────────────── */
-void hm_MapEvent_E5A2_Map2C(uint8_t *ram, HmRegs *r) { spawn(ram, r, 0x0000, 0x0014, 0x0002, 0xE5AF); }
-void hm_MapEvent_E5CD_Maps2Dto30(uint8_t *ram, HmRegs *r) { spawn(ram, r, 0x0000, 0x001E, 0x0000, 0xE5DA); }
-void hm_MapEvent_FlowerFestival(uint8_t *ram, HmRegs *r) { spawn(ram, r, 0x0000, 0x000E, 0x0001, 0xE5EC); }
-void hm_MapEvent_HarvestFestival(uint8_t *ram, HmRegs *r) { spawn(ram, r, 0x0000, 0x0026, 0x0001, 0xE5FE); }
-void hm_MapEvent_E6B2_Festival0B(uint8_t *ram, HmRegs *r) { spawn(ram, r, 0x0000, 0x0028, 0x0003, 0xE6BF); }
+void hm_MapEvent_E5A2_Map2C(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E5A2);
+  spawn(ram, r, 0x0000, 0x0014, 0x0002, 0xE5AF); }
+void hm_MapEvent_E5CD_Maps2Dto30(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E5CD);
+  spawn(ram, r, 0x0000, 0x001E, 0x0000, 0xE5DA); }
+void hm_MapEvent_FlowerFestival(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E5DF);
+  spawn(ram, r, 0x0000, 0x000E, 0x0001, 0xE5EC); }
+void hm_MapEvent_HarvestFestival(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E5F1);
+  spawn(ram, r, 0x0000, 0x0026, 0x0001, 0xE5FE); }
+void hm_MapEvent_E6B2_Festival0B(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E6B2);
+  spawn(ram, r, 0x0000, 0x0028, 0x0003, 0xE6BF); }
 /* E74C: nothing (most of the maps from $3B on) */
-void hm_MapEvent_Nothing(uint8_t *ram, HmRegs *r) { (void)ram; (void)r; }
+void hm_MapEvent_Nothing(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E74C);
+  (void)ram; (void)r; }
 
 /* ── one script, if a flag is set ───────────────────────────────────── */
 void hm_MapEvent_Beanstalk(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83E586);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_68), 0x0200)) spawn(ram, r, 0x0000, 0x0014, 0x0001, 0xE59C);
 }
 void hm_MapEvent_Coop(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83E5B4);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_6A), 0x4000)) spawn(ram, r, 0x0015, 0x0000, 0x007F, 0xE5C8);
 }
 
@@ -121,13 +135,20 @@ static void winter_24(uint8_t *ram, HmRegs *r, uint16_t mask, uint16_t y, uint16
   if (!byte_is(ram, r, WRAM_LONG(HM_DAY), 0x18)) return;
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_74), mask)) spawn(ram, r, 0x0000, 0x000F, y, at);
 }
-void hm_MapEvent_StarryNightMap0A(uint8_t *ram, HmRegs *r) { winter_24(ram, r, 0x0001, 0x0001, 0xE62D); }
-void hm_MapEvent_StarryNightMap39(uint8_t *ram, HmRegs *r) { winter_24(ram, r, 0x0008, 0x0004, 0xE65C); }
-void hm_MapEvent_StarryNightMap14(uint8_t *ram, HmRegs *r) { winter_24(ram, r, 0x0010, 0x0005, 0xE68B); }
+void hm_MapEvent_StarryNightMap0A(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E603);
+  winter_24(ram, r, 0x0001, 0x0001, 0xE62D); }
+void hm_MapEvent_StarryNightMap39(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E632);
+  winter_24(ram, r, 0x0008, 0x0004, 0xE65C); }
+void hm_MapEvent_StarryNightMap14(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83E661);
+  winter_24(ram, r, 0x0010, 0x0005, 0xE68B); }
 
 /* E690: spring 1 (the new year) */
 void hm_MapEvent_NewYear(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83E690);
   uint8_t season = hm_bus_rd8(ram, WRAM_LONG(HM_SEASON));
   r->a = (uint16_t)((r->a & 0xFF00) | season);
   if (season) return;
@@ -137,6 +158,7 @@ void hm_MapEvent_NewYear(uint8_t *ram, HmRegs *r)
 /* ── the family at home: the wife (by who she is) and the children ──── */
 void hm_MapEvent_ToolShedFamily(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83E6C4);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_6E), 0x0002)) {
     if (flag(ram, r, WRAM_LONG(HM_FLAGS_66), 0x0002))      spawn(ram, r, 0x0013, 0x0044, 0x0001, 0xE6EE);
     else if (flag(ram, r, WRAM_LONG(HM_FLAGS_66), 0x0010)) spawn(ram, r, 0x0013, 0x0044, 0x0004, 0xE6FF);
@@ -174,11 +196,13 @@ static void house_D4FF(uint8_t *ram, HmRegs *r)
 }
 void hm_MapEvent_MariaHouse1(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D4D7);
   if (married_here(ram, r, 0x0001)) spawn(ram, r, 0, 0x22, 3, 0xD4FA);
   else house_D4FF(ram, r);
 }
 void hm_MapEvent_MariaHouse2(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D5E7);
   if (married_here(ram, r, 0x0001)) spawn(ram, r, 0, 0x22, 4, 0xD60E);
   else house_D4FF(ram, r);
 }
@@ -188,6 +212,7 @@ void hm_MapEvent_MariaHouse2(uint8_t *ram, HmRegs *r)
  * clear), which can never fail: without it the first test returned. */
 void hm_MapEvent_Church(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D613);
   if (winter_10_morning(ram, r)) { spawn(ram, r, 0, 0x27, 2, 0xD63A); return; }
   if (byte_is(ram, r, WRAM_LONG(HM_SEASON), 3) && byte_is(ram, r, WRAM_LONG(HM_DAY), 0x18) && flag(ram, r, WRAM_LONG(HM_FLAGS_74), 0x0002)) {
     spawn(ram, r, 0, 0x0F, 2, 0xD669);
@@ -235,11 +260,13 @@ static void house_D776(uint8_t *ram, HmRegs *r)
 }
 void hm_MapEvent_NinaFlowerShop(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D74E);
   if (married_here(ram, r, 0x0004)) spawn(ram, r, 0, 0x22, 7, 0xD771);
   else house_D776(ram, r);
 }
 void hm_MapEvent_NinaHouse(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D818);
   if (married_here(ram, r, 0x0004)) spawn(ram, r, 0, 0x22, 8, 0xD83F);
   else house_D776(ram, r);
 }
@@ -253,11 +280,13 @@ static void house_D86C(uint8_t *ram, HmRegs *r)
 }
 void hm_MapEvent_AnnGeneralStore(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D844);
   if (married_here(ram, r, 0x0002)) spawn(ram, r, 0, 0x22, 5, 0xD867);
   else house_D86C(ram, r);
 }
 void hm_MapEvent_AnnHouse(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D929);
   if (married_here(ram, r, 0x0002)) spawn(ram, r, 0, 0x22, 6, 0xD950);
   else house_D86C(ram, r);
 }
@@ -270,11 +299,13 @@ static void house_D97D(uint8_t *ram, HmRegs *r)
 }
 void hm_MapEvent_EllenHouse1(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D955);
   if (married_here(ram, r, 0x0008)) spawn(ram, r, 0, 0x22, 9, 0xD978);
   else house_D97D(ram, r);
 }
 void hm_MapEvent_EllenHouse2(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DA1F);
   if (married_here(ram, r, 0x0008)) spawn(ram, r, 0, 0x22, 0x0A, 0xDA46);
   else house_D97D(ram, r);
 }
@@ -282,11 +313,13 @@ void hm_MapEvent_EllenHouse2(uint8_t *ram, HmRegs *r)
 /* DA4B, DAED: two more people with a usual day */
 void hm_MapEvent_DA4B_Map25Person(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DA4B);
   static const Day d = { 5, 5, 6, 5, 5, 5, 0xDA61, 0xDAC8, 0xDAA8, 0xDAD8, 0xDAE8, 0xDAB8 };
   usual_day(ram, r, &d);
 }
 void hm_MapEvent_AnimalShop(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DAED);
   static const Day d = { 6, 6, 7, 6, 6, 6, 0xDB03, 0xDB6A, 0xDB4A, 0xDB7A, 0xDB8A, 0xDB5A };
   usual_day(ram, r, &d);
 }
@@ -315,11 +348,13 @@ static void house_DBB7(uint8_t *ram, HmRegs *r)
 }
 void hm_MapEvent_EveHouse1(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DB8F);
   if (married_here(ram, r, 0x0010)) spawn(ram, r, 0, 0x22, 0x0B, 0xDBB2);
   else house_DBB7(ram, r);
 }
 void hm_MapEvent_EveHouse2(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DC1E);
   if (married_here(ram, r, 0x0010)) spawn(ram, r, 0, 0x22, 0x0C, 0xDC45);
   else house_DBB7(ram, r);
 }
@@ -333,6 +368,7 @@ void hm_MapEvent_EveHouse2(uint8_t *ram, HmRegs *r)
  * group 3, Saturday group 2, else group 1). */
 void hm_MapEvent_Mountain(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DC4A);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_68), 0x0004)) {
     spawn(ram, r, 0, 0x0B, 9, 0xDC60);
     seen(ram, r, 0x0004);
@@ -379,6 +415,7 @@ void hm_MapEvent_Mountain(uint8_t *ram, HmRegs *r)
  * visit is marked as seen anyway); then the usual day of script 9 / 7 */
 void hm_MapEvent_DD95_Map2BPerson(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DD95);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_6A), 0x2000) && flag(ram, r, WRAM_LONG(HM_FLAGS_6A), 0x1000)) {
     spawn(ram, r, 0, 0x19, 1, 0xDDB4);
     return;
@@ -410,6 +447,7 @@ void hm_MapEvent_DD95_Map2BPerson(uint8_t *ram, HmRegs *r)
 /* DE64: group $15 until $7F1F68 bit 13; then with $7F1F64 bit 1 group 1 */
 void hm_MapEvent_ElfTunnel(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DE64);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_68), 0x2000)) { spawn(ram, r, 0, 0x15, 0, 0xDE7A); return; }
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0002)) spawn(ram, r, 0, 1, 0x0A, 0xDE95);
 }
@@ -418,6 +456,7 @@ void hm_MapEvent_ElfTunnel(uint8_t *ram, HmRegs *r)
  * that stops the player: $096E = $45, $D2 |= $40, action 0. */
 void hm_MapEvent_Barn(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DE9B);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_64), 0x0008)) return;
   spawn(ram, r, 0x15, 0, 0x25, 0xDEB1);
   r->a = (uint16_t)((r->a & 0xFF00) | 0x45);
@@ -437,6 +476,7 @@ void hm_MapEvent_Barn(uint8_t *ram, HmRegs *r)
  * script 1, until $7F1F68 bit 8, which also clears $7F1F31). */
 void hm_MapEvent_Crossroads(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83E407);
   r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_5C)) & 0xFF7F);
   hm_bus_wr16(ram, WRAM_LONG(HM_FLAGS_5C), r->a);
   spawn(ram, r, 0x15, 0, 0x15, 0xE41F);
@@ -468,6 +508,7 @@ void hm_MapEvent_Crossroads(uint8_t *ram, HmRegs *r)
  * 0, or on Saturday group 2. */
 void hm_MapEvent_MountainCave(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83E4CB);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_6A), 0x0040)) {
     hm_bus_wr16(ram, db(r, HM_TILE_IN_FRONT_X), 0x00E0);
     hm_bus_wr16(ram, db(r, HM_TILE_IN_FRONT_Y), 0x0180);
@@ -558,6 +599,7 @@ static bool date_before(uint8_t *ram, HmRegs *r, uint8_t season, uint8_t day, ui
 
 void hm_MapEvent_Town(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83D2E0);
   if (flag(ram, r, WRAM_LONG(HM_FLAGS_60), 0x0400)) {
     r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_60)) & 0xFBFF);
     hm_dp_w16(ram, r, BUG_DP_60, r->a);                  /* STA.B $60: the bug */
@@ -622,6 +664,7 @@ static void wake_up(uint8_t *ram, HmRegs *r, uint8_t hour)
 
 void hm_MapEvent_IntroDays(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83E76D);
   wake_up(ram, r, 7);
 
   uint8_t step = byte_of(ram, r, WRAM_LONG(HM_INTRO_STEP));
@@ -688,6 +731,7 @@ static bool shipped(uint8_t *ram, HmRegs *r, uint32_t addr) { return word_at_lea
 
 void hm_MapEvent_EndingSlideShow(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83EBA6);
   wake_up(ram, r, 6);
   uint8_t step = byte_of(ram, r, WRAM_LONG(HM_ENDING_STEP));
   if (step) r->c = 1;                         /* the CMP chain ends on an equal or above */
@@ -947,6 +991,7 @@ static bool girls_visit(uint8_t *ram, HmRegs *r)
 
 void hm_MapEvent_Farm(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83CB69);
   if (!flag(ram, r, WRAM_LONG(HM_FLAGS_6E), 0x0002)) {
     if (flag(ram, r, WRAM_LONG(HM_FLAGS_66), 0x0001))      spawn(ram, r, 0x13, 0x44, 0, 0xCB9C);
     else if (flag(ram, r, WRAM_LONG(HM_FLAGS_66), 0x0004)) spawn(ram, r, 0x13, 0x44, 2, 0xCBAD);
@@ -1177,6 +1222,7 @@ static bool morning_of(uint8_t *ram, HmRegs *r, uint8_t year, uint8_t season, ui
 
 void hm_MapEvent_PlayerHouse(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83DED3);
   if (byte_is(ram, r, WRAM_LONG(HM_YEAR), 2) && byte_is(ram, r, WRAM_LONG(HM_SEASON), 1) && byte_is(ram, r, WRAM_LONG(HM_DAY), 0x1E) && !g_hm_no_ending) {
     hm_StartEnding(ram, r);                                  /* JMP */
     return;
@@ -1277,6 +1323,7 @@ static void (*const MAP_EVENTS[0x60])(uint8_t *, HmRegs *) = {
 
 void hm_StartMapEvents(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83CA98);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);                   /* SEP #$20; LDA #0; XBA; LDA $22 */
   r->a = (uint16_t)(map << 1);                               /* REP #$20; ASL; TAX */
   r->c = 0;

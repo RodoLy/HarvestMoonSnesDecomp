@@ -37,6 +37,7 @@ static void set_a8(HmRegs *r, uint8_t v) { r->a = (uint16_t)((r->a & 0xFF00) | v
 
 void hm_ShippingSceneDialogue(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828165);
   r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_5A)) & SCENE_DONE);
   if (!r->a) return;
   r->a = (uint16_t)(hm_dp_r16(ram, r, HM_GAME_STATE) & 0x0040);
@@ -60,6 +61,7 @@ void hm_ShippingSceneDialogue(uint8_t *ram, HmRegs *r)
 
 void hm_ShippingScene(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828131);
   uint8_t hour = hm_bus_rd8(ram, WRAM_LONG(HM_HOUR));
   set_a8(r, hour);
   r->c = hour >= 17;

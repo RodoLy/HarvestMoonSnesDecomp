@@ -62,6 +62,7 @@ static const uint16_t kGirlNames[GIRLS][5] = {
 
 void hm_FindMostLovedName(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828EC6);
   uint16_t best = hm_rd16(ram, HM_HEARTS_BASE);
   unsigned girl = MARIA;
   for (unsigned i = 1; i < GIRLS; i++) {
@@ -141,6 +142,7 @@ static bool child_day(uint8_t *ram, HmRegs *r, uint32_t age_at, int16_t joy,
 
 void hm_WifePregnancyAndChildren(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x828790);
   hm_wr16(ram, HM_FLAGS_6C, hm_rd16(ram, HM_FLAGS_6C) & 0xFC7F);
   uint16_t wife = hm_rd16(ram, HM_FLAGS_66);
   unsigned who = GIRLS;
@@ -195,6 +197,7 @@ void hm_WifePregnancyAndChildren(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AffectionToHearts(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D1C5);
   uint16_t points = r->a;
   hm_dp_w16(ram, r, AFFECTION_IN, points);
   uint16_t y = 0;

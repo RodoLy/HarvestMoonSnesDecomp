@@ -24,6 +24,7 @@
  *                      map not named yet.
  */
 #include "hm_decomp.h"
+#include "hm_rom_pcs.h"
 #include "hm_ram.h"   /* from the recompilation project */
 #include "hm_vars.h"
 #include "hm_regs.h"
@@ -86,6 +87,7 @@ static uint16_t times3(uint8_t *ram, HmRegs *r, uint16_t n)
 /* StartColourAnimation ($80:8E48, JSL, RTL; 8-bit A, X, Y) */
 void hm_StartColourAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808E48);
   hm_bus_wr8(ram, db_addr(r, (uint16_t)(COLOUR + r->x)), (uint8_t)r->a);
   r->a = (uint16_t)((r->a & 0xFF00) | (uint8_t)r->y);   /* TYA (8 bits) */
   hm_bus_wr8(ram, db_addr(r, (uint16_t)(ROW + r->x)), (uint8_t)r->y);
@@ -108,6 +110,7 @@ void hm_StartColourAnimation(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_RunColourAnimations(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808E69);
   *hm_dp(ram, r, UNKNOWN_92) = 0;
   *hm_dp(ram, r, ANY_RAN) = 0;
   r->y = 0;
@@ -222,10 +225,15 @@ static void stop_from(uint8_t *ram, HmRegs *r, uint16_t y)
   } while (y != 0x10);
   r->y = y;
 }
-void hm_StopAllColourAnimations(uint8_t *ram, HmRegs *r) { stop_from(ram, r, 0); }
-void hm_StopColourAnimationsFrom(uint8_t *ram, HmRegs *r) { stop_from(ram, r, r->y); }
+void hm_StopAllColourAnimations(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x808FAB);
+  stop_from(ram, r, 0); }
+void hm_StopColourAnimationsFrom(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x808F92);
+  stop_from(ram, r, r->y); }
 void hm_StopColourAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808F82);
   uint16_t x = times3(ram, r, r->a);
   set16(ram, r, CHANNEL_LIST + x, 0);
   *hm_dp(ram, r, CHANNEL_LIST_BANK + x) = 0;
@@ -257,6 +265,7 @@ static void start_all(uint8_t *ram, HmRegs *r, const Start *s, unsigned n)
 #define STARTS(name, ...)                                                        \
   void hm_##name(uint8_t *ram, HmRegs *r)                                        \
   {                                                                              \
+    HM_ROM_ENTRY(ram, r, HM_PC_##name);                                          \
     static const Start s[] = { __VA_ARGS__ };                                   \
     start_all(ram, r, s, sizeof s / sizeof s[0]);                                \
   }
@@ -622,6 +631,7 @@ static void (*sub_at(uint16_t pc))(uint8_t *, HmRegs *)
 
 void hm_StartMapColourAnimations(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809553);
   static const uint8_t starts[4] = { 7, 15, 17, 18 };
   uint8_t h = (uint8_t)hm_bus_rd8(ram, WRAM_LONG(HM_HOUR));
   r->a = (uint16_t)((r->a & 0xFF00) | h);

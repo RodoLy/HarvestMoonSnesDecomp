@@ -135,6 +135,7 @@ static void objects_frame(uint8_t *ram, HmRegs *r, uint16_t at, uint8_t entry)
 
 void hm_LoadAndShowMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80972C);
   uint8_t entry = r->p;
   uint8_t map = (uint8_t)r->a;
   *hm_dp(ram, r, HM_MAP_ID) = map;
@@ -316,6 +317,7 @@ void hm_LoadAndShowMap(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_EnterMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8096D3);
   r->a = (uint16_t)(rd16(ram, r, HM_WEATHER_FLAGS) & 0x3FDE); /* REP #$30 */
   wr16(ram, r, HM_WEATHER_FLAGS, r->a);
   r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_5C)) & 0xFFF0);
@@ -350,6 +352,7 @@ void hm_EnterMap(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SetScreenTransition(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809671);
   r->a = (uint16_t)(rd16(ram, r, HM_WEATHER_FLAGS) & 0x4000); /* REP #$30 */
   if (!r->a) return;
   r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_5E)) & 0x8000);

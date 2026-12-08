@@ -2,6 +2,12 @@
 
 *Español abajo.*
 
+## Unreleased (branch `claude/irm-better-ranch`)
+
+- **Mods that change the game's code** now work (*Intuitive Ranch Master* and other gameplay or bug-fix patches): each routine whose code a turned-on mod changes runs from the patched ROM in a built-in 65816 interpreter, and the rest of the game stays C. Only with a mod in `mods/` turned on; with no mods, or mods that change only data, nothing changes. The suitors, the Goddess and the other improvements keep working alongside it; with *Intuitive Ranch Master* 2.6.1 so do the crop bag, walking through crops and one seed at a time, done at the same places in its code ([details](docs/MODS.md#what-works)).
+- **Each mod says which ROM it is for** (`ROM = USA, Europe, Japan` in its `mod.ini`, USA if it says nothing), in a column of the Mods page; one that is not for the ROM being played is greyed out and not applied. Mods that change the game's code run only on the USA ROM.
+- **The Mods page tells what each mod does**: only data or the game's code; for a code mod, which improvements work with it (adapted only to *Intuitive Ranch Master* 2.6.1); and which mods turned on change the same bytes (the last one turned on wins there).
+
 ## Unreleased (branch `recomp-achievements`)
 
 - **Recomp Achievements**: started from RecompLauncher, the game reports [RecompLauncher's achievements](https://recomplauncher.com/achievements). The library (`third_party/rl_achievements`) reads the console's WRAM once a frame (the SNES addresses `0x00000`-`0x1FFFF`, which is `g_ram` as it is) for the rules of the list written on recomplauncher.com. A diary that loads and a state of the pause menu are reported as loaded saves; the cheats and the save states make the session's unlocks Casual, the improvements and the mods do not. Started on its own, nothing changes. Android asks for the INTERNET permission, for the local connection to RecompLauncher on the phone. The first list, 33 achievements for the USA ROM, is in `achievements/harvestmoon-snes-usa.json`, to paste into the developer hub; none fires from just loading a diary. The heart event and the wedding are events the port fires, so they also count with the male suitors and the Goddess. `.recomp.json` describes the project for recomp.fyi and other lists.
@@ -82,6 +88,12 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar (rama `claude/irm-better-ranch`)
+
+- **Los mods que cambian el código del juego** ahora funcionan (*Intuitive Ranch Master* y otros parches de jugabilidad o de corrección): cada rutina cuyo código cambia un mod activado corre desde la ROM parchada en un intérprete 65816 integrado, y el resto del juego sigue en C. Solo con un mod en `mods/` activado; sin mods, o con mods que solo cambian datos, nada cambia. Los pretendientes, la Diosa y las demás mejoras siguen funcionando con él; con *Intuitive Ranch Master* 2.6.1 también la mochila de cosechas, caminar entre cultivos y semillas de una en una, que se hacen en los mismos puntos de su código ([detalles](docs/MODS.es.md#qué-funciona)).
+- **Cada mod dice para qué ROM es** (`ROM = USA, Europe, Japan` en su `mod.ini`, USA si no lo dice), en una columna de la página de Mods; uno que no es para la ROM con la que juegas aparece atenuado y no se aplica. Los mods que cambian el código del juego solo corren con la ROM USA.
+- **La página de Mods dice qué hace cada mod**: solo datos o el código del juego; si es de código, qué mejoras funcionan con él (adaptadas solo a *Intuitive Ranch Master* 2.6.1); y qué mods activados cambian los mismos bytes (ahí gana el último activado).
 
 ## Sin publicar (rama `recomp-achievements`)
 

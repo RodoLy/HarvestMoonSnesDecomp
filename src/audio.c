@@ -98,6 +98,7 @@ static void set_a8(HmRegs *r, uint8_t v) { r->a = (uint16_t)((r->a & 0xFF00) | v
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SoundChipBusy(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838EE4);
   wait_steady_then(ram, r, 1);
   set_a8(r, port(ram, r, 0) & 0x10);
   r->c = 1;
@@ -108,6 +109,7 @@ void hm_SoundChipBusy(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SoundChipBusyOrPlaying(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838EC9);
   wait_steady_then(ram, r, 1);
   set_a8(r, port(ram, r, 0) & 0x11);
   r->c = 1;
@@ -121,6 +123,7 @@ void hm_SoundChipBusyOrPlaying(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SoundStartCommand(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838E8B);
   wait_steady(ram, r);
   while (port(ram, r, 3) != 1) {}
   send(ram, r, *hm_dp(ram, r, SOUND_COMMAND), 0, 0);
@@ -142,6 +145,7 @@ void hm_SoundStartCommand(uint8_t *ram, HmRegs *r)
 
 void hm_PlaySoundEffect(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838DDF);
   jsr(ram, r, RET_DDF_READY, hm_SoundChipBusy);
   if (r->a & 0xFF) return;                            /* busy */
   *hm_dp(ram, r, SOUND_COMMAND) = 0x0A;
@@ -161,6 +165,7 @@ void hm_PlaySoundEffect(uint8_t *ram, HmRegs *r)
 
 void hm_PlaySoundEffect0A(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838332);
   set_a8(r, 0x0A);
   hm_bus_wr8(ram, db_addr(r, SOUND_PARAM), 0x0A);
   hm_jsl(ram, r, RET_332_SOUND, 0x83);
@@ -175,6 +180,7 @@ void hm_PlaySoundEffect0A(uint8_t *ram, HmRegs *r)
 
 void hm_SoundCommand0C(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838E7F);
   set_a8(r, 0x0C);
   *hm_dp(ram, r, SOUND_COMMAND) = 0x0C;
   jsr(ram, r, RET_E7F_COMMAND, hm_SoundStartCommand);
@@ -189,6 +195,7 @@ void hm_SoundCommand0C(uint8_t *ram, HmRegs *r)
 
 void hm_SoundCommand0B(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838E32);
   *hm_dp(ram, r, SOUND_ARG) = (uint8_t)r->a;
   set_a8(r, 0x0B);
   *hm_dp(ram, r, SOUND_COMMAND) = 0x0B;
@@ -216,6 +223,7 @@ void hm_SoundCommand0B(uint8_t *ram, HmRegs *r)
 
 void hm_SoundCommand09IfBusy(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838D8B);
   jsr(ram, r, RET_D8B_BUSY, hm_SoundChipBusyOrPlaying);
   if ((r->a & 0xFF) == 0) return;
   *hm_dp(ram, r, SOUND_COMMAND) = 0x09;
@@ -235,6 +243,7 @@ void hm_SoundCommand09IfBusy(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SoundCommand07(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838CF3);
   *hm_dp(ram, r, SOUND_ARG) = (uint8_t)r->a;
   *hm_dp(ram, r, SOUND_COMMAND) = 0x07;
   wait_steady(ram, r);
@@ -256,6 +265,7 @@ void hm_SoundCommand07(uint8_t *ram, HmRegs *r)
 
 void hm_SoundCommand08(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838D39);
   do jsr(ram, r, RET_D39_BUSY, hm_SoundChipBusyOrPlaying); while (r->a & 0xFF);
   *hm_dp(ram, r, SOUND_COMMAND) = 0x08;
   jsr(ram, r, RET_D39_COMMAND, hm_SoundStartCommand);
@@ -279,6 +289,7 @@ void hm_SoundCommand08(uint8_t *ram, HmRegs *r)
 
 void hm_DropInstrumentsFrom(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8389C7);
   uint8_t n = (uint8_t)r->a;
   hm_push8(ram, r, n);                                       /* PHA */
   *hm_dp(ram, r, SOUND_ARG) = n;
@@ -322,11 +333,16 @@ static void change_song(uint8_t *ram, HmRegs *r, uint8_t speed, uint16_t ret)
   hm_SoundCommand09IfBusy(ram, r);
   hm_rtl(ram, r);
 }
-void hm_FadeOutSong(uint8_t *ram, HmRegs *r) { change_song(ram, r, 0x10, 0x843B); }
-void hm_FadeOutSongSlowly(uint8_t *ram, HmRegs *r) { change_song(ram, r, 0x40, 0x841D); }
+void hm_FadeOutSong(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x83841F);
+  change_song(ram, r, 0x10, 0x843B); }
+void hm_FadeOutSongSlowly(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x838401);
+  change_song(ram, r, 0x40, 0x841D); }
 
 void hm_StartSong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838380);
   uint8_t want = rd8(ram, r, HM_WANTED_SONG), playing = rd8(ram, r, HM_PLAYING_SONG);
   set_a8(r, want);
   if (want != 0) {
@@ -463,6 +479,7 @@ static void send_instrument(uint8_t *ram, HmRegs *r, uint16_t ret_times, uint16_
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadEffectInstrument(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838AFF);
   r->x = 0;
   *hm_dp(ram, r, SOUND_COMMAND) = 0x03;
   jsr(ram, r, 0x8B0C, hm_SoundStartCommand);
@@ -486,6 +503,7 @@ void hm_LoadEffectInstrument(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadSongInstruments(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83878C);
   hm_bus_wr8(ram, db_addr(r, HM_INSTRUMENT_COUNT), 0);
   hm_bus_wr8(ram, db_addr(r, SONG_INSTRUMENT_COUNT), 0);
   for (uint16_t x = 0; x != 0x0B; x++) hm_bus_wr8(ram, db_addr(r, (uint16_t)(INSTRUMENTS + x)), 0);
@@ -533,6 +551,7 @@ void hm_LoadSongInstruments(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadDefaultInstruments(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838598);
   for (uint16_t x = 0; x != 0x0A; x++) {
     uint8_t ins = rom8(ram, AUDIO_TABLE4 + x);
     *hm_dp(ram, r, SOUND_ARG) = ins;
@@ -558,6 +577,7 @@ void hm_LoadDefaultInstruments(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SendSongData(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838A26);
   *hm_dp(ram, r, SOUND_COMMAND) = 0x05;
   jsr(ram, r, 0x8A30, hm_SoundStartCommand);
   wait_steady_then(ram, r, 1);
@@ -591,6 +611,7 @@ void hm_SendSongData(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SendSoundData(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8384D3);
   *hm_dp(ram, r, SOUND_COMMAND) = 0x01;
   jsr(ram, r, 0x84DD, hm_SoundStartCommand);
   wait_steady_then(ram, r, 1);
@@ -628,6 +649,7 @@ void hm_SendSoundData(uint8_t *ram, HmRegs *r)
 
 void hm_PickMapMusic(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8095DE);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);
   set_a8(r, map);
   r->c = map >= 0x1E;
@@ -715,6 +737,7 @@ static void wait_echo(uint8_t *ram, HmRegs *r, uint8_t v)
 
 void hm_UploadSoundProgram(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83843D);
   uint8_t flags = r->p;
   hm_push8(ram, r, flags);                                    /* PHP */
   r->y = 0;
@@ -764,6 +787,7 @@ void hm_UploadSoundProgram(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_UnusedCountInstrument(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838376);
   uint8_t n = (uint8_t)(rd8(ram, r, HM_INSTRUMENT_COUNT) + 1);
   set_a8(r, n);
   hm_bus_wr8(ram, db_addr(r, HM_INSTRUMENT_COUNT), n);
@@ -783,6 +807,7 @@ void hm_UnusedCountInstrument(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PrepareSoundEffect(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83833E);
   uint8_t entry = r->p;
   r->a = rd8(ram, r, HM_INSTRUMENT_COUNT);                 /* LDA #0; XBA; LDA $0103 */
   r->x = r->a;                                             /* TAX */
@@ -848,6 +873,7 @@ static uint8_t flags16(uint8_t p, uint16_t a, uint8_t c)
 
 void hm_SetSong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8383A4);
   uint8_t entry = r->p, p = entry;
   uint8_t want = rd8(ram, r, HM_WANTED_SONG), playing = rd8(ram, r, HM_PLAYING_SONG);
   set_a8(r, want);
@@ -895,6 +921,7 @@ void hm_SetSong(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayEffectWithSongInstrument(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8382FE);
   uint8_t entry = r->p;
   hm_bus_wr8(ram, db_addr(r, HM_SOUND_EFFECT), (uint8_t)r->a); /* SEP #$20; REP #$10 */
   hm_push8(ram, r, (uint8_t)(r->y >> 8));                    /* PHY */
@@ -923,6 +950,7 @@ void hm_PlayEffectWithSongInstrument(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ChangeMusic(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8382C6);
   uint8_t entry = r->p, p = entry;
   hm_push8(ram, r, (uint8_t)r->a);                           /* SEP #$20; REP #$10; PHA */
   call83(ram, r, 0x82CE, hm_FadeOutSong);

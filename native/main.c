@@ -42,6 +42,7 @@
 #include "i18n.h"
 #include "launcher.h"
 #include "modpack.h"
+#include "romcode.h"
 #include "mods.h"
 #include "pause.h"
 #include "second.h"
@@ -1718,9 +1719,17 @@ static bool use_rom(const char *path)
   uint32_t size = 0;
   uint8_t *rom = load_rom(path, &size);
   if (!rom) return false;
-  /* the community's mods (mods/), on this copy in memory */
+  /* the community's mods (mods/), on this copy in memory; the routines
+   * whose code they change run from the patched ROM (romcode.c) */
   char why[300];
+  uint32_t orig_size = size;
+  uint8_t *orig = malloc(size);
+  if (orig) memcpy(orig, rom, size);
   int mods = modpack_apply(&rom, &size, why, sizeof why);
+  /* the routines' addresses (routines.inc) are the USA ROM's: a mod's code
+   * runs from the ROM only on that one */
+  romcode_setup(orig, orig_size, mods && hm_rom_identify(orig, orig_size) == HM_ROM_USA ? rom : NULL, size);
+  free(orig);
   if (why[0]) { char t[400]; snprintf(t, sizeof t, "%s %s", T("A mod could not be used:"), why); host_toast(t); }
   if (mods && s_log_path[0]) { FILE *lg = fopen(s_log_path, "a"); if (lg) { fprintf(lg, "mods %s\n", g_cfg.mods_on); fclose(lg); } }
   sram_save();
@@ -1739,6 +1748,45 @@ static bool use_rom(const char *path)
   return true;
 }
 bool host_running(void) { return s_booted; }
+/* the launcher's list of mods: what mod i alone does to the game's code
+ * and the improvements, and which other mods change the same bytes (the
+ * ROM to be played, read again) */
+static uint8_t *mod_alone(int i, const uint8_t *orig, uint32_t size, uint32_t *sz)
+{
+  uint8_t *rom = malloc(size);
+  if (!rom) return NULL;
+  memcpy(rom, orig, size);
+  *sz = size;
+  if (modpack_apply_one(i, &rom, sz)) return rom;
+  free(rom);
+  return NULL;
+}
+bool host_mod_report(int i, ModReport *rep)
+{
+  memset(rep, 0, sizeof *rep);
+  const char *path = s_booted ? s_rom_path : g_cfg.rom;
+  uint32_t size = 0, sz = 0;
+  uint8_t *orig = path[0] ? load_rom(path, &size) : NULL;
+  if (!orig) return false;
+  rep->version = hm_rom_identify(orig, size);
+  rep->fits = modpack_fits(i, rep->version);
+  if (!rep->fits || rep->version != HM_ROM_USA) { free(orig); return true; }   /* what it does: only on the USA ROM */
+  uint8_t *rom = mod_alone(i, orig, size, &sz);
+  bool ok = rom && romcode_report(orig, size, rom, sz, &rep->code);
+  for (int j = 0; ok && j < modpack_count() && rep->n < 8; j++) {
+    if (j == i || !modpack_get(j)->patches) continue;
+    uint32_t sz2 = 0;
+    uint8_t *other = mod_alone(j, orig, size, &sz2);
+    if (!other) continue;
+    bool both = false;
+    for (uint32_t k = 0; k < size && k < sz && k < sz2 && !both; k++) both = rom[k] != orig[k] && other[k] != orig[k];
+    if (both) rep->with[rep->n++] = j;
+    free(other);
+  }
+  free(rom);
+  free(orig);
+  return ok;
+}
 const char *host_rom(void) { return s_rom_path; }
 
 /* the system's file window (its answer may come on another thread) */

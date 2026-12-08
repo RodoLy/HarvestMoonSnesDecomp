@@ -123,6 +123,7 @@ static void set_a8(HmRegs *r, uint8_t v) { r->a = (uint16_t)((r->a & 0xFF00) | v
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_StartProgrammedDMA(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808AF0);
   for (uint8_t ch = 0; ch < 8; ch++) {
     /* $28 is read again for each channel: a copy into WRAM ($2180) can
      * change it */
@@ -172,18 +173,21 @@ static void set_inidisp(uint8_t *ram, HmRegs *r, uint8_t v)
 
 void hm_ForceBlank(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808E0F);
   php(ram, r);
   set_inidisp(ram, r, (uint8_t)(*hm_dp(ram, r, INIDISP_COPY) | 0x80));
   plp(ram, r);
 }
 void hm_ResetForceBlank(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808E1E);
   php(ram, r);
   set_inidisp(ram, r, (uint8_t)(*hm_dp(ram, r, INIDISP_COPY) & 0x0F));
   plp(ram, r);
 }
 void hm_SetBrightness(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808E2D);
   php(ram, r);
   uint8_t bright = (uint8_t)(r->a & 0x0F);
   if (!bright) bright = 0x80;
@@ -193,6 +197,7 @@ void hm_SetBrightness(uint8_t *ram, HmRegs *r)
 }
 void hm_InitializeScreenStatusVars(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808C4C);
   php(ram, r);
   *hm_dp(ram, r, INIDISP_COPY) = 0;
   plp(ram, r);
@@ -226,6 +231,7 @@ static void preset(uint8_t *ram, HmRegs *r, const Preset *p)
 
 void hm_ManageGraphicPresets(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808C59);
   static const Preset bg_sc[] = {                          /* BG1SC-BG4SC */
     { 0x8B5A, 0x19BA, 0x07 }, { 0x8B65, 0x19BB, 0x08 }, { 0x8B70, 0x19BC, 0x09 }, { 0x8B7B, 0x19BD, 0x0A } };
   static const Preset nba[] = { { 0x8B86, 0x19BE, 0x0B }, { 0x8B91, 0x19BF, 0x0C } };   /* BG12NBA, BG34NBA */
@@ -316,6 +322,7 @@ static void blank_no_interrupts(uint8_t *ram, HmRegs *r)
 
 void hm_ZeroesVRAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808846);
   blank_no_interrupts(ram, r);
   wr8(ram, r, VMAIN, 0x80);
   wr16(ram, r, VMADDL, 0);
@@ -323,18 +330,21 @@ void hm_ZeroesVRAM(uint8_t *ram, HmRegs *r)
 }
 void hm_ZeroesOAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808887);
   blank_no_interrupts(ram, r);
   wr16(ram, r, OAMADDL, 0);
   dma_go(ram, r, 0, 0x09, BBAD_OAM, ZERO_WORD, 0x043F);
 }
 void hm_ZeroesCGRAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808980);
   blank_no_interrupts(ram, r);
   wr16(ram, r, CGADD, 0);
   dma_go(ram, r, 0, 0x09, BBAD_CGDATA, ZERO_WORD, 0x03FF);
 }
 void hm_ZeroesPartialVRAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8089BC);
   wr16(ram, r, VMADDL, r->a);
   blank_no_interrupts(ram, r);
   wr8(ram, r, VMAIN, 0x80);
@@ -342,6 +352,7 @@ void hm_ZeroesPartialVRAM(uint8_t *ram, HmRegs *r)
 }
 void hm_UnusedHideSprites(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8088C3);
   wr16(ram, r, OAMADDL, 0);
   dma_go(ram, r, 0, 0x08, BBAD_OAM, OFF_SCREEN, 0x0200);
   wr16(ram, r, OAMADDL, 0x0100);
@@ -378,6 +389,7 @@ void hm_UnusedHideSprites(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_StartLastPreparedDMA(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808AB2);
   uint8_t ch = *hm_dp(ram, r, DMA_CHANNEL);
   set_a8(r, ch);
   hm_push8(ram, r, ch);                                            /* PHA */
@@ -419,6 +431,7 @@ static uint16_t pull16(uint8_t *ram, HmRegs *r) { uint8_t lo = hm_pull8(ram, r);
 
 void hm_CopyMapPictureToVRAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80AA38);
   uint16_t x = r->x, y = r->y;
   push16(ram, r, x);
   push16(ram, r, y);
@@ -445,6 +458,7 @@ void hm_CopyMapPictureToVRAM(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_CopySpritePiecesToVRAM(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x858E57);
   wr8(ram, r, VMAIN, 0x80);
   wr8(ram, r, DMAP0, 0x01);
   wr8(ram, r, BBAD0, BBAD_VRAM);
@@ -494,6 +508,7 @@ static void jsr(uint8_t *ram, HmRegs *r, uint16_t at, void (*fn)(uint8_t *, HmRe
 
 void hm_UpdateGraphics(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8086B1);
   php(ram, r);
   set_a8(r, *hm_dp(ram, r, NMI_STATUS));
   if (!*hm_dp(ram, r, NMI_STATUS)) {
@@ -544,6 +559,7 @@ static void vram_copy(uint8_t *ram, HmRegs *r, uint32_t src, uint16_t vram, uint
 
 void hm_LoadDialogueBox(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8392BB);
   hm_dp_w16(ram, r, SOURCE, (uint16_t)BOX_TILEMAP);
   hm_dp_w16(ram, r, UNPACK_TO, (uint16_t)DECOMP_BUFFER);
   *hm_dp(ram, r, SOURCE_BANK) = (uint8_t)(BOX_TILEMAP >> 16);
@@ -566,6 +582,7 @@ void hm_LoadDialogueBox(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_DrawTileBlock3x2(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E5E7);
   r->x = (uint16_t)(r->a << 1);
   hm_dp_w16(ram, r, BLOCK_VRAM, hm_bus_rd16(ram, BLOCK_PLACES + r->x));
   hm_dp_w16(ram, r, BLOCK_ROW, 0);
@@ -612,6 +629,7 @@ void hm_DrawTileBlock3x2(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_DrawNameEntryBlanks(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82EA80);
   hm_dp_w16(ram, r, BLANK_AT, hm_bus_rd16(ram, NAME_LETTER_AT));
   for (uint16_t i = 0; i < 4; i++) {
     push16(ram, r, i);                                     /* PHX */
@@ -669,6 +687,7 @@ static void bar_column(uint8_t *ram, HmRegs *r, const uint16_t at[3])
 
 void hm_DrawScreenBar(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82EAB4);
   static const uint16_t at[3] = { 0xEAF3, 0xEB1E, 0xEB22 };
   bar_start(ram, r, hm_bus_rd16(ram, BAR_TILE_AT), hm_bus_rd16(ram, BAR_VRAM_AT));
   uint16_t columns = hm_bus_rd16(ram, BAR_COLUMNS_AT);
@@ -686,6 +705,7 @@ void hm_DrawScreenBar(uint8_t *ram, HmRegs *r)
 
 void hm_DrawScreenBars(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E742);
   static const uint16_t at[3] = { 0xE787, 0xE7B2, 0xE7B6 };
   for (uint16_t x = 0; x != 0x10; x += 2) {
     bar_start(ram, r, hm_bus_rd16(ram, BARS_TILE + x), hm_bus_rd16(ram, BARS_VRAM + x));
@@ -799,6 +819,7 @@ static void save_line_japan(uint8_t *ram, HmRegs *r, uint16_t entry)
 
 void hm_DrawSaveFileLine(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E405);
   uint16_t a = r->a, y = r->y;
   push16(ram, r, a);                                       /* PHA; PHY */
   push16(ram, r, y);
@@ -936,6 +957,7 @@ static void walk_camera(uint8_t *ram, HmRegs *r, uint8_t at, uint16_t target, ui
 
 void hm_BackgroundsManager(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x80A7C6);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);
   r->x = (uint16_t)(map << 1);                             /* ASL; TAX */
   r->c = 0;

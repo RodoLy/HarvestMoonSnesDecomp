@@ -338,6 +338,75 @@ static const char *key_name(SDL_Scancode k)
   return n && *n ? n : "?";
 }
 
+/* what a mod does, for its line in the list (host_mod_report: its code,
+ * the improvements, the other mods that change the same bytes); kept per
+ * mod folder and ROM, worked out once */
+static bool s_mod_fits[MAX_PACKS];
+static bool mod_fits(int i) { return i < 0 || i >= MAX_PACKS || s_mod_fits[i]; }
+static void mod_what(int i, char *out, size_t n)
+{
+  static struct { char folder[128], rom[1024]; ModReport r; bool ok; } cache[MAX_PACKS];
+  const ModPack *m = modpack_get(i);
+  const char *rom = host_running() ? host_rom() : g_cfg.rom;
+  if (!m || i >= MAX_PACKS) { out[0] = 0; return; }
+  if (strcmp(cache[i].folder, m->folder) || strcmp(cache[i].rom, rom)) {
+    snprintf(cache[i].folder, sizeof cache[i].folder, "%s", m->folder);
+    snprintf(cache[i].rom, sizeof cache[i].rom, "%s", rom);
+    cache[i].ok = host_mod_report(i, &cache[i].r);
+  }
+  out[0] = 0;
+  s_mod_fits[i] = !cache[i].ok || cache[i].r.fits;
+  if (!cache[i].ok) return;
+  const ModReport *r = &cache[i].r;
+  const RomcodeReport *c = &r->code;
+  size_t at = 0;
+#define ADD(...) do { if (at < n) at += (size_t)snprintf(out + at, n - at, __VA_ARGS__); } while (0)
+  /* the ROM it is for (mod.ini ROM =; USA when it says nothing) */
+  static const char *const kRom[] = { "USA", "Europe", "Japan" };
+  char roms[120] = "";
+  int nroms = 0, last = 0;
+  for (int v = 0; v < 3; v++) if (m->roms >> v & 1) { nroms++; last = v; }
+  for (int v = 0, k = 0; v < 3; v++)
+    if (m->roms >> v & 1) {
+      snprintf(roms + strlen(roms), sizeof roms - strlen(roms), "%s%s", k == 0 ? "" : v == last ? T(" and ") : ", ", T(kRom[v]));
+      k++;
+    }
+  if (c->routines) ADD(T("Only for the %s ROM."), T(kRom[0]));   /* a code mod: the routines are the USA ROM's */
+  else ADD(T(nroms > 1 ? "For the %s ROMs." : m->roms_stated ? "For the %s ROM." : "For the %s ROM (assumed)."), roms);
+  if (!r->fits) {
+    ADD(" ");
+    ADD(T("Not applied: this ROM is %s."), r->version >= 0 && r->version < 3 ? T(kRom[r->version]) : T("another one"));
+    return;
+  }
+  if (r->version != 0) return;                       /* what it does: worked out on the USA ROM only */
+  ADD(" ");
+  if (!c->routines) ADD("%s", T("Changes only data (text, pictures, maps): the improvements are not affected."));
+  else {
+    ADD("%s", T("Changes the code."));
+    const char *ok[3], *lost[3]; int nok = 0, nlost = 0;
+#define PUT(works, name) do { if (works) ok[nok++] = (name); else lost[nlost++] = (name); } while (0)
+    if (c->bag) { PUT(c->bag_ok, T("crop bag")); PUT(c->bag_ok, T("walking through crops")); }
+    if (c->seeds) PUT(c->seeds_ok, T("one seed at a time"));
+#undef PUT
+    if (!nok && !nlost) ADD(" %s", T("The improvements are not affected."));
+    else if (!nlost && c->known) { ADD(" "); ADD(T("Improvements adapted only to %s: all work."), ROMCODE_ADAPTED_TO); }
+    else for (int pass = 0; pass < 2; pass++) {
+      const char **list = pass ? lost : ok; int k = pass ? nlost : nok;
+      if (!k) continue;
+      char names[200] = "";
+      for (int j = 0; j < k; j++)
+        snprintf(names + strlen(names), sizeof names - strlen(names), "%s%s", j == 0 ? "" : j == k - 1 ? T(" and ") : ", ", list[j]);
+      ADD(" ");
+      ADD(pass ? T("Improvements adapted only to %s: %s do not work with this mod or version.") : T("Improvements adapted only to %s: %s work."), ROMCODE_ADAPTED_TO, names);
+    }
+  }
+  for (int k = 0; k < r->n; k++) {
+    const ModPack *o = modpack_get(r->with[k]);   /* only the ones turned on matter */
+    if (o && o->on && m->on) { ADD(" "); ADD(T("Overlaps %s: the last one on wins."), o->name); }
+  }
+#undef ADD
+}
+
 static void build(void)
 {
   L.nitems = 0;
@@ -456,18 +525,25 @@ static void build(void)
     }
     break;
   case P_PACKS: {
-    static char descs[MAX_PACKS][400];
+    static char descs[MAX_PACKS][1200];
     for (int i = 0; i < modpack_count() && L.nitems < 44; i++) {
       const ModPack *m = modpack_get(i);
       char who[160] = "";
       if (m->author[0] && m->version[0]) snprintf(who, sizeof who, "%s %s · %s %s", T("By"), m->author, T("version"), m->version);
       else if (m->author[0]) snprintf(who, sizeof who, "%s %s", T("By"), m->author);
       else if (m->version[0]) snprintf(who, sizeof who, "%s %s", T("Version"), m->version);
-      snprintf(descs[i], sizeof descs[i], "%s%s%s%s", who, who[0] ? "\n" : "",
-               m->desc[0] ? m->desc : T("(no description)"),
-               m->patches ? "" : T(" — it has no .ips or .bps patch, so it changes nothing."));
+      char what[700] = "";
+      if (m->patches) mod_what(i, what, sizeof what);
+      snprintf(descs[i], sizeof descs[i], "%s%s%s%s%s%s", who, who[0] ? "\n" : "",
+               m->desc[0] ? m->desc : what[0] ? "" : T("(no description)"),
+               m->patches ? "" : T(" — it has no .ips or .bps patch, so it changes nothing."),
+               what[0] && (m->desc[0] || who[0]) ? "\n" : "", what);
       Item *it = add(K_TOGGLE, V_PACK + i, m->name, descs[i]);
-      it->dim = !m->patches;
+      it->dim = !m->patches || !mod_fits(i);
+      static const char *const kRegion[] = { "USA", "EUR", "JPN" };   /* the ROM column */
+      for (int v = 0; v < 3; v++)
+        if (m->roms >> v & 1)
+          snprintf(it->value + strlen(it->value), sizeof it->value - strlen(it->value), "%s%s", it->value[0] ? " " : "", kRegion[v]);
     }
     static char where[1300];
     snprintf(where, sizeof where, "%s\n%s", T("Each mod is a folder in here, with its .ips or .bps patches and a mod.ini (its name, author and description)."), modpack_dir());
@@ -931,7 +1007,10 @@ static void draw_value(const Item *it, int rx, int ry, bool sel)
 {
   uint32_t ink = it->dim ? C_INK_SOFT : C_INK;
   switch (it->kind) {
-  case K_TOGGLE: ui_switch(rx - 20, ry + 3, get_value(it->id)); return;
+  case K_TOGGLE:
+    if (it->value[0]) ui_text_r(UI_SMALL, rx - 26, ry + 10, it->value, ink);   /* the mods' ROM */
+    ui_switch(rx - 20, ry + 3, get_value(it->id));
+    return;
   case K_SLIDER: {
     int v = get_value(it->id);
     char t[16]; snprintf(t, sizeof t, "%d%%", v * 10);
@@ -999,7 +1078,7 @@ static void draw_list(int top)
     char buf[64];
     if (!label && L.page == P_STATES) { snprintf(buf, sizeof buf, "%s %s", T("Slot"), kSlotLabels[i + 1]); label = buf; }
     int lf = UI_BODY;
-    int room = 236 - (lx - x) - (it->kind == K_TOGGLE ? 26 : it->kind == K_ACTION && !it->value[0] ? 0 : 70);
+    int room = 236 - (lx - x) - (it->kind == K_TOGGLE ? 26 + (it->value[0] ? ui_text_w(UI_SMALL, it->value) + 4 : 0) : it->kind == K_ACTION && !it->value[0] ? 0 : 70);
     if (ui_text_w(UI_BODY, label) > room) lf = UI_SMALL;
     ui_text(lf, lx, ry + 10 + (lf == UI_SMALL ? -1 : 0), label, it->dim ? C_INK_SOFT : C_INK);
     draw_value(it, x + 238, ry, s);

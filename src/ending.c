@@ -75,6 +75,7 @@ static void bonus(uint8_t *ram, HmRegs *r, uint32_t flags, uint16_t bit, uint16_
 
 void hm_RanchMasteryCalculator(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83F26D);
   uint16_t money = (uint16_t)(hm_rd16(ram, HM_MONEY) >> 7);
   r->c = money >= 78;                                    /* CMP #78 */
   if (money >= 78) money = 78;

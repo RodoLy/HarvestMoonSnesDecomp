@@ -48,6 +48,7 @@
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_AddProgrammedDMA(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808A33);
   uint16_t mode = r->a, dest = r->x, size = r->y;
   hm_push8(ram, r, (uint8_t)(mode >> 8)); hm_push8(ram, r, (uint8_t)mode);   /* PHA */
   hm_push8(ram, r, (uint8_t)(dest >> 8)); hm_push8(ram, r, (uint8_t)dest);   /* TXA; PHA */
@@ -82,6 +83,7 @@ void hm_AddProgrammedDMA(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_RemoveProgrammedDMA(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x808AA0);
   r->x = (uint16_t)((r->a & 0xFF00) | *hm_dp(ram, r, DMA_CHANNEL));
   uint8_t flag = hm_bus_rd8(ram, (DMA_CHANNEL_BITS + r->x) & 0xFFFFFF);
   uint8_t *to_start = hm_dp(ram, r, DMA_WAITING);
@@ -102,6 +104,7 @@ void hm_RemoveProgrammedDMA(uint8_t *ram, HmRegs *r)
 
 void hm_DrawTilemapBlock2x2(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8381B7);
   uint16_t top = r->x;
   *hm_dp(ram, r, DMA_CHANNEL) = 6;
   *hm_dp(ram, r, DMA_B_ADDRESS) = BBAD_VRAM;          /* VRAM data port */
@@ -137,6 +140,7 @@ void hm_DrawTilemapBlock2x2(uint8_t *ram, HmRegs *r)
 
 void hm_CopyLetterToVram(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838166);
   uint16_t extra = (uint16_t)(r->a << 4), top = r->x;
   hm_dp_w16(ram, r, LETTER_EXTRA, extra);
   *hm_dp(ram, r, DMA_CHANNEL) = 6;

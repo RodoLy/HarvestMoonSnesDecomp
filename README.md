@@ -112,6 +112,38 @@ and today's care. All pictures are the game's own, read from your ROM.
 |---|---|---|---|
 | ![Inventory](docs/screenshots/pause_tools.png) | ![Hearts](docs/screenshots/pause_hearts.png) | ![Farm](docs/screenshots/pause_farm.png) | ![Animals](docs/screenshots/pause_animals.png) |
 
+### New: male suitors
+
+Five men can be courted as the girls are (an improvement, off by default):
+**Eve's fan**, **a carpenter**, **Ann's father** and **the two shipping
+workers**. Each has his own favourite gifts, lines in the game's text box,
+hearts in the pause menu, a **heart event** at five hearts, a dance at the
+Flower and Harvest festivals and his own line on the Star Night. At ten
+hearts the Blue Feather brings **the wedding** (the game's own scene);
+married, he lives the wife's day in the house and on the farm, and with
+"Your wife helps" he does her chores. Children come by **adoption**: two
+Harvest Sprites bring the baby to the crib. He is in **the ending** too.
+Everything is kept in the diary ([details](CHANGELOG.md),
+[the plan](docs/suitors/PLAN.md)).
+
+| The wedding | At home |
+|---|---|
+| ![The wedding](docs/screenshots/suitors_wedding.png) | ![At home](docs/screenshots/suitors_home.png) |
+
+### New: the Goddess of Spring
+
+Offerings at her pond on the mountain raise her hearts (an improvement, off
+by default). At ten hearts, a **Golden Feather** shown at her pond calls her
+out of the water; a week later **the wedding** plays in front of the church,
+with the seven Harvest Sprites as guests. Married, she floats through the
+wife's day, blesses the field at midday, talks to you, can have
+**children** and walks with you in **the ending**. Her face and hearts are
+in the pause menu ([details](CHANGELOG.md)).
+
+| Her hearts | The wedding | At home | Talking | A child | The ending |
+|---|---|---|---|---|---|
+| ![Hearts](docs/screenshots/goddess_hearts.png) | ![Wedding](docs/screenshots/goddess_wedding.png) | ![Home](docs/screenshots/goddess_home.png) | ![Talking](docs/screenshots/goddess_talk.png) | ![Child](docs/screenshots/goddess_child.png) | ![Ending](docs/screenshots/goddess_ending.png) |
+
 ### More improvements
 
 - **Crop bag** (with the pause menu): Q keeps what you carry, up to 9;
@@ -140,7 +172,23 @@ New pictures, text, maps or music as IPS / BPS patches, in a folder inside
 `mods/`; the launcher's **Mods** page turns each one on or off. Your ROM
 file is never changed. How to make one: [docs/MODS.md](docs/MODS.md).
 
-![The Mods page](docs/screenshots/mods.png)
+**New: mods that change the game's code work too**, such as *Intuitive
+Ranch Master*: the routines a mod changes run from the patched ROM in a
+built-in 65816 interpreter, the rest stays C. Only with the USA ROM and a
+mod turned on;
+without one the game is the C as always. The improvements keep working
+with it: those inside the routines a mod changes (the crop bag, walking
+through crops, one seed at a time) are **adapted only to Intuitive Ranch
+Master 2.6.1**. The Mods page says, for each mod, whether it changes only
+data or the code, which improvements work with it, and when two mods turned
+on change the same bytes (the last one turned on wins there). A **ROM
+column** shows which version each mod is for (USA, EUR, JPN; `ROM =` in its
+`mod.ini`, USA if it says nothing): one that is not for the ROM being
+played is greyed out and not applied.
+
+| The Mods page | A code mod |
+|---|---|
+| ![The Mods page](docs/screenshots/mods.png) | ![A code mod](docs/screenshots/mods_code.png) |
 
 ### Achievements
 

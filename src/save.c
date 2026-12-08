@@ -282,6 +282,7 @@ static const Field FIELDS[] = {
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SaveGameSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83B68E);
   uint16_t slot = r->a;
   push16(ram, r, slot);                               /* PHA (PLA; PHA again) */
   point_at_slot(ram, r, slot);
@@ -354,6 +355,7 @@ void hm_SaveGameSlot(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_LoadGameSlotResume(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83BA45);
   uint16_t slot = r->a;
   push16(ram, r, slot); pull16(ram, r);               /* PHA ... PLA */
   uint16_t a = point_at_slot(ram, r, slot);
@@ -438,6 +440,7 @@ static void clear_slot(uint8_t *ram, HmRegs *r, uint16_t *a)
 
 void hm_CheckSRAMIntegrity(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83BAD4);
   hm_bus_wr8(ram, db_addr(r, SAVE_SLOT), 0);
   uint16_t a = (uint16_t)(hm_rd16(ram, HM_FLAGS_60) & 0xF7FF);
   hm_wr16(ram, HM_FLAGS_60, a);
@@ -482,6 +485,7 @@ void hm_CheckSRAMIntegrity(uint8_t *ram, HmRegs *r)
 
 void hm_LoadGameSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83B2B1);
   uint16_t slot = r->a;
   push16(ram, r, slot); pull16(ram, r);               /* PHA ... PLA */
   r->a = point_at_slot(ram, r, slot);
@@ -605,6 +609,7 @@ static uint16_t new_game_value(uint16_t at)
 
 void hm_NewGameSetup(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x83A9BE);
   memset(g_hm_seeds_used, 0, sizeof g_hm_seeds_used);  /* the native build's seeds */
   memset(g_hm_bag, 0, sizeof g_hm_bag);                 /* and crop bag */
   g_hm_wife_until = 0;                                  /* and the wife's help */

@@ -197,6 +197,7 @@ static void count_step(uint8_t *ram, HmRegs *r)
 
 void hm_MovePlayer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81CB77);
   animate(ram, r, 0xCB77);
   uint16_t f = dp16(ram, r, HM_PLAYER_DIRECTION);
   r->a = f;
@@ -317,6 +318,7 @@ static void not_idle(uint8_t *ram, HmRegs *r)                  /* CODE_81C00E */
 }
 void hm_ResetIdleAnimationTimer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C002);
   r->a = dp16(ram, r, HM_PLAYER_ACTION);
   r->c = 1;                                                /* CMP #0 */
   if (r->a == 0) { hm_PlayerStandStill(ram, r); return; }
@@ -334,6 +336,7 @@ void hm_ResetIdleAnimationTimer(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerStandStill(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C556);
   state_off(ram, r, 0x8000);
   r->a = (uint16_t)(dp16(ram, r, HM_GAME_STATE) & 0x2000);
   if (r->a) { animate(ram, r, 0xC668); not_idle(ram, r); return; }
@@ -438,6 +441,7 @@ static void gait(uint8_t *ram, HmRegs *r, const Gait *g, unsigned n, const Gait 
 
 void hm_PlayerWalk(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C66E);
   static const Gait g[] = {
     { 0x0002, 0x0028, 1, false }, { 0x0010, 0x00B4, 3, true }, { 0x0020, 0x00C4, 1, false },
     { 0x0800, 0x00D4, 1, false }, { 0, 0x00EE, 1, false },
@@ -449,6 +453,7 @@ void hm_PlayerWalk(uint8_t *ram, HmRegs *r)
 
 void hm_PlayerRun(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C736);
   static const Gait g[] = {
     { 0x0002, 0x002C, 2, true }, { 0x0010, 0x00B4, 3, true }, { 0x0020, 0x00C4, 1, false },
     { 0x0800, 0x00D4, 1, false }, { 0, 0x00EE, 1, false },
@@ -467,6 +472,7 @@ void hm_PlayerRun(uint8_t *ram, HmRegs *r)
 
 void hm_PlayerPushed(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C83B);
   state_off(ram, r, 0x8000);
   animation(ram, r, 0x0045);
   set_step_size(ram, r, 1);
@@ -478,6 +484,7 @@ void hm_PlayerPushed(uint8_t *ram, HmRegs *r)
  * PlayerEatAnimation; then by the action: running, walking, pushed, or the end. */
 void hm_PlayerState_00_StandWalkRun(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81BFDC);
   r->a = (uint16_t)(dp16(ram, r, HM_GAME_STATE) & 0x0004);
   if (r->a) { hm_PlayerEatAnimation(ram, r); return; }
   r->a = dp16(ram, r, HM_PLAYER_ACTION);
@@ -494,6 +501,7 @@ void hm_PlayerState_00_StandWalkRun(uint8_t *ram, HmRegs *r)
  * when it ends action 0 and $D2 bit 2 off. */
 void hm_PlayerEatAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81CB14);
   if (first_frame(ram, r)) {
     uint16_t sum = (uint16_t)(rd8(ram, r, HM_MEAL_CHOICE) + 0x30);
     r->c = sum > 0xFF;
@@ -510,6 +518,7 @@ void hm_PlayerEatAnimation(uint8_t *ram, HmRegs *r)
 /* PlayerIdleAnimation (action 9, an idle animation): to its end, then action 0. */
 void hm_PlayerIdleAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81CB5E);
   animate(ram, r, 0xCB60);
   if (anim_over(ram, r)) set_action(ram, r, 0);
   frame_end(ram, r);
@@ -529,6 +538,7 @@ static bool play(uint8_t *ram, HmRegs *r, uint16_t at)
  * (script 0, or $15 / script 3 with $7F1F60 bit 2); $7F1F60 bits 1-2 off. */
 void hm_PlayerState_1A_PutChildBack(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C0B5);
   animation_facing(ram, r, 0x00F2);
   if (play(ram, r, 0xC0C2)) {
     set_action(ram, r, 0);
@@ -545,6 +555,7 @@ void hm_PlayerState_1A_PutChildBack(uint8_t *ram, HmRegs *r)
  * 1 (MovePlayer); then action 0 and $7F1F5C bit 5. */
 void hm_PlayerState_17_PickUpFoal(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C111);
   r->a = rd16(ram, r, HM_PLAYER_FACING);
   set_dp16(ram, r, HM_PLAYER_DIRECTION, r->a);
   wr16(ram, r, HM_PLAYER_TURN, r->a);
@@ -562,6 +573,7 @@ void hm_PlayerState_17_PickUpFoal(uint8_t *ram, HmRegs *r)
  * then action 0, $D2 bit 4 off and $7F1F5C bit 11. */
 void hm_PlayerState_18_PutDownFoal(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C153);
   uint32_t sum = 0x00E0u + rd16(ram, r, HM_PLAYER_TURN);
   r->c = sum > 0xFFFF;
   r->a = (uint16_t)sum;
@@ -582,6 +594,7 @@ void hm_PlayerState_18_PutDownFoal(uint8_t *ram, HmRegs *r)
  * at $7F1F2C / $7F1F2E (StartScriptAtTileInFront), $7F1F58 = 1, $0938 = 0. */
 void hm_PlayerState_16_ReleaseDog(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C1A1);
   animation_facing(ram, r, 0x00D8);
   if (play(ram, r, 0xC1AE)) {
     set_action(ram, r, 0);
@@ -605,12 +618,21 @@ static void fixed(uint8_t *ram, HmRegs *r, uint16_t anim, uint16_t at, int next)
   if (play(ram, r, at) && next >= 0) set_action(ram, r, (uint16_t)next);
   END(ram, r);
 }
-void hm_PlayerState_15_BeforeFeelSick(uint8_t *ram, HmRegs *r) { fixed(ram, r, 0x00CC, 0xC1FA, 0x14); }
-void hm_PlayerState_14_FeelSick(uint8_t *ram, HmRegs *r) { fixed(ram, r, 0x008F, 0xC21B, 0x00); }
-void hm_PlayerState_10_CastLine(uint8_t *ram, HmRegs *r) { fixed(ram, r, 0x0089, 0xC24C, 0x11); }
-void hm_PlayerState_12_FishBites(uint8_t *ram, HmRegs *r) { fixed(ram, r, 0x008A, 0xC298, 0x11); }
+void hm_PlayerState_15_BeforeFeelSick(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81C1F0);
+  fixed(ram, r, 0x00CC, 0xC1FA, 0x14); }
+void hm_PlayerState_14_FeelSick(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81C211);
+  fixed(ram, r, 0x008F, 0xC21B, 0x00); }
+void hm_PlayerState_10_CastLine(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81C242);
+  fixed(ram, r, 0x0089, 0xC24C, 0x11); }
+void hm_PlayerState_12_FishBites(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81C28E);
+  fixed(ram, r, 0x008A, 0xC298, 0x11); }
 void hm_PlayerState_0F_HoldRod(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C232);
   animation(ram, r, 0x0088);
   animate(ram, r, 0xC23C);
   END(ram, r);
@@ -619,6 +641,7 @@ void hm_PlayerState_0F_HoldRod(uint8_t *ram, HmRegs *r)
 /* $11 ($81:C263): one chance in 256 x 5 to go on to action $12 */
 void hm_PlayerState_11_WaitForBite(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C263);
   set_a8(r, 0xFF);
   jsl(ram, r, 0xC269, 0x80, hm_RNGReturn0toA);
   if (!(r->a & 0xFF)) {
@@ -636,6 +659,7 @@ void hm_PlayerState_11_WaitForBite(uint8_t *ram, HmRegs *r)
  * $34 for $8C, $33 otherwise. */
 void hm_PlayerState_13_ReelInCatch(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C2AF);
   if (play(ram, r, 0xC2B1)) {
     set_action(ram, r, 0x000F);
     r->a = 0x0014;
@@ -670,8 +694,12 @@ static void flag_and_bow(uint8_t *ram, HmRegs *r, uint32_t at_flag, uint16_t bit
   if (play(ram, r, at)) set_action(ram, r, 0);
   END(ram, r);
 }
-void hm_PlayerState_1B_WhistleDog(uint8_t *ram, HmRegs *r) { flag_and_bow(ram, r, WRAM_LONG(HM_FLAGS_60), 0x0010, 0xC34D); }
-void hm_PlayerState_0D_WhistleHorse(uint8_t *ram, HmRegs *r) { flag_and_bow(ram, r, WRAM_LONG(HM_FLAGS_5C), 0x0400, 0xC37E); }
+void hm_PlayerState_1B_WhistleDog(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81C333);
+  flag_and_bow(ram, r, WRAM_LONG(HM_FLAGS_60), 0x0010, 0xC34D); }
+void hm_PlayerState_0D_WhistleHorse(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81C364);
+  flag_and_bow(ram, r, WRAM_LONG(HM_FLAGS_5C), 0x0400, 0xC37E); }
 
 /* $0C ($81:C395): looking at the watch: animation $90 + the tool's number
  * (the tool in hand), and the time's text: $046A unless $7F1F6E bit 14 and
@@ -680,6 +708,7 @@ void hm_PlayerState_0D_WhistleHorse(uint8_t *ram, HmRegs *r) { flag_and_bow(ram,
  * animation's end action 0, unless $7F1F5A bit 14. */
 void hm_PlayerState_0C_ShowToolAndTime(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C395);
   if (first_frame(ram, r)) {
     uint16_t sum = (uint16_t)(rd8(ram, r, HM_TOOL_SELECTED) + 0x90);
     r->c = sum > 0xFF;
@@ -727,6 +756,7 @@ void hm_PlayerState_0C_ShowToolAndTime(uint8_t *ram, HmRegs *r)
 /* $0B ($81:C4EC): the animation as set; action 0 at its end. */
 void hm_PlayerState_0B_Tired(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C4EC);
   first_frame(ram, r);
   if (play(ram, r, 0xC503)) set_action(ram, r, 0);
   END(ram, r);
@@ -736,6 +766,7 @@ void hm_PlayerState_0B_Tired(uint8_t *ram, HmRegs *r)
  * (UseToolInHand); at frame $18 of the use ($091B) its sound (ToolUsedSound1). */
 void hm_PlayerState_0A_UseTool(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C51A);
   first_frame(ram, r);
   if (play(ram, r, 0xC531)) jsl(ram, r, 0xC53E, 0x82, hm_UseToolInHand);
   uint8_t n = (uint8_t)(rd8(ram, r, HM_TOOL_FRAMES) + 1);
@@ -752,6 +783,7 @@ void hm_PlayerState_0A_UseTool(uint8_t *ram, HmRegs *r)
  * the end action 0, $D2 bit 9 off, and facing left also bit 5. */
 void hm_PlayerState_03_Jump(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C86B);
   bool big = false;
   if (first_frame(ram, r)) {
     static const struct { uint16_t bit, base, at; } jump[] = {
@@ -801,6 +833,7 @@ void hm_PlayerState_03_Jump(uint8_t *ram, HmRegs *r)
  * and $091E = the item. */
 void hm_PlayerState_04_PickUp(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C991);
   if (first_frame(ram, r)) {
     animation_facing(ram, r, 0x0010);
     jsl(ram, r, 0xC9B3, 0x81, hm_PutItemDown);
@@ -818,6 +851,7 @@ void hm_PlayerState_04_PickUp(uint8_t *ram, HmRegs *r)
  * the end action 0 and the hands free ($D2 bit 1 off). */
 void hm_PlayerState_05_Throw(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C9DF);
   if (first_frame(ram, r)) {
     animation_facing(ram, r, 0x001C);
     sound(ram, r, 0x07, 0xCA0F);
@@ -836,6 +870,7 @@ void hm_PlayerState_05_Throw(uint8_t *ram, HmRegs *r)
  * 14 in the houses $15-$17, $7F1F6A bit 6 on map $29). */
 void hm_PlayerState_08_Eat(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81CA36);
   if (first_frame(ram, r)) {
     uint32_t sum = (uint32_t)rd8(ram, r, HM_ITEM) + 0x33;
     r->c = sum > 0xFFFF;
@@ -924,6 +959,7 @@ static void mountain_find(uint8_t *ram, HmRegs *r, uint8_t season, uint16_t bit,
 
 void hm_CheckMountainFinds(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809D0B);
   uint8_t map = *hm_dp(ram, r, HM_MAP_ID);
   set_a8(r, map);
   r->c = map >= 0x04;
@@ -1058,6 +1094,7 @@ static void door_open(uint8_t *ram, HmRegs *r, uint16_t x)
 
 void hm_CheckDoors(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x809A64);
   static const uint16_t under[] = { HM_PLAYER_TILE_1, HM_PLAYER_TILE_2 };
   for (unsigned i = 0; i < 2; i++) {
     r->a = rd16(ram, r, under[i]);
@@ -1142,6 +1179,7 @@ void hm_CheckDoors(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerState_1C_SwapTools(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81C061);
   uint8_t entry = r->p;
   r->a = (uint16_t)(dp16(ram, r, HM_GAME_STATE) & 0x8000);
   if (!r->a) {
@@ -1195,6 +1233,7 @@ static void step_of_action(uint8_t *ram, HmRegs *r)        /* CODE_81BFD3 */
 
 void hm_PlayerFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81BFB7);
   r->a = (uint16_t)(dp16(ram, r, HM_GAME_STATE) & 0x0001);
   if (!r->a) { hm_ResetIdleAnimationTimer(ram, r); return; }
   r->a = (uint16_t)(dp16(ram, r, HM_GAME_STATE) & 0x0040);
@@ -1236,6 +1275,7 @@ static Fn *const PLAYER_ACTIONS[0x58] = {
 
 void hm_PlayerInteractionSelector(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D570);
   uint8_t action = rd8(ram, r, HM_INTERACTION);            /* LDA #0; XBA; LDA; ASL */
   r->c = action >> 7;
   r->a = (uint8_t)(action << 1);

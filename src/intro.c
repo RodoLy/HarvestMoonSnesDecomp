@@ -633,6 +633,7 @@ static void intro_frame(uint8_t *ram, HmRegs *r, uint8_t entry)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_IntroScreen(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82D75E);
   uint8_t entry = r->p;
   set_a8(r, 0x04);                                         /* REP #$30; SEP #$20 */
   wr8(ram, r, HM_INPUT_STATE, 0x04);
@@ -663,12 +664,17 @@ void hm_IntroScreen(uint8_t *ram, HmRegs *r)
 }
 /* the frames on their own: $82:D80D (the intro's), $82:D93F (the parents'
  * scene's), $82:E0EB (the new game's file screen's) */
-void hm_IntroFrame(uint8_t *ram, HmRegs *r) { intro_frame(ram, r, r->p); }
+void hm_IntroFrame(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x82D80D);
+  intro_frame(ram, r, r->p); }
 void hm_ParentsSceneFrame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82D93F);
   if (parents_frame(ram, r, r->p)) parents_end(ram, r);
 }
-void hm_NewFileScreenFrame(uint8_t *ram, HmRegs *r) { new_file_frame(ram, r, r->p); }
+void hm_NewFileScreenFrame(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x82E0EB);
+  new_file_frame(ram, r, r->p); }
 void hm_IntroDemoCheck(uint8_t *ram, HmRegs *r) { democheck(ram, r); }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -696,6 +702,7 @@ static void load_file_frame(uint8_t *ram, HmRegs *r, uint8_t entry)
 }
 void hm_ContinueFileScreen(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E1F1);
   uint8_t entry = r->p;
   file_screen_start(ram, r, 0xE1F1, 1);
   uint8_t slot = rd8(ram, r, SAVE_SLOT);                   /* SEP #$20 */
@@ -705,7 +712,9 @@ void hm_ContinueFileScreen(uint8_t *ram, HmRegs *r)
   file_screen_lit(ram, r, 0xE301);
   load_file_frame(ram, r, entry);
 }
-void hm_ContinueFileScreenFrame(uint8_t *ram, HmRegs *r) { load_file_frame(ram, r, r->p); }
+void hm_ContinueFileScreenFrame(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x82E337);
+  load_file_frame(ram, r, r->p); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * StartFromLoad ($82:E7E9, JML): the saved game of slot $098E
@@ -719,17 +728,20 @@ void hm_ContinueFileScreenFrame(uint8_t *ram, HmRegs *r) { load_file_frame(ram, 
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_StartFromLoad(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E7E9);
   r->a = rd8(ram, r, SAVE_SLOT);                           /* SEP #$20; LDA #0; XBA; LDA */
   jsl(ram, r, 0xE7F1, 0x83, hm_LoadGameSlot);
   hm_SpawnAfterLoad(ram, r);                               /* JML */
 }
 void hm_StartFromNewGame(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E7F9);
   jsl(ram, r, 0xE7F9, 0x83, hm_NewGameSetup);
   hm_SpawnAfterLoad(ram, r);                               /* JML */
 }
 void hm_UnusedRewritePlayerName(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82E801);
   set_a8(r, 0x00);                                         /* SEP #$20 */
   wr8(ram, r, HM_NAME_FOR, 0);
   hm_NamesScreen(ram, r);                               /* JML */

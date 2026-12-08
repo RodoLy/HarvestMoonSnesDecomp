@@ -13,6 +13,7 @@
  * As everywhere, the bodies keep A, X, Y and C as the original leaves them.
  */
 #include "hm_decomp.h"
+#include "hm_rom_pcs.h"
 #include "hm_ram.h"   /* from the recompilation project */
 #include "hm_vars.h"
 
@@ -242,16 +243,19 @@ static void tv(uint8_t *ram, HmRegs *r, const Tv *t)
 
 void hm_PlayerAction_0F_Tv(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D716);
   static const Tv t = { 0x0000, 0x0046, 0xD73B, 0xD74E, 0xD780, 0xD78F, 0xD7A8 };
   tv(ram, r, &t);
 }
 void hm_PlayerAction_12(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D9CC);
   static const Tv t = { 0x0027, 0x0047, 0xD9F1, 0xDA07, 0xDA39, 0xDA4C, 0xDA65 };
   tv(ram, r, &t);
 }
 void hm_PlayerAction_13(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81DA82);
   static const Tv t = { 0x0034, 0x0048, 0xDAA7, 0xDABD, 0xDAEF, 0xDB02, 0xDB1B };
   tv(ram, r, &t);
 }
@@ -269,6 +273,7 @@ void hm_PlayerAction_13(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_10(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D7C5);
   r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_6E)) & 0x0010);
   if (r->a) { done(ram, r); return; }
   step(ram, r);
@@ -329,6 +334,7 @@ void hm_PlayerAction_10(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_11(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81D979);
   step(ram, r);
   if (is(r, 1)) {
     r->a = 0x00C2;
@@ -360,6 +366,7 @@ static void diary_open(uint8_t *ram, HmRegs *r)
 }
 void hm_PlayerAction_14(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81DB38);
   step(ram, r);
   if (is(r, 1)) { diary_open(ram, r); return; }
   if (is(r, 2)) {
@@ -389,6 +396,7 @@ void hm_PlayerAction_14(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_15(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81DBA1);
   r->a = 0xFFFF;
   jsl(ram, r, 0xDBA6, 0x83, hm_AddGrass);
   r->c = r->a >= 1;
@@ -402,6 +410,7 @@ void hm_PlayerAction_15(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_1E(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81DBF0);
   step(ram, r);
   if (!is(r, 1)) {
     say(ram, r, 0x0371, 0xDC0A);
@@ -445,11 +454,21 @@ static void girls_diary(uint8_t *ram, HmRegs *r, uint16_t at, uint32_t affection
   }
   done(ram, r);
 }
-void hm_PlayerAction_26(uint8_t *ram, HmRegs *r) { girls_diary(ram, r, 0xDC5E, HEARTS_MARIA); }
-void hm_PlayerAction_2D(uint8_t *ram, HmRegs *r) { girls_diary(ram, r, 0xDDAC, HEARTS_NINA); }
-void hm_PlayerAction_33(uint8_t *ram, HmRegs *r) { girls_diary(ram, r, 0xE2D9, HEARTS_ELLEN); }
-void hm_PlayerAction_36(uint8_t *ram, HmRegs *r) { girls_diary(ram, r, 0xE394, HEARTS_ANN); }
-void hm_PlayerAction_3F(uint8_t *ram, HmRegs *r) { girls_diary(ram, r, 0xE52C, HEARTS_EVE); }
+void hm_PlayerAction_26(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81DC5E);
+  girls_diary(ram, r, 0xDC5E, HEARTS_MARIA); }
+void hm_PlayerAction_2D(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81DDAC);
+  girls_diary(ram, r, 0xDDAC, HEARTS_NINA); }
+void hm_PlayerAction_33(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81E2D9);
+  girls_diary(ram, r, 0xE2D9, HEARTS_ELLEN); }
+void hm_PlayerAction_36(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81E394);
+  girls_diary(ram, r, 0xE394, HEARTS_ANN); }
+void hm_PlayerAction_3F(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81E52C);
+  girls_diary(ram, r, 0xE52C, HEARTS_EVE); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Taking something from a shelf ($27-$2C, $2F-$32, $34, $37-$3E): the
@@ -463,7 +482,8 @@ static void take(uint8_t *ram, HmRegs *r, uint16_t k)
   hold(ram, r, hm_bus_rd8(ram, PICK_UP_ITEMS + r->x));
   done(ram, r);
 }
-#define TAKE(n, k) void hm_PlayerAction_##n(uint8_t *ram, HmRegs *r) { take(ram, r, k); }
+#define TAKE(n, k) \
+  void hm_PlayerAction_##n(uint8_t *ram, HmRegs *r) { HM_ROM_ENTRY(ram, r, HM_PC_PlayerAction_##n); take(ram, r, k); }
 TAKE(27, 0x70) TAKE(28, 0x71) TAKE(29, 0x72) TAKE(2A, 0x73) TAKE(2B, 0x74) TAKE(2C, 0x75)
 TAKE(2F, 0x7E) TAKE(30, 0x7F) TAKE(31, 0x80) TAKE(32, 0x81) TAKE(34, 0x82)
 TAKE(37, 0x77) TAKE(38, 0x76) TAKE(39, 0x78) TAKE(3A, 0x7D) TAKE(3B, 0x79) TAKE(3C, 0x7A)
@@ -509,14 +529,30 @@ static void fence_place(uint8_t *ram, HmRegs *r, uint16_t x, uint16_t y, uint16_
   jsl(ram, r, 0xF59F, 0x82, hm_EditTileOnMap);
   done(ram, r);
 }
-void hm_PlayerAction_1D(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x02E0, 0x01A0, 0, 0xDBE4); }
-void hm_PlayerAction_4A(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x0010, 0x0030, 1, 0xF4A1); }
-void hm_PlayerAction_4B(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x00B0, 0x0090, 2, 0xF4BE); }
-void hm_PlayerAction_4C(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x01C0, 0x0050, 3, 0xF4DB); }
-void hm_PlayerAction_4D(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x02A0, 0x0030, 4, 0xF4F7); }
-void hm_PlayerAction_4E(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x0050, 0x02C0, 5, 0xF513); }
-void hm_PlayerAction_4F(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x0210, 0x0250, 6, 0xF52F); }
-void hm_PlayerAction_50(uint8_t *ram, HmRegs *r) { fence_place(ram, r, 0x0210, 0x0330, 7, 0xF54B); }
+void hm_PlayerAction_1D(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81DBD3);
+  fence_place(ram, r, 0x02E0, 0x01A0, 0, 0xDBE4); }
+void hm_PlayerAction_4A(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81F490);
+  fence_place(ram, r, 0x0010, 0x0030, 1, 0xF4A1); }
+void hm_PlayerAction_4B(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81F4AD);
+  fence_place(ram, r, 0x00B0, 0x0090, 2, 0xF4BE); }
+void hm_PlayerAction_4C(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81F4CA);
+  fence_place(ram, r, 0x01C0, 0x0050, 3, 0xF4DB); }
+void hm_PlayerAction_4D(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81F4E6);
+  fence_place(ram, r, 0x02A0, 0x0030, 4, 0xF4F7); }
+void hm_PlayerAction_4E(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81F502);
+  fence_place(ram, r, 0x0050, 0x02C0, 5, 0xF513); }
+void hm_PlayerAction_4F(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81F51E);
+  fence_place(ram, r, 0x0210, 0x0250, 6, 0xF52F); }
+void hm_PlayerAction_50(uint8_t *ram, HmRegs *r) {
+  HM_ROM_ENTRY(ram, r, 0x81F53A);
+  fence_place(ram, r, 0x0210, 0x0330, 7, 0xF54B); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * $2E ($81:DE1C): the ranch's counter. Closed before the ranch's first
@@ -583,6 +619,7 @@ static void happiness(uint8_t *ram, HmRegs *r, uint16_t n, uint16_t at)
 
 void hm_PlayerAction_2E(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81DE1C);
   step(ram, r);
   if (is(r, 1)) {
     r->a = rd16(ram, r, HM_PAD1_HELD);
@@ -716,18 +753,21 @@ static void sign_menu(uint8_t *ram, HmRegs *r, const Sign *sg)
 }
 void hm_PlayerAction_40(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81E59C);
   static const Sign sg = { 0x045F, 0xE5B6, 0xE6A0, 5, {
     { 0x0460, 0xE604 }, { 0x0462, 0xE626 }, { 0x0464, 0xE648 }, { 0x0461, 0xE66A }, { 0x0463, 0xE68C } } };
   sign_menu(ram, r, &sg);
 }
 void hm_PlayerAction_54(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F86A);
   static const Sign sg = { 0x0455, 0xF884, 0xF91F, 3, {
     { 0x0456, 0xF8C7 }, { 0x0457, 0xF8E9 }, { 0x0458, 0xF90B } } };
   sign_menu(ram, r, &sg);
 }
 void hm_PlayerAction_55(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F942);
   static const Sign sg = { 0x0459, 0xF95C, 0xFA46, 5, {
     { 0x045A, 0xF9AA }, { 0x045B, 0xF9CC }, { 0x045C, 0xF9EE }, { 0x045D, 0xFA10 }, { 0x045E, 0xFA32 } } };
   sign_menu(ram, r, &sg);
@@ -739,6 +779,7 @@ void hm_PlayerAction_55(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_41(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81E6C3);
   state_on(ram, r, 0x0020);
   r->a = 3;
   hm_dp_w16(ram, r, HM_PLAYER_ACTION, 3);
@@ -756,6 +797,7 @@ void hm_PlayerAction_41(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_42(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81E6EA);
   step(ram, r);
   if (is(r, 1)) {
     r->x = 0x030C;
@@ -903,6 +945,7 @@ static void dealer_cow(uint8_t *ram, HmRegs *r, uint16_t at) { animal_record(ram
 
 void hm_PlayerAction_43(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81E79E);
   step(ram, r);
   uint8_t s = (uint8_t)r->a;
   int k = 0;
@@ -1033,6 +1076,7 @@ void hm_PlayerAction_43(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_44(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81EBD5);
   step(ram, r);
   uint8_t s = (uint8_t)r->a;
   int k = 0;
@@ -1150,6 +1194,7 @@ void hm_PlayerAction_44(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_45(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81EFAD);
   step(ram, r);
   if (is(r, 1)) {
     walk(ram, r, 1, 2);
@@ -1190,6 +1235,7 @@ void hm_PlayerAction_45(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_46(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F061);
   step(ram, r);
   if (is(r, 1)) {
     if (!count_to(ram, r, 0x42)) return;
@@ -1248,6 +1294,7 @@ static void event_short(uint8_t *ram, HmRegs *r, uint16_t a, uint16_t y, uint16_
 
 void hm_PlayerAction_47(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F121);
   step(ram, r);
   if (is(r, 1)) {
     if (text_open(ram, r)) return;
@@ -1322,6 +1369,7 @@ static void carpenters_leave(uint8_t *ram, HmRegs *r, uint16_t at1, uint16_t at2
 
 void hm_PlayerAction_48(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F2DA);
   step(ram, r);
   if (is(r, 1)) {
     if (text_open(ram, r)) return;
@@ -1368,6 +1416,7 @@ void hm_PlayerAction_48(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_49(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F40E);
   step(ram, r);
   if (is(r, 1)) {
     if (text_open(ram, r)) return;
@@ -1432,12 +1481,14 @@ static void drink(uint8_t *ram, HmRegs *r, const Drink *d)
 }
 void hm_PlayerAction_51(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F5B0);
   static const Drink d = { 0x024B, 0xF5DF, 0xFFEC, 0xF60B, 0xF625, 0xF642, 0xF65F,
                            0x0030, 0xF686, 0x0001, 0xF68E };
   drink(ram, r, &d);
 }
 void hm_PlayerAction_52(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F6D7);
   static const Drink d = { 0x024A, 0xF706, 0xFFE2, 0xF732, 0xF74C, 0xF769, 0xF786,
                            0x00FB, 0xF7AE, 0x0003, 0xF7B6 };
   drink(ram, r, &d);
@@ -1455,6 +1506,7 @@ void hm_PlayerAction_52(uint8_t *ram, HmRegs *r)
 
 void hm_PlayerAction_53(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81F7FF);
   tile_ahead(ram, r, 1, 0, 0, 0xF80E);
   hold(ram, r, 0x14);
   done(ram, r);
@@ -1482,12 +1534,14 @@ void hm_PlayerAction_53(uint8_t *ram, HmRegs *r)
 /* $56 ($81:FA69): it ends at the second frame. */
 void hm_PlayerAction_56(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81FA69);
   if (count_to(ram, r, 0x02)) done(ram, r);
 }
 
 /* $57 ($81:FA84): text $0491 with $7F1F66 bit 1, else $0246. */
 void hm_PlayerAction_57(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81FA84);
   r->x = 0x0491;
   r->a = (uint16_t)(hm_bus_rd16(ram, WRAM_LONG(HM_FLAGS_66)) & 0x0002);
   if (!r->a) r->x = 0x0246;
@@ -1502,6 +1556,7 @@ void hm_PlayerAction_57(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_PlayerAction_35(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81E36E);
   uint8_t entry = r->p;
   set_a8(r, 0x24);                                         /* SEP #$20; REP #$10 */
   r->x = 0x0007;

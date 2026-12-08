@@ -34,6 +34,7 @@ static uint8_t ror8(uint8_t v, uint8_t *carry)
 
 void hm_GetRNG(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x838138);
   uint8_t *s0 = &ram[HM_RNG_STATE + 0], *s1 = &ram[HM_RNG_STATE + 1],
           *s2 = &ram[HM_RNG_STATE + 2];
 
@@ -82,6 +83,7 @@ void hm_GetRNG(uint8_t *ram, HmRegs *r)
 
 void hm_RNGReturn0toA(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8089F9);
   uint8_t faces = (uint8_t)r->a;
   r->x &= 0xFF; r->y &= 0xFF;                    /* SEP #$30 */
   *hm_dp(ram, r, ROLL_LAST_FACE) = faces;

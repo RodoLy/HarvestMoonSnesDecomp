@@ -179,6 +179,9 @@ extern Dma *g_dma;
 uint8_t dma_read(Dma *dma, uint16_t adr);
 void dma_write(Dma *dma, uint16_t adr, uint8_t val);
 
+/* code mods are the native build's (native/romcode.c): never here */
+const uint8_t *g_hm_rom_dirty;
+void hm_rom_run(uint8_t *ram, HmRegs *r, uint32_t pc24) { (void)ram; (void)r; (void)pc24; }
 uint8_t *g_hm_dma_regs;
 uint8_t *g_hm_sram;
 uint32_t g_hm_sram_size;

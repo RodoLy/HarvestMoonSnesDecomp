@@ -53,6 +53,7 @@
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SetEventSlotPointer(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84887C);
   uint16_t offset = (uint16_t)(r->a << 6);
   hm_dp_w16(ram, r, SLOT_OFFSET, offset);
   uint32_t address = (uint32_t)CC_SLOTS_BASE + offset;
@@ -69,6 +70,7 @@ void hm_SetEventSlotPointer(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ResetCurrentEventSlotLong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8488D4);
   static const uint8_t bytes[] = { SLOT_FLAGS, SLOT_FORCED_DIR, SLOT_STEP_X, SLOT_STEP_Y, SLOT_STEP_DELAY,
                                    SLOT_STEP_TIMER, SLOT_PRESSED };
   static const uint8_t words[] = { SLOT_FRAMES, SLOT_X, SLOT_Y, SLOT_OBJECT, SLOT_ANIMATION };
@@ -88,6 +90,7 @@ void hm_ResetCurrentEventSlotLong(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ResetCurrentEventSlotShort(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848961);
   static const uint8_t zero_bytes[] = { SLOT_FORCED_DIR, SLOT_STEP_X, SLOT_STEP_Y, SLOT_STEP_DELAY, SLOT_STEP_TIMER };
   hm_bus_wr8(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_IN_USE), 1);
   hm_bus_wr8(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_FLAGS), 1);
@@ -174,18 +177,21 @@ static uint16_t start_script_numbered(uint8_t *ram, HmRegs *r, const ScriptStart
 
 void hm_StartEventScript(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84803F);
   static const ScriptStart s = { 0x8044, 0x8095, GROUPS_SHORT, GROUP_SHORT, true };
   start_script(ram, r, &s);
 }
 
 void hm_StartEventScriptLong(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848097);
   static const ScriptStart s = { 0x809D, 0x80EA, GROUPS_LONG, GROUP_LONG, false };
   start_script_numbered(ram, r, &s);
 }
 
 void hm_StartScriptAtTileInFront(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8480F8);
   static const ScriptStart s = { 0x80FE, 0x814B, GROUPS_LONG, GROUP_LONG, false };
   start_script_numbered(ram, r, &s);
   hm_bus_wr16(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_X), hm_rd16(ram, HM_TILE_IN_FRONT_X));
@@ -204,6 +210,7 @@ void hm_StartScriptAtTileInFront(uint8_t *ram, HmRegs *r)
 
 void hm_ClearAllEventSlots(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848000);
   for (uint16_t x = 0; x != 0x31; x++) {
     hm_push8(ram, r, (uint8_t)(x >> 8)); hm_push8(ram, r, (uint8_t)x);   /* PHX */
     r->a = x;                                                            /* TXA */
@@ -227,6 +234,7 @@ void hm_ClearAllEventSlots(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_SetSlotAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848895);
   uint16_t entry = hm_bus_rd8(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_ANIM_ENTRY));
   hm_dp_w16(ram, r, ANIM_ENTRY, entry);
   uint16_t y = (uint16_t)(entry * 3);
@@ -248,6 +256,7 @@ void hm_SetSlotAnimation(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_FreeEventSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848020);
   hm_jsl(ram, r, 0x8025, 0x84);
   hm_SetEventSlotPointer(ram, r);
   hm_rtl(ram, r);
@@ -280,6 +289,7 @@ static uint8_t slot8(uint8_t *ram, HmRegs *r, uint16_t at)
 
 void hm_StepSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848331);
   if (!(slot8(ram, r, SLOT_FLAGS) & 0x20)) { r->a &= 0xFF20; return; }  /* AND #$20 */
   uint8_t timer = (uint8_t)(slot8(ram, r, SLOT_STEP_TIMER) - 1);
   hm_bus_wr8(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_STEP_TIMER), timer);
@@ -430,6 +440,7 @@ static bool may_pass_e1(uint8_t *ram, HmRegs *r)
 
 void hm_WanderSlot(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x8483CC);
   uint8_t flags = slot8(ram, r, SLOT_FLAGS);
   r->a = (uint16_t)((r->a & 0xFF00) | (flags & 0x08));
   if (!(flags & 0x08)) return;
@@ -571,6 +582,7 @@ static void object_call(uint8_t *ram, HmRegs *r, uint16_t ret, void (*fn)(uint8_
 
 void hm_UpdateSlotSprite(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848286);
   if (g_hm_slot_picture)                         /* the native build's (hm_decomp.h) */
     g_hm_slot_picture(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, 0) & 0x1FFFF);
   uint8_t flags = slot8(ram, r, SLOT_FLAGS);
@@ -655,6 +667,7 @@ static void (*const EVENT_COMMANDS[90])(uint8_t *, HmRegs *) = {
 
 void hm_EventInstructionInterpreter(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x848249);
   r->y = SLOT_SCRIPT;
   r->a = hm_bus_rd16(ram, hm_dp_long(ram, r, HM_EVENT_SLOT, SLOT_SCRIPT));
   hm_dp_w16(ram, r, HM_SCRIPT_POS, r->a);
@@ -690,6 +703,7 @@ void hm_EventInstructionInterpreter(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_RunEventSlots(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x84816F);
   uint8_t input = hm_bus_rd8(ram, (uint32_t)r->db << 16 | HM_INPUT_STATE);
   r->a = (uint16_t)((r->a & 0xFF00) | input);
   r->c = input >= 2;

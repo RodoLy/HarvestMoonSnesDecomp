@@ -114,6 +114,7 @@ static uint16_t pull16(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_ReadTileChange(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A801);
   uint16_t n = r->a;
   uint32_t s = (uint32_t)(uint16_t)(n << 2) + n;      /* ASL; ASL; CLC; ADC */
   s = (s & 0xFFFF) + n + (s > 0xFFFF);                 /* ADC (carry chained) */
@@ -140,6 +141,7 @@ void hm_ReadTileChange(uint8_t *ram, HmRegs *r)
 
 void hm_DrawTileChange(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A83A);
   uint16_t change = r->a;
   push16(ram, r, change);                                /* PHA */
   hm_dp_w16(ram, r, DRAW_COL, (uint16_t)((r->x >> 4) << 2));
@@ -225,6 +227,7 @@ void hm_DrawTileChange(uint8_t *ram, HmRegs *r)
 
 void hm_SetTileTypeBlock(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82B060);
   uint8_t type = (uint8_t)r->a;
   *hm_dp(ram, r, BLOCK_TYPE) = type;
   hm_dp_w16(ram, r, TILE_X, r->x);
@@ -289,6 +292,7 @@ static void queue_half(uint8_t *ram, HmRegs *r, uint8_t channel, uint16_t row_x,
 
 void hm_QueueTileGraphicsDMA(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A6C1);
   push16(ram, r, r->a);                                  /* PHA */
   uint16_t col = (uint16_t)(r->x >> 4), row = (uint16_t)(r->y >> 4);
   hm_dp_w16(ram, r, QUEUE_COL, col);
@@ -344,6 +348,7 @@ void hm_QueueTileGraphicsDMA(uint8_t *ram, HmRegs *r)
 
 void hm_ChangeMapTile(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A688);
   if (r->a == 0) { r->c = 1; return; }                    /* CMP #0 */
   uint16_t change = r->a, x = r->x, y = r->y;
   push16(ram, r, y); push16(ram, r, x); push16(ram, r, change);
@@ -383,6 +388,7 @@ void hm_ChangeMapTile(uint8_t *ram, HmRegs *r)
 
 void hm_StartMapAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A5E1);
   uint16_t n = r->a;
   hm_dp_w16(ram, r, ANIM_ENTRY, n);
   uint32_t sum = (uint32_t)(uint16_t)(n << 1) + n;       /* ASL; CLC; ADC $7E */
@@ -424,6 +430,7 @@ static uint16_t tile_index_keeping(uint8_t *ram, HmRegs *r, uint8_t type, uint16
 
 void hm_EditTileOnMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82B03A);
   uint8_t type = (uint8_t)r->a;
   uint16_t x = tile_index_keeping(ram, r, type, RET_03A_INDEX);
   hm_bus_wr8(ram, (((uint32_t)r->db << 16) + HM_MAP_TILES + x) & 0xFFFFFF, type);
@@ -431,6 +438,7 @@ void hm_EditTileOnMap(uint8_t *ram, HmRegs *r)
 
 void hm_EditFarmTile(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82B049);
   uint8_t type = (uint8_t)r->a;
   hm_bus_wr8(ram, ((uint32_t)r->db << 16) + HM_MAP_WIDTH, 4);
   uint16_t x = tile_index_keeping(ram, r, type, RET_049_INDEX);
@@ -461,6 +469,7 @@ static bool joins(HmRegs *r, uint8_t t)                    /* CMP #$73; CMP #$7A
 
 void hm_DrawWholeMap(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82AF00);
   for (uint16_t y = 0; y != 0x0400; ) {
     for (uint16_t x = 0; x != 0x0400; ) {
       push16(ram, r, y);                                   /* PHY; PHX */
@@ -559,6 +568,7 @@ void hm_DrawWholeMap(uint8_t *ram, HmRegs *r)
 
 void hm_SnowFootprints(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A58F);
   uint8_t season = hm_bus_rd8(ram, WRAM_LONG(HM_SEASON));
   r->a = (uint16_t)((r->a & 0xFF00) | season);
   r->c = season >= 3;
@@ -607,6 +617,7 @@ void hm_SnowFootprints(uint8_t *ram, HmRegs *r)
 
 void hm_RunMapAnimation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A600);
   uint32_t wait = (uint32_t)r->db << 16 | ANIMATION_WAIT;
   r->a = hm_dp_r16(ram, r, HM_MAP_ANIM);
   if (!r->a) {
@@ -657,6 +668,7 @@ void hm_RunMapAnimation(uint8_t *ram, HmRegs *r)
  * flags = 0) and clears $0974 (its flags' copy). A's low byte = 0. */
 void hm_FreeMapObject(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x81A4F1);
   r->y = 0;
   r->a &= 0xFF00;
   hm_bus_wr8(ram, hm_dp_long(ram, r, MAP_OBJ_PTR, 0), 0);

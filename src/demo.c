@@ -175,6 +175,7 @@ static void demo_leave(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_FirstDemo(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82D1C0);
   static const Demo d = { 0xD1C0, 0x0108, 0x88, false };
   uint8_t entry = r->p;
   fresh_game(ram, r, &d);
@@ -209,6 +210,7 @@ void hm_DemoFrame(uint8_t *ram, HmRegs *r)
  * ───────────────────────────────────────────────────────────────────────── */
 void hm_DemoPresentation(uint8_t *ram, HmRegs *r)
 {
+  HM_ROM_ENTRY(ram, r, 0x82D3C7);
   static const Demo d = { 0xD3C7, 0x0008, 0xEC, true };
   static const uint8_t SCRIPTS[12] = { 0x02, 0x04, 0x06, 0x07, 0x09, 0x0B, 0x0D, 0x11, 0x15, 0x17, 0x19, 0x1B };
   uint8_t entry = r->p;
