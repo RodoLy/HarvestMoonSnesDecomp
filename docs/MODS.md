@@ -74,13 +74,19 @@ What to know:
 - **The improvements and a code mod.** The improvements (Endless game,
   the crop bag, one seed at a time, walking through crops, the male
   suitors, the Goddess...) are written in the C. Where a mod changes the same
-  routine an improvement acts in, the mod's version runs and that
-  improvement does not act there. With *Intuitive Ranch Master* 2.6.1:
-  the crop bag and walking through crops (putting an item down), one seed
-  at a time (sowing) and the year's suffix on the
-  diary's line. The suitors, the Goddess, the wife's help, Endless game and
-  the pause menu keep working with it (the routines a mod's code calls that
-  it did not change still run as C, with their improvements).
+  routine an improvement acts in, the mod's version runs; for the mods
+  known, the improvement is done at the same place in the mod's code, so
+  both act. With *Intuitive Ranch Master* 2.6.1 everything keeps working:
+  the crop bag and walking through crops (putting an item down) and one
+  seed at a time (its seeds, which no longer need watering again) work
+  alongside it, as do the suitors, the Goddess, the wife's help, Endless
+  game and the pause menu (the routines a mod's code calls that it did not
+  change still run as C, with their improvements). What the mod itself
+  changes, it changes: the diary's year shows its own way (1st, 2nd, 3rd,
+  4th... up to 9th), and a wife (or a husband, who follows the wife's
+  scripts) comes in by the door instead of being in two places at once.
+  With another code mod that changes those same routines, the mod's code
+  runs as it is and the improvement does not act there.
 - The game still runs at 60 frames a second with a code mod: only the
   computer's work per frame grows a little, and a frame takes well under a
   millisecond of the 16.7 it has, so it can't be seen.

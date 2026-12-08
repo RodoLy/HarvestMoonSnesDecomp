@@ -25,9 +25,10 @@
  * routine is marked, g_hm_rom_dirty stays NULL and nothing here runs.
  *
  * What a marked routine's own C did beyond the game (the improvements'
- * hooks in its body: the crop bag, the single seed, Endless) is not done
- * while the ROM's code runs instead; the hooks the C has around a call it
- * makes are (kAround).
+ * hooks in its body) is done here at the same places in the ROM's code:
+ * around a call (kAround), on a jump (kNotTaken: Endless), and at places
+ * checked against the patched ROM (kAt: the crop bag, walking through the
+ * crops, one seed at a time, in Intuitive Ranch Master's code too).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,6 +37,7 @@
 #include "hm_decomp.h"
 #include "romcode.h"
 #include "native.h"
+#include "hm_ram.h"
 
 const uint8_t *g_hm_rom_dirty;
 static uint8_t *s_dirty;
@@ -482,6 +484,131 @@ static bool not_taken(uint32_t at24)
   return false;
 }
 
+/* ── The improvements inside a changed routine ─────────────────────────
+ * Some improvements live in the C of a routine a mod changes (src/items.c,
+ * src/toolused.c): while the mod's code runs instead, they come here, at
+ * the same places in its code. Each place is checked against the patched
+ * ROM when the mods are applied (its bytes must be the ones expected: the
+ * original's, or Intuitive Ranch Master 2.6.1's, which rewrote the seeds),
+ * so another mod's code there is left alone.
+ *   PutItemDown ($81:8000): walking through the crops (the tile in front
+ *   where A looked) and the crop bag (taking an item out of it: nothing on
+ *   the map, no sound), as src/items.c.
+ *   The seeds ($82:9999...$82:9B61): one seed at a time, as
+ *   src/toolused.c: only the tile in front is checked (PreCheckToolSuccess
+ *   instead of the square's tile), the mod's code sows it, and the seed is
+ *   counted here (the bag and the stamina at the 9th).
+ * They are at the original's places too, so the original ROM's code run
+ * here (the tests: HM_ROMCODE_ALL) does what the C does with them. */
+static bool s_sown;
+static void as_c(Cpu *c, uint16_t bag, uint16_t ret_stamina)
+{
+  HmRegs *r = s_caller;
+  uint8_t pb = r->pb, p = r->p;
+  r->a = c->a; r->x = c->x; r->y = c->y; r->c = c->c; r->n = c->n;
+  r->db = c->db; r->d = c->d; r->s = c->s; r->pb = c->pb; r->p = pbyte(c);
+  hm_SowOneDone(s_ram, r, bag, ret_stamina, s_sown);
+  c->a = r->a; c->x = r->x; c->y = r->y; c->c = r->c & 1;
+  c->db = r->db; c->d = r->d; c->s = r->s;
+  nzw(c, c->a, c->m);
+  c->lda_ea = 0xFFFFFFFF;
+  r->pb = pb; r->p = p;
+}
+static bool hook_crops(Cpu *c, uint16_t to, uint16_t u)
+{
+  (void)u;
+  if (!g_hm_crops_passable) return false;
+  c->a = 0; c->x = 7; c->y = 7;                     /* LDA #0; LDX #7; LDY #7 instead (16 bits) */
+  c->pc = to;
+  return true;
+}
+static bool hook_bag(Cpu *c, uint16_t to, uint16_t u)
+{
+  (void)u;
+  if (!g_hm_bag_take) return false;
+  g_hm_bag_take = 0;
+  c->pc = to;                                       /* its RTL */
+  return true;
+}
+static bool hook_front(Cpu *c, uint16_t to, uint16_t u)
+{
+  (void)u;
+  if (!g_hm_single_seed) return false;
+  uint16_t at = c->pc, s = c->s;                    /* JSR PreCheckToolSuccess instead */
+  push16(c, (uint16_t)(at + 2));
+  c->pc = to;
+  around_call((uint32_t)c->pb << 16 | at, s);
+  called(c);
+  return true;
+}
+static bool hook_sown(Cpu *c, uint16_t to, uint16_t u)
+{
+  (void)to; (void)u;
+  s_sown = !c->z;                                    /* the BEQ / BNE after the check */
+  return false;
+}
+static bool hook_seed(Cpu *c, uint16_t to, uint16_t bag)
+{
+  if (!g_hm_single_seed) return false;
+  as_c(c, bag, (uint16_t)(to - 1));                  /* ChangeStamina's return: the RTS - 1 */
+  c->pc = to;                                        /* its RTS */
+  return true;
+}
+#define B(...) { __VA_ARGS__ }
+static const struct AtHook {
+  uint32_t at, check;                                /* the place; where its bytes start */
+  uint8_t want[12], n;
+  bool (*fn)(Cpu *c, uint16_t to, uint16_t arg);
+  uint16_t to, arg;
+  uint8_t to_op;                                     /* the opcode at `to` (0: not checked) */
+} kAt[] = {
+  { 0x81803A, 0x818038, B(0xC2,0x30,0xA9,0x01,0x00,0xA2,0x00,0x00,0xA0,0x00,0x00,0x22), 12, hook_crops, 0x8043, 0, 0x22 },
+  { 0x818047, 0x818043, B(0x22,0x4E,0xD1,0x81,0xE2,0x20,0xC2,0x10,0xA9,0x00,0xEB), 11, hook_bag, 0x8099, 0, 0x6B },
+  /* Intuitive Ranch Master 2.6.1's seeds: its check (JSR $F33C, the square's tile) */
+  { 0x82F346, 0x82F33C, B(0xE2,0x20,0xC2,0x10,0xA9,0x00,0xEB,0xAD,0x6B,0x09,0x20,0xD6), 12, hook_front, 0x92A0, 0, 0xC2 },
+  { 0x82999C, 0x829999, B(0x20,0x3C,0xF3,0xF0,0x2C), 5, hook_sown, 0, 0, 0 },
+  { 0x8299FB, 0x8299F8, B(0x20,0x3C,0xF3,0xF0,0x2C), 5, hook_sown, 0, 0, 0 },
+  { 0x829A5A, 0x829A57, B(0x20,0x3C,0xF3,0xF0,0x2A), 5, hook_sown, 0, 0, 0 },
+  { 0x829AB7, 0x829AB4, B(0x20,0x3C,0xF3,0xF0,0x2A), 5, hook_sown, 0, 0, 0 },
+  /* the original's seeds (Intuitive Ranch Master keeps the grass's) */
+#define CHECK(at) { at, at - 6, B(0xA9,0x00,0xEB,0xAD,0x6B,0x09,0x20,0xD6,0x92,0xD0,0x03), 11, hook_front, 0x92A0, 0, 0xC2 }, \
+                  { at + 3, at, B(0x20,0xD6,0x92,0xD0,0x03), 5, hook_sown, 0, 0, 0 }
+  CHECK(0x8299A3), CHECK(0x829A02), CHECK(0x829A61), CHECK(0x829ABE), CHECK(0x829B6B),
+#undef CHECK
+  /* after sowing: the step and the bag (LDA $096B; INC; STA $096B; CMP #9) */
+#define STEP 0xE2,0x20,0xAD,0x6B,0x09,0x1A,0x8D,0x6B,0x09,0xC9,0x09
+  { 0x8299CA, 0x8299CA, B(STEP), 11, hook_seed, 0x99F7, HM_SEEDS_CORN_N, 0x60 },
+  { 0x829A29, 0x829A29, B(STEP), 11, hook_seed, 0x9A56, HM_SEEDS_TOMATO_N, 0x60 },
+  { 0x829A86, 0x829A86, B(STEP), 11, hook_seed, 0x9AB3, HM_SEEDS_POTATO_N, 0x60 },
+  { 0x829AE3, 0x829AE3, B(STEP), 11, hook_seed, 0x9B10, HM_SEEDS_TURNIP_N, 0x60 },
+  { 0x829B9D, 0x829B9D, B(STEP), 11, hook_seed, 0x9BCA, HM_SEEDS_GRASS_N, 0x60 },
+#undef STEP
+};
+#undef B
+enum { N_AT = sizeof kAt / sizeof kAt[0] };
+static bool s_at_on[N_AT];
+static uint8_t s_at_bits[0x10000 / 8];               /* by the address in its bank, for a quick look */
+static uint32_t at_off(uint32_t a) { return (a >> 16 & 0x3F) << 15 | (a & 0x7FFF); }
+static void at_install(const uint8_t *rom, uint32_t size)
+{
+  memset(s_at_bits, 0, sizeof s_at_bits);
+  for (int i = 0; i < N_AT; i++) {
+    const struct AtHook *h = &kAt[i];
+    uint32_t o = at_off(h->check), t = at_off((h->at & 0xFF0000) | h->to);
+    s_at_on[i] = rom && o + h->n <= size && !memcmp(rom + o, h->want, h->n) && (!h->to_op || (t < size && rom[t] == h->to_op));
+    if (s_at_on[i]) s_at_bits[(h->at & 0xFFFF) >> 3] |= (uint8_t)(1 << (h->at & 7));
+    if (getenv("HM_ROMCODE_LOG")) fprintf(stderr, "romcode: an improvement at $%06X: %s\n", (unsigned)h->at, s_at_on[i] ? "on" : "not this code");
+  }
+}
+static bool at_hook(Cpu *c, uint16_t at)
+{
+  if (!(s_at_bits[at >> 3] >> (at & 7) & 1)) return false;
+  uint32_t at24 = 0x800000 | (uint32_t)c->pb << 16 | at;
+  for (int i = 0; i < N_AT; i++)
+    if (s_at_on[i] && kAt[i].at == at24) return kAt[i].fn(c, kAt[i].to, kAt[i].arg);
+  return false;
+}
+
 static bool branch(Cpu *c, bool cond, bool beq)
 {
   int8_t o = (int8_t)f8(c);
@@ -509,6 +636,7 @@ static void run(Cpu *c, uint8_t kind, uint32_t start)
   uint16_t s0 = c->s;                 /* a TXS / TCS (RESET) sets a new base */
   for (;;) {
     uint16_t at = c->pc;
+    if (at_hook(c, at)) continue;                   /* an improvement there (kAt) */
     s_ring[s_ring_at++ % RING] = (uint32_t)c->pb << 16 | at;
     uint8_t op = f8(c);
     c->since_nmi++;
@@ -1076,6 +1204,7 @@ int romcode_setup(const uint8_t *orig, uint32_t orig_size, const uint8_t *patche
       if (getenv("HM_ROMCODE_LOG")) fprintf(stderr, "romcode: $%06X runs from the ROM\n", (unsigned)e->pc);
     }
     g_hm_rom_dirty = s_marked ? s_dirty : NULL;
+    at_install(patched ? patched : orig, patched ? size : orig_size);
     fprintf(stderr, "romcode: tests: %d routines run from the ROM%s\n", s_marked, s_mixed ? "" : " (with all they call)");
     return s_marked;
   }
@@ -1094,6 +1223,7 @@ int romcode_setup(const uint8_t *orig, uint32_t orig_size, const uint8_t *patche
       s_marked++;
     }
     g_hm_rom_dirty = s_dirty;
+    at_install(patched, size);
     fprintf(stderr, "romcode: tests: all %d routines run from the ROM\n", s_marked);
     return s_marked;
   }
@@ -1115,7 +1245,7 @@ int romcode_setup(const uint8_t *orig, uint32_t orig_size, const uint8_t *patche
   free(s_seen);
   s_seen = NULL;
   s_orig = s_new = NULL;
-  if (s_marked) g_hm_rom_dirty = s_dirty;
+  if (s_marked) { g_hm_rom_dirty = s_dirty; at_install(patched, size); }
   else { free(s_dirty); s_dirty = NULL; }
   fprintf(stderr, "romcode: the mods change the code of %d routines%s\n", s_marked,
           shared ? " (and empty ones the C cannot tell apart)" : "");

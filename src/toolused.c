@@ -638,6 +638,14 @@ static void sow_one_done(uint8_t *ram, HmRegs *r, const Sowing *s, bool sown)
   tool_finished(ram, r, 0xFF, s->ret_stamina);
 }
 
+/* the same, for a mod's code that sows (native/romcode.c: Intuitive Ranch
+ * Master's seeds run from the ROM, one seed at a time still counts here) */
+void hm_SowOneDone(uint8_t *ram, HmRegs *r, uint16_t bag, uint16_t ret_stamina, bool sown)
+{
+  const Sowing s = { bag, 0, 0, ret_stamina };
+  sow_one_done(ram, r, &s, sown);
+}
+
 static void sow_crop(uint8_t *ram, HmRegs *r, const Sowing *s, uint16_t crop, uint8_t season)
 {
   bool one = g_hm_single_seed;

@@ -295,6 +295,9 @@ extern int g_hm_single_seed;
 extern int g_hm_bag_on, g_hm_bag_take;
 extern uint8_t g_hm_bag[9];
 extern uint8_t g_hm_seeds_used[5];
+/* one seed at a time, after a mod's code sowed (or not) the tile in front: the
+ * seed counted, the bag and the stamina at the 9th (src/toolused.c) */
+void hm_SowOneDone(uint8_t *ram, HmRegs *r, uint16_t bag, uint16_t ret_stamina, bool sown);
 /* g_hm_wife_on: the wife's help (native/wife.c) is on; g_hm_wife_until:
  * the last day she helps (year x 120 + season x 30 + day; 0 none), kept in
  * the saved game's +5C-+5E by SaveGameSlot / LoadGameSlot */

@@ -76,14 +76,19 @@ Lo que conviene saber:
 - **Las mejoras y un mod de código.** Las mejoras (Juego infinito, la mochila
   de cosechas, semillas de una en una, caminar entre cultivos, los
   pretendientes hombres, la Diosa...) están escritas en el C. Donde un mod cambia
-  la misma rutina en la que actúa una mejora, corre la versión del mod y
-  esa mejora no actúa ahí. Con *Intuitive Ranch Master* 2.6.1: la mochila
-  de cosechas y caminar entre cultivos (al soltar un objeto), semillas de
-  una en una (al sembrar) y el sufijo del año en la línea
-  del diario. Los pretendientes, la Diosa, la ayuda de la esposa, Juego
-  infinito y el menú de pausa siguen funcionando con él (las rutinas que el
-  código del mod llama sin haberlas cambiado siguen corriendo en C, con
-  sus mejoras).
+  la misma rutina en la que actúa una mejora, corre la versión del mod; con
+  los mods conocidos, la mejora se hace en el mismo punto del código del mod,
+  así que actúan las dos. Con *Intuitive Ranch Master* 2.6.1 todo sigue
+  funcionando: la mochila de cosechas y caminar entre cultivos (al soltar un
+  objeto) y semillas de una en una (con sus semillas, que ya no piden volver
+  a regar) funcionan junto con él, igual que los pretendientes, la Diosa,
+  la ayuda de la esposa, Juego infinito y el menú de pausa (las rutinas que
+  el código del mod llama sin haberlas cambiado siguen corriendo en C, con
+  sus mejoras). Lo que el propio mod cambia, lo cambia: el año del diario se
+  muestra a su manera (1st, 2nd, 3rd, 4th... hasta 9th), y la esposa (o el
+  esposo, que sigue los guiones de la esposa) entra por la puerta en lugar
+  de estar en dos lugares a la vez. Con otro mod de código que cambie esas
+  mismas rutinas, su código corre tal cual y la mejora no actúa ahí.
 - Con un mod de código el juego sigue a 60 cuadros por segundo: solo crece
   un poco el trabajo de la computadora en cada cuadro, y un cuadro tarda
   bastante menos de un milisegundo de los 16,7 que tiene, así que no se nota.
