@@ -1,6 +1,6 @@
 /* native.h — the native build's console glue (hw.c) and host (main.c). */
 #pragma once
-#define HM_NATIVE_VERSION "1.0.0"
+#define HM_NATIVE_VERSION "1.5.0"
 #include <stdbool.h>
 #include <stdint.h>
 
