@@ -27,8 +27,7 @@ Prefer not to run a downloaded program? Build it yourself from the source with `
 
 - **Male suitors** (an improvement, off by default): five men can be courted as the girls are (Eve's fan, a carpenter, Ann's father and the two shipping workers): hearts and gifts, heart events, festival dances, the Star Night, the Blue Feather, the wedding, married life, adoption by the Harvest Sprites and the ending with him.
 - **The Goddess of Spring** (an improvement, off by default): offerings at her pond, a Golden Feather, the wedding in front of the church with the Harvest Sprites as guests, married life floating around the farm, children, and the ending with her.
-- **Harvest Moon (Europe) and Bokujou Monogatari (Japan)** play too, with the improvements in Japanese on the Japanese ROM. **Change ROM** in the launcher's menu, at the start and in the game; each ROM keeps its own diaries.
-- **Mods that change the game's code** work (*Intuitive Ranch Master* and other gameplay patches), and the Mods page tells what each mod does and which ROM it is for.
+- **More ROMs and community hacks**: it now plays Harvest Moon (Europe), Bokujou Monogatari (Japan) and the hacks that change the game's code, such as *Intuitive Ranch Master*. **Change ROM** in the launcher's menu.
 - **[Recomp Achievements](https://recomplauncher.com/achievements)** from RecompLauncher, on the USA ROM: 33 achievements, from the first turnip to the golden egg, the wedding and the ending. Cheats and save states make the session's unlocks Casual. They show up once RecompLauncher publishes the list.
 - **RecompLauncher** sets it all up: the three ROMs, every option on the game's page, and the diaries and save states in the game's `saves` folder.
 - **Save states** keep the crop bag and the suitors' part. The launcher tells you about a new release, and the program has its own icon in Windows.
@@ -37,8 +36,7 @@ Prefer not to run a downloaded program? Build it yourself from the source with `
 
 - **Pretendientes masculinos** (una mejora, apagada de inicio): cinco hombres se cortejan como las chicas (el fan de Eve, un carpintero, el papá de Ann y los dos trabajadores del envío): corazones y regalos, eventos de corazón, bailes en los festivales, la Noche de Estrellas, la Pluma Azul, la boda, la vida de casados, la adopción con los Harvest Sprites y el final con él.
 - **La Diosa de la Primavera** (una mejora, apagada de inicio): ofrendas en su estanque, una Pluma Dorada, la boda frente a la iglesia con los Harvest Sprites de invitados, la vida de casada flotando por la granja, hijos y el final con ella.
-- **Harvest Moon (Europa) y Bokujou Monogatari (Japón)** también se juegan, con las mejoras en japonés en la ROM japonesa. **Cambiar ROM** en el menú del launcher, al inicio y dentro del juego; cada ROM tiene sus propios diarios.
-- **Mods que cambian el código del juego** funcionan (*Intuitive Ranch Master* y otros parches de jugabilidad), y la página de Mods dice qué hace cada mod y para qué ROM es.
+- **Más ROMs y hacks de la comunidad**: ahora es compatible con Harvest Moon (Europa), Bokujou Monogatari (Japón) y los hacks que cambian el código del juego, como *Intuitive Ranch Master*. **Cambiar ROM** en el menú del launcher.
 - **[Logros de Recomp Achievements](https://recomplauncher.com/achievements)** de RecompLauncher, con la ROM de EE. UU.: 33 logros, desde el primer nabo hasta el huevo de oro, la boda y el final. Los trucos y los estados guardados hacen Casual los desbloqueos de la sesión. Aparecerán cuando RecompLauncher publique la lista.
 - **RecompLauncher** lo configura todo: las tres ROMs, cada opción en la página del juego, y los diarios y estados guardados en la carpeta `saves` del juego.
 - **Los estados guardados** conservan la bolsa de cultivos y lo de los pretendientes. El launcher avisa cuando hay una versión nueva, y el programa tiene su propio icono en Windows.
