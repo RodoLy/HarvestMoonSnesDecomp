@@ -1706,6 +1706,42 @@ static bool use_rom(const char *path)
   return true;
 }
 bool host_running(void) { return s_booted; }
+/* the launcher's list of mods: what mod i alone does to the game's code
+ * and the improvements, and which other mods change the same bytes (the
+ * ROM to be played, read again) */
+static uint8_t *mod_alone(int i, const uint8_t *orig, uint32_t size, uint32_t *sz)
+{
+  uint8_t *rom = malloc(size);
+  if (!rom) return NULL;
+  memcpy(rom, orig, size);
+  *sz = size;
+  if (modpack_apply_one(i, &rom, sz)) return rom;
+  free(rom);
+  return NULL;
+}
+bool host_mod_report(int i, ModReport *rep)
+{
+  memset(rep, 0, sizeof *rep);
+  const char *path = s_booted ? s_rom_path : g_cfg.rom;
+  uint32_t size = 0, sz = 0;
+  uint8_t *orig = path[0] ? load_rom(path, &size) : NULL;
+  if (!orig) return false;
+  uint8_t *rom = mod_alone(i, orig, size, &sz);
+  bool ok = rom && romcode_report(orig, size, rom, sz, &rep->code);
+  for (int j = 0; ok && j < modpack_count() && rep->n < 8; j++) {
+    if (j == i || !modpack_get(j)->patches) continue;
+    uint32_t sz2 = 0;
+    uint8_t *other = mod_alone(j, orig, size, &sz2);
+    if (!other) continue;
+    bool both = false;
+    for (uint32_t k = 0; k < size && k < sz && k < sz2 && !both; k++) both = rom[k] != orig[k] && other[k] != orig[k];
+    if (both) rep->with[rep->n++] = j;
+    free(other);
+  }
+  free(rom);
+  free(orig);
+  return ok;
+}
 const char *host_rom(void) { return s_rom_path; }
 
 /* the system's file window (its answer may come on another thread) */

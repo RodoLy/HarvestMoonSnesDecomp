@@ -109,6 +109,40 @@ juego, leídas de tu ROM.
 |---|---|---|---|
 | ![Inventario](docs/screenshots/pause_tools.png) | ![Corazones](docs/screenshots/pause_hearts.png) | ![Granja](docs/screenshots/pause_farm.png) | ![Animales](docs/screenshots/pause_animals.png) |
 
+### Nuevo: pretendientes hombres
+
+Cinco hombres se pueden enamorar como las chicas (una mejora, apagada de
+fábrica): **el fan de Eve**, **un carpintero**, **el papá de Ann** y **los
+dos trabajadores de envíos**. Cada uno tiene sus regalos favoritos, frases
+en la caja de texto del juego, corazones en el menú de pausa, un **evento de
+corazón** a los cinco corazones, baile en los festivales de las Flores y de
+la Cosecha y su propia frase en la Noche de las Estrellas. Con diez
+corazones, la Blue Feather lleva a **la boda** (la escena del propio juego);
+ya casados, él vive el día de la esposa en la casa y en la granja, y con
+"Tu esposa te ayuda" hace sus quehaceres. Los hijos llegan por **adopción**:
+dos Duendes de la Cosecha traen al bebé a la cuna. También está en **el
+final**. Todo se guarda en el diario ([detalles](CHANGELOG.md),
+[el plan](docs/suitors/PLAN.es.md)).
+
+| La boda | En casa |
+|---|---|
+| ![La boda](docs/screenshots/suitors_wedding.png) | ![En casa](docs/screenshots/suitors_home.png) |
+
+### Nuevo: la Diosa de la Primavera
+
+Las ofrendas en su estanque de la montaña le suben los corazones (una
+mejora, apagada de fábrica). Con diez corazones, una **Golden Feather**
+mostrada en su estanque la hace salir del agua; una semana después **la
+boda** es frente a la iglesia, con los siete Duendes de la Cosecha de
+invitados. Ya casados, ella flota por el día de la esposa, bendice el campo
+a mediodía, conversa contigo, puede tener **hijos** y camina contigo en
+**el final**. Su cara y sus corazones están en el menú de pausa
+([detalles](CHANGELOG.md)).
+
+| Sus corazones | La boda | En casa | Conversando | Un hijo | El final |
+|---|---|---|---|---|---|
+| ![Corazones](docs/screenshots/goddess_hearts.png) | ![Boda](docs/screenshots/goddess_wedding.png) | ![Casa](docs/screenshots/goddess_home.png) | ![Conversando](docs/screenshots/goddess_talk.png) | ![Hijo](docs/screenshots/goddess_child.png) | ![Final](docs/screenshots/goddess_ending.png) |
+
 ### Más mejoras
 
 - **Mochila de cosechas** (con el menú de pausa): Q guarda lo que cargas,
@@ -140,7 +174,20 @@ carpeta dentro de `mods/`; la página **Mods** del launcher activa o apaga
 cada uno. Tu ROM nunca se modifica. Cómo hacer uno:
 [docs/MODS.es.md](docs/MODS.es.md).
 
-![La página de Mods](docs/screenshots/mods.png)
+**Nuevo: también funcionan los mods que cambian el código del juego**, como
+*Intuitive Ranch Master*: las rutinas que cambia un mod corren desde la ROM
+parchada en un intérprete 65816 integrado y el resto sigue en C. Solo con un
+mod activado; sin él, el juego es el C de siempre. Las mejoras siguen
+funcionando con él: las que viven en las rutinas que un mod cambia (la
+mochila de cosechas, caminar entre cultivos y una semilla a la vez) están
+**adaptadas solo a Intuitive Ranch Master 2.6.1**. La página de Mods dice,
+para cada mod, si cambia solo datos o el código, qué mejoras funcionan con
+él y cuándo dos mods activados cambian los mismos bytes (ahí gana el último
+activado).
+
+| La página de Mods | Un mod de código |
+|---|---|
+| ![La página de Mods](docs/screenshots/mods.png) | ![Un mod de código](docs/screenshots/mods_code.png) |
 
 ### Teclas
 

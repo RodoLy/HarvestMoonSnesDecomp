@@ -20,6 +20,8 @@ const char *modpack_dir(void);                  /* where the mods are (no slash 
 int modpack_scan(void);                         /* look at the folder again: how many */
 int modpack_count(void);
 const ModPack *modpack_get(int i);
+/* that mod alone on the ROM in memory (the launcher's report): true when it went on */
+bool modpack_apply_one(int i, uint8_t **rom, uint32_t *size);
 void modpack_set(int i, bool on);               /* turned on or off (config.ini) */
 bool modpack_changed(void);                     /* the mods on differ from the ROM's in use */
 /* the mods on, applied to the ROM in memory (it may grow and move): how

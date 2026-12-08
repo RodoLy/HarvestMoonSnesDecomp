@@ -5,6 +5,7 @@
 ## Unreleased
 
 - **Mods that change the game's code** now work (*Intuitive Ranch Master* and other gameplay or bug-fix patches): each routine whose code a turned-on mod changes runs from the patched ROM in a built-in 65816 interpreter, and the rest of the game stays C. Only with a mod in `mods/` turned on; with no mods, or mods that change only data, nothing changes. The suitors, the Goddess and the other improvements keep working alongside it; with *Intuitive Ranch Master* 2.6.1 so do the crop bag, walking through crops and one seed at a time, done at the same places in its code ([details](docs/MODS.md#what-works)).
+- **The Mods page tells what each mod does**: only data or the game's code; for a code mod, which improvements work with it (adapted only to *Intuitive Ranch Master* 2.6.1); and which mods turned on change the same bytes (the last one turned on wins there).
 
 ## Unreleased (branch `male-suitors`)
 
@@ -65,6 +66,7 @@ cheats. Built on your own computer with `build.bat`.
 ## Sin publicar
 
 - **Los mods que cambian el código del juego** ahora funcionan (*Intuitive Ranch Master* y otros parches de jugabilidad o de corrección): cada rutina cuyo código cambia un mod activado corre desde la ROM parchada en un intérprete 65816 integrado, y el resto del juego sigue en C. Solo con un mod en `mods/` activado; sin mods, o con mods que solo cambian datos, nada cambia. Los pretendientes, la Diosa y las demás mejoras siguen funcionando con él; con *Intuitive Ranch Master* 2.6.1 también la mochila de cosechas, caminar entre cultivos y semillas de una en una, que se hacen en los mismos puntos de su código ([detalles](docs/MODS.es.md#qué-funciona)).
+- **La página de Mods dice qué hace cada mod**: solo datos o el código del juego; si es de código, qué mejoras funcionan con él (adaptadas solo a *Intuitive Ranch Master* 2.6.1); y qué mods activados cambian los mismos bytes (ahí gana el último activado).
 
 ## Sin publicar (rama `male-suitors`)
 

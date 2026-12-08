@@ -87,6 +87,12 @@ What to know:
   scripts) comes in by the door instead of being in two places at once.
   With another code mod that changes those same routines, the mod's code
   runs as it is and the improvement does not act there.
+- **The Mods page says it.** For each mod: whether it changes only data
+  or the game's code; for a code mod, which improvements work with it (they
+  are adapted only to *Intuitive Ranch Master* 2.6.1: with another mod, or
+  another version of it, that changes their routines, the page names the
+  ones that won't work); and when two mods turned on change the same bytes,
+  that the last one turned on wins there.
 - The game still runs at 60 frames a second with a code mod: only the
   computer's work per frame grows a little, and a frame takes well under a
   millisecond of the 16.7 it has, so it can't be seen.

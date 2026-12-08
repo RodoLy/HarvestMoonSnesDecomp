@@ -132,6 +132,11 @@ int modpack_scan(void)
 }
 int modpack_count(void) { return s_n; }
 const ModPack *modpack_get(int i) { return i >= 0 && i < s_n ? &s_packs[i] : NULL; }
+static const char *apply_pack(const ModPack *m, uint8_t **rom, uint32_t *size);
+bool modpack_apply_one(int i, uint8_t **rom, uint32_t *size)
+{
+  return i >= 0 && i < s_n && !apply_pack(&s_packs[i], rom, size);
+}
 
 void modpack_set(int i, bool on)
 {
@@ -298,6 +303,39 @@ static const char *apply_bps(uint8_t **rom, uint32_t *size, const uint8_t *p, si
 
 static int by_file(const void *a, const void *b) { return SDL_strcasecmp(*(char *const *)a, *(char *const *)b); }
 
+/* one mod's patches on the ROM (on a copy: when one fails the ROM stays as
+ * it was); NULL, or what went wrong */
+static const char *apply_pack(const ModPack *m, uint8_t **rom, uint32_t *size)
+{
+  char dir[1400];
+  snprintf(dir, sizeof dir, "%s/%s", modpack_dir(), m->folder);
+  int count = 0;
+  char **files = SDL_GlobDirectory(dir, "*", 0, &count);
+  if (files) qsort(files, (size_t)count, sizeof *files, by_file);
+  const char *why = NULL;
+  /* the mod on a copy: when a patch of it fails the ROM stays as it was */
+  uint32_t sz = *size;
+  uint8_t *copy = malloc(sz ? sz : 1);
+  if (!copy) why = "out of memory";
+  else memcpy(copy, *rom, sz);
+  for (int k = 0; files && k < count && !why; k++) {
+    const char *dot = strrchr(files[k], '.');
+    bool ips = dot && !SDL_strcasecmp(dot, ".ips"), bps = dot && !SDL_strcasecmp(dot, ".bps");
+    if (!ips && !bps) continue;
+    char path[1600];
+    snprintf(path, sizeof path, "%s/%s", dir, files[k]);
+    size_t pn = 0;
+    uint8_t *patch = read_file(path, &pn);
+    if (!patch) { why = "a patch could not be read"; break; }
+    why = ips ? apply_ips(&copy, &sz, patch, pn, m->header ? -512 : 0) : apply_bps(&copy, &sz, patch, pn);
+    free(patch);
+  }
+  if (copy && !why) { free(*rom); *rom = copy; *size = sz; }
+  else free(copy);
+  SDL_free(files);
+  return why;
+}
+
 int modpack_apply(uint8_t **rom, uint32_t *size, char *err, size_t n)
 {
   if (err && n) err[0] = 0;
@@ -316,32 +354,7 @@ int modpack_apply(uint8_t **rom, uint32_t *size, char *err, size_t n)
     const ModPack *m = NULL;
     for (int i = 0; i < s_n; i++) if (!strcmp(s_packs[i].folder, folder)) m = &s_packs[i];
     if (!m) continue;                             /* the folder is gone */
-    char dir[1400];
-    snprintf(dir, sizeof dir, "%s/%s", modpack_dir(), folder);
-    int count = 0;
-    char **files = SDL_GlobDirectory(dir, "*", 0, &count);
-    if (files) qsort(files, (size_t)count, sizeof *files, by_file);
-    const char *why = NULL;
-    /* the mod on a copy: when a patch of it fails the ROM stays as it was */
-    uint32_t sz = *size;
-    uint8_t *copy = malloc(sz ? sz : 1);
-    if (!copy) why = "out of memory";
-    else memcpy(copy, *rom, sz);
-    for (int k = 0; files && k < count && !why; k++) {
-      const char *dot = strrchr(files[k], '.');
-      bool ips = dot && !SDL_strcasecmp(dot, ".ips"), bps = dot && !SDL_strcasecmp(dot, ".bps");
-      if (!ips && !bps) continue;
-      char path[1600];
-      snprintf(path, sizeof path, "%s/%s", dir, files[k]);
-      size_t pn = 0;
-      uint8_t *patch = read_file(path, &pn);
-      if (!patch) { why = "a patch could not be read"; break; }
-      why = ips ? apply_ips(&copy, &sz, patch, pn, m->header ? -512 : 0) : apply_bps(&copy, &sz, patch, pn);
-      free(patch);
-    }
-    if (copy && !why) { free(*rom); *rom = copy; *size = sz; }
-    else free(copy);
-    SDL_free(files);
+    const char *why = apply_pack(m, rom, size);
     if (why) {
       if (err && n && !err[0]) snprintf(err, n, "%s: %s", m->name, why);
       SDL_Log("mod %s: %s", m->name, why);

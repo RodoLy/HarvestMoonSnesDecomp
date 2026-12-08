@@ -89,6 +89,12 @@ Lo que conviene saber:
   esposo, que sigue los guiones de la esposa) entra por la puerta en lugar
   de estar en dos lugares a la vez. Con otro mod de código que cambie esas
   mismas rutinas, su código corre tal cual y la mejora no actúa ahí.
+- **La página de Mods lo dice.** Para cada mod: si cambia solo datos o el
+  código del juego; si es de código, qué mejoras funcionan con él (están
+  adaptadas solo a *Intuitive Ranch Master* 2.6.1: con otro mod, u otra
+  versión, que cambie sus rutinas, la página nombra las que no van a
+  funcionar); y cuando dos mods activados cambian los mismos bytes, que ahí
+  gana el último activado.
 - Con un mod de código el juego sigue a 60 cuadros por segundo: solo crece
   un poco el trabajo de la computadora en cada cuadro, y un cuadro tarda
   bastante menos de un milisegundo de los 16,7 que tiene, así que no se nota.

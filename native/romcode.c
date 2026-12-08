@@ -561,15 +561,16 @@ static const struct AtHook {
   bool (*fn)(Cpu *c, uint16_t to, uint16_t arg);
   uint16_t to, arg;
   uint8_t to_op;                                     /* the opcode at `to` (0: not checked) */
+  bool irm;                                          /* Intuitive Ranch Master 2.6.1's own code */
 } kAt[] = {
   { 0x81803A, 0x818038, B(0xC2,0x30,0xA9,0x01,0x00,0xA2,0x00,0x00,0xA0,0x00,0x00,0x22), 12, hook_crops, 0x8043, 0, 0x22 },
   { 0x818047, 0x818043, B(0x22,0x4E,0xD1,0x81,0xE2,0x20,0xC2,0x10,0xA9,0x00,0xEB), 11, hook_bag, 0x8099, 0, 0x6B },
   /* Intuitive Ranch Master 2.6.1's seeds: its check (JSR $F33C, the square's tile) */
-  { 0x82F346, 0x82F33C, B(0xE2,0x20,0xC2,0x10,0xA9,0x00,0xEB,0xAD,0x6B,0x09,0x20,0xD6), 12, hook_front, 0x92A0, 0, 0xC2 },
-  { 0x82999C, 0x829999, B(0x20,0x3C,0xF3,0xF0,0x2C), 5, hook_sown, 0, 0, 0 },
-  { 0x8299FB, 0x8299F8, B(0x20,0x3C,0xF3,0xF0,0x2C), 5, hook_sown, 0, 0, 0 },
-  { 0x829A5A, 0x829A57, B(0x20,0x3C,0xF3,0xF0,0x2A), 5, hook_sown, 0, 0, 0 },
-  { 0x829AB7, 0x829AB4, B(0x20,0x3C,0xF3,0xF0,0x2A), 5, hook_sown, 0, 0, 0 },
+  { 0x82F346, 0x82F33C, B(0xE2,0x20,0xC2,0x10,0xA9,0x00,0xEB,0xAD,0x6B,0x09,0x20,0xD6), 12, hook_front, 0x92A0, 0, 0xC2, true },
+  { 0x82999C, 0x829999, B(0x20,0x3C,0xF3,0xF0,0x2C), 5, hook_sown, 0, 0, 0, true },
+  { 0x8299FB, 0x8299F8, B(0x20,0x3C,0xF3,0xF0,0x2C), 5, hook_sown, 0, 0, 0, true },
+  { 0x829A5A, 0x829A57, B(0x20,0x3C,0xF3,0xF0,0x2A), 5, hook_sown, 0, 0, 0, true },
+  { 0x829AB7, 0x829AB4, B(0x20,0x3C,0xF3,0xF0,0x2A), 5, hook_sown, 0, 0, 0, true },
   /* the original's seeds (Intuitive Ranch Master keeps the grass's) */
 #define CHECK(at) { at, at - 6, B(0xA9,0x00,0xEB,0xAD,0x6B,0x09,0x20,0xD6,0x92,0xD0,0x03), 11, hook_front, 0x92A0, 0, 0xC2 }, \
                   { at + 3, at, B(0x20,0xD6,0x92,0xD0,0x03), 5, hook_sown, 0, 0, 0 }
@@ -589,13 +590,17 @@ enum { N_AT = sizeof kAt / sizeof kAt[0] };
 static bool s_at_on[N_AT];
 static uint8_t s_at_bits[0x10000 / 8];               /* by the address in its bank, for a quick look */
 static uint32_t at_off(uint32_t a) { return (a >> 16 & 0x3F) << 15 | (a & 0x7FFF); }
+static bool at_matches(const struct AtHook *h, const uint8_t *rom, uint32_t size)
+{
+  uint32_t o = at_off(h->check), t = at_off((h->at & 0xFF0000) | h->to);
+  return rom && o + h->n <= size && !memcmp(rom + o, h->want, h->n) && (!h->to_op || (t < size && rom[t] == h->to_op));
+}
 static void at_install(const uint8_t *rom, uint32_t size)
 {
   memset(s_at_bits, 0, sizeof s_at_bits);
   for (int i = 0; i < N_AT; i++) {
     const struct AtHook *h = &kAt[i];
-    uint32_t o = at_off(h->check), t = at_off((h->at & 0xFF0000) | h->to);
-    s_at_on[i] = rom && o + h->n <= size && !memcmp(rom + o, h->want, h->n) && (!h->to_op || (t < size && rom[t] == h->to_op));
+    s_at_on[i] = at_matches(h, rom, size);
     if (s_at_on[i]) s_at_bits[(h->at & 0xFFFF) >> 3] |= (uint8_t)(1 << (h->at & 7));
     if (getenv("HM_ROMCODE_LOG")) fprintf(stderr, "romcode: an improvement at $%06X: %s\n", (unsigned)h->at, s_at_on[i] ? "on" : "not this code");
   }
@@ -1253,3 +1258,54 @@ int romcode_setup(const uint8_t *orig, uint32_t orig_size, const uint8_t *patche
 }
 
 int romcode_marked(void) { return s_marked; }
+
+/* ── What a mod does to the improvements (the launcher's list) ────────── */
+static bool at_ok(uint32_t at, const uint8_t *rom, uint32_t size)
+{
+  for (int i = 0; i < N_AT; i++) if (kAt[i].at == at) return at_matches(&kAt[i], rom, size);
+  return false;
+}
+/* the places of the improvement in [from, to] (a routine of the seeds) */
+static bool at_in(uint32_t from, uint32_t to, bool (*fn)(Cpu *, uint16_t, uint16_t), const uint8_t *rom, uint32_t size)
+{
+  for (int i = 0; i < N_AT; i++)
+    if (kAt[i].fn == fn && kAt[i].at >= from && kAt[i].at <= to && at_matches(&kAt[i], rom, size)) return true;
+  return false;
+}
+bool romcode_report(const uint8_t *orig, uint32_t orig_size, const uint8_t *patched, uint32_t size, RomcodeReport *rep)
+{
+  memset(rep, 0, sizeof *rep);
+  if (!orig || !patched || !size || orig_size != size || s_orig) return false;
+  if (!memcmp(orig, patched, size)) return true;
+  s_orig = orig; s_new = patched; s_size = size;
+  s_seen = calloc(size, sizeof *s_seen);
+  if (!s_seen) { s_orig = s_new = NULL; return false; }
+  static uint8_t changed[N_ENTRIES];
+  for (int i = 0; i < N_ENTRIES; i++) {
+    changed[i] = trace(i) && !(kEntries[i].kind & K_SHARED);
+    rep->routines += changed[i];
+  }
+  free(s_seen);
+  s_seen = NULL;
+  s_orig = s_new = NULL;
+  const Entry *e = entry_at(0x818000);                /* PutItemDown */
+  rep->bag = e && changed[e - kEntries];
+  rep->bag_ok = at_ok(0x81803A, patched, size) && at_ok(0x818047, patched, size);
+  static const uint32_t kSeeds[][2] = {                /* corn, tomato, potato, turnip, grass */
+    { 0x829999, 0x8299F7 }, { 0x8299F8, 0x829A56 }, { 0x829A57, 0x829AB3 }, { 0x829AB4, 0x829B10 }, { 0x829B61, 0x829BCA },
+  };
+  rep->seeds_ok = true;
+  for (size_t k = 0; k < sizeof kSeeds / sizeof kSeeds[0]; k++) {
+    e = entry_at(kSeeds[k][0]);
+    if (!e || !changed[e - kEntries]) continue;
+    rep->seeds = true;
+    bool front = at_in(kSeeds[k][0], kSeeds[k][1], hook_front, patched, size) || at_ok(0x82F346, patched, size);
+    if (!front || !at_in(kSeeds[k][0], kSeeds[k][1], hook_sown, patched, size) || !at_in(kSeeds[k][0], kSeeds[k][1], hook_seed, patched, size))
+      rep->seeds_ok = false;
+  }
+  if (!rep->seeds) rep->seeds_ok = false;
+  e = entry_at(0x82E405);                             /* DrawSaveFileLine */
+  rep->year = e && changed[e - kEntries];
+  for (int i = 0; i < N_AT; i++) if (kAt[i].irm && at_matches(&kAt[i], patched, size)) rep->known = true;
+  return true;
+}
