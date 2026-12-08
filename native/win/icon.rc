@@ -1,0 +1,2 @@
+/* the program's icon (made by tools/make_icon.ps1), for Explorer and the taskbar: MSVC's own resource */
+1 ICON "HarvestMoon.ico"

@@ -109,11 +109,13 @@ if(WIN32)
   target_link_libraries(HarvestMoonNative PRIVATE winhttp)
   set_target_properties(HarvestMoonNative PROPERTIES WIN32_EXECUTABLE ON)
   # file names in UTF-8 (a ROM in a folder with accents opens): MSVC merges
-  # the .manifest itself, MinGW takes it as a resource
+  # the .manifest itself, MinGW takes it as a resource; both put the
+  # program's icon in (win/HarvestMoon.ico)
+  enable_language(RC)
   if(MSVC)
-    target_sources(HarvestMoonNative PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/win/utf8.manifest)
+    target_sources(HarvestMoonNative PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/win/utf8.manifest
+      ${CMAKE_CURRENT_SOURCE_DIR}/win/icon.rc)
   else()
-    enable_language(RC)
     target_sources(HarvestMoonNative PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/win/utf8.rc)
   endif()
 endif()

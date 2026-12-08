@@ -1,2 +1,4 @@
-/* MinGW: the UTF-8 manifest (utf8.manifest) as the program's resource 1 */
+/* MinGW: the UTF-8 manifest (utf8.manifest) as the program's resource 1, and the program's icon
+   (made by tools/make_icon.ps1), for Explorer and the taskbar */
 1 24 "utf8.manifest"
+1 ICON "HarvestMoon.ico"
