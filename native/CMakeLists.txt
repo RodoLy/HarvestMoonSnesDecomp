@@ -96,7 +96,9 @@ endif()
 target_include_directories(HarvestMoonNative PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../src
   ${RUNNER} ${RUNNER}/snes)
-target_link_libraries(HarvestMoonNative PRIVATE hm_chips SDL3::SDL3)
+# Recomp Achievements, RecompLauncher's achievements (third_party/rl_achievements)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../third_party/rl_achievements ${CMAKE_CURRENT_BINARY_DIR}/rl_achievements)
+target_link_libraries(HarvestMoonNative PRIVATE hm_chips SDL3::SDL3 rl_achievements)
 if(NOT MSVC)
   target_link_libraries(HarvestMoonNative PRIVATE m)
 endif()

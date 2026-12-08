@@ -142,6 +142,18 @@ file is never changed. How to make one: [docs/MODS.md](docs/MODS.md).
 
 ![The Mods page](docs/screenshots/mods.png)
 
+### Achievements
+
+Started from [RecompLauncher](https://recomplauncher.com), the game earns
+[Recomp Achievements](https://recomplauncher.com/achievements): the launcher
+shows each one as it unlocks and keeps your points and your place on the
+leaderboards. The achievements are rules on the game's memory, written on
+recomplauncher.com, so new ones arrive without an update. The cheats
+(money, stamina, frozen clock, full stock and bags, chosen weather) and
+loading a save state make the session's unlocks *Casual* instead of
+*Ranked*; the improvements, the mods and fast forward do not. Started on
+its own, the game does the same as always.
+
 ### Keys
 
 | Key | SNES / action |
@@ -226,6 +238,9 @@ game or its data.
 - [HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp):
   the improvements, the pause menu and the RAM map `hm_ram.h`.
 - [SDL3](https://libsdl.org): window, sound and gamepads.
+- [Recomp Achievements](https://github.com/elripalda/RecompAchievements)
+  (RecompLauncher, with rcheevos and cJSON, MIT): the achievements
+  (`third_party/rl_achievements/`, with its license).
 - [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) and
   [Tiny5](https://github.com/Gissio/font_tiny5) (SIL OFL): the menus' type.
   The icons and the launcher's farm are drawn for this project.

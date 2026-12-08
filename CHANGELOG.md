@@ -2,6 +2,10 @@
 
 *Español abajo.*
 
+## Unreleased (branch `recomp-achievements`)
+
+- **Recomp Achievements**: started from RecompLauncher, the game reports [RecompLauncher's achievements](https://recomplauncher.com/achievements). The library (`third_party/rl_achievements`) reads the console's WRAM once a frame (the SNES addresses `0x00000`-`0x1FFFF`, which is `g_ram` as it is) for the rules of the list written on recomplauncher.com. A diary that loads and a state of the pause menu are reported as loaded saves; the cheats and the save states make the session's unlocks Casual, the improvements and the mods do not. Started on its own, nothing changes. Android asks for the INTERNET permission, for the local connection to RecompLauncher on the phone. The first list, 33 achievements for the USA ROM, is in `achievements/harvestmoon-snes-usa.json`, to paste into the developer hub; none fires from just loading a diary. The heart event and the wedding are events the port fires, so they also count with the male suitors and the Goddess. `.recomp.json` describes the project for recomp.fyi and other lists.
+
 ## Unreleased (RecompLauncher)
 
 - **RecompLauncher sets it all up**: `recomplauncher.json` takes the USA, European and Japanese ROMs, and the game's page has every option of `config.ini`: video, sound, language, the improvements (male suitors, the Goddess, the pause menu and its crop bag, longer days...), the cheats and the mods (`[Mods] On = *` turns on every folder in `mods/`, in name order). The diaries and save states go to the game's `saves` folder (`--saves <folder>`), so RecompLauncher can back them up; the first time, the ones next to the ROM are copied there (and left where they were).
@@ -78,6 +82,10 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar (rama `recomp-achievements`)
+
+- **Recomp Achievements**: abierto desde RecompLauncher, el juego da los [logros de RecompLauncher](https://recomplauncher.com/achievements). La biblioteca (`third_party/rl_achievements`) lee la WRAM de la consola una vez por cuadro (las direcciones de la SNES `0x00000`-`0x1FFFF`, que son `g_ram` tal cual) para las reglas de la lista escrita en recomplauncher.com. Cargar un diario o un estado del menú de pausa se avisa como partida cargada; los trucos y los estados guardados hacen que los logros de la sesión cuenten como Casual, las mejoras y los mods no. Abierto solo, no cambia nada. Android pide el permiso INTERNET, para la conexión local con RecompLauncher en el teléfono. La primera lista, 33 logros para la ROM de USA, está en `achievements/harvestmoon-snes-usa.json`, para pegarla en el hub de desarrolladores; ninguno salta solo por cargar un diario. El evento de corazón y la boda son eventos que lanza el port, así que también cuentan con los pretendientes y la Diosa. `.recomp.json` describe el proyecto para recomp.fyi y otras listas.
 
 ## Sin publicar (RecompLauncher)
 

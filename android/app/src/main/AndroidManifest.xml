@@ -12,6 +12,8 @@
     <uses-feature android:name="android.hardware.type.pc" android:required="false" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Recomp Achievements: a local connection to RecompLauncher on the phone itself (127.0.0.1); nothing leaves it -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="@string/app_name"

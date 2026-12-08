@@ -1,0 +1,19 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Harvest Moon",
+  "system": "SNES",
+  "type": "decomp",
+  "status": "released",
+  "targets": ["Windows", "Linux", "macOS", "Android"],
+  "approach": "Every routine of the 65816 code rewritten in C and checked byte for byte against the original; plays on that C alone",
+  "original": [
+    {"region": "USA", "sha1": "a64a5634429a4f5341868a40c220d7be89fda70a"},
+    {"region": "Europe"},
+    {"region": "Japan"}
+  ],
+  "started": "2026-10-19",
+  "launchers": [{"path": "recomplauncher.json"}],
+  "maintainers": [{"name": "RodoLy", "link": "https://github.com/RodoLy"}],
+  "links": [{"url": "https://github.com/ElisaS-Codes/HM-Decomp", "label": "HM-Decomp, the disassembly it builds on"}],
+  "notes": "100% of the game's code rewritten in C. Japanese release: Bokujou Monogatari."
+}

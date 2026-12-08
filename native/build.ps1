@@ -84,13 +84,18 @@ try {
   $src += Get-ChildItem 'src\*.c' | Where-Object { $_.Name -ne 'hm_decomp.c' -and $_.Name -ne 'hm_io.c' } | ForEach-Object { "src\$($_.Name)" }
   $src += Get-ChildItem 'native\chips\snes\*.c' | ForEach-Object { "native\chips\snes\$($_.Name)" }
   $src += 'native\chips\audio_trace.c'
+  # Recomp Achievements (third_party\rl_achievements): the library, cJSON and rcheevos' rules
+  $ach = 'third_party\rl_achievements'
+  $src += "$ach\src\rl_achievements.c", "$ach\src\rl_ra.c", "$ach\src\rl_ra_http.c", "$ach\third_party\cjson\cJSON.c"
+  $src += Get-ChildItem "$ach\third_party\rcheevos\src\runtime\*.c", "$ach\third_party\rcheevos\src\util\*.c" | ForEach-Object { Resolve-Path -Relative $_.FullName }
+  $achInc = @("-I$ach\include", "-I$ach\third_party\rcheevos\include", "-I$ach\third_party\rcheevos\src", "-I$ach\third_party\cjson", '-DRC_DISABLE_LUA')
   # file names in UTF-8 (a ROM in a folder with accents opens): native\win\utf8.manifest
   $res = 'build\utf8.res.o'
   New-Item -ItemType Directory -Force 'build' | Out-Null
   & "$llvmDir\bin\x86_64-w64-mingw32-windres.exe" -I native\win native\win\utf8.rc -O coff -o $res
   if ($LASTEXITCODE -eq 0) { $src += $res }
   Write-Host "Building / Compilando: $($src.Count) files..."
-  & $cc -O2 -std=gnu11 -w -Inative -Isrc -Inative\chips -Inative\chips\snes "-I$sdl\include" @src "-L$sdl\lib" -lSDL3 -lwinhttp -mwindows -o HarvestMoonNative.exe
+  & $cc -O2 -std=gnu11 -w -Inative -Isrc -Inative\chips -Inative\chips\snes @achInc "-I$sdl\include" @src "-L$sdl\lib" -lSDL3 -lwinhttp -mwindows -o HarvestMoonNative.exe
   if ($LASTEXITCODE -ne 0) { throw 'The build failed, see the messages above / La compilacion fallo, mira los mensajes de arriba.' }
   Copy-Item "$sdl\bin\SDL3.dll" $root -Force
   Write-Host ''

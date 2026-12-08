@@ -36,6 +36,7 @@
 #include "hm_vars.h"
 #include "hm_ram.h"
 #include "native.h"
+#include "achievements.h"
 #include "config.h"
 #include "host.h"
 #include "i18n.h"
@@ -1039,6 +1040,7 @@ static void set_fast(bool on)
 static void quit_now(void)
 {
   sram_save();
+  achievements_shutdown();
   if (s_log_path[0] && s_t0) {
     FILE *lg = fopen(s_log_path, "a");
     double secs = (SDL_GetTicksNS() - s_t0) / 1e9;
@@ -1439,6 +1441,7 @@ static void end_of_frame(uint8_t *ram)
   native_draw_frame(s_pixels, s_fw, ml, mr);
   if (s_headless) video_frame(s_pixels);
   s_frame++;
+  achievements_frame(ram);
   run_sound();
 
   uint16_t pad = 0;
@@ -1946,6 +1949,7 @@ int main(int argc, char **argv)
 
   g_hm_frame_hook = end_of_frame;
   g_native_lag_frame = lag_frame;
+  achievements_init();
   s_booted = true;
   switch ((s_jump = SET_JUMP())) {
   case J_START: boot(); break;
@@ -1967,6 +1971,7 @@ int main(int argc, char **argv)
   case J_STATE:
   case J_ENDLESS:
     native_state_load(s_load_buf, s_load_len);
+    if (s_jump == J_STATE) achievements_state_loaded();
     if (s_jump == J_ENDLESS) mods_endless_restored();
     s_regs = s_load_regs;
     g_hm_next = 0x808083;

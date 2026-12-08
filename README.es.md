@@ -148,6 +148,18 @@ cada uno. Tu ROM nunca se modifica. Cómo hacer uno:
 
 ![La página de Mods](docs/screenshots/mods.png)
 
+### Logros
+
+Abierto desde [RecompLauncher](https://recomplauncher.com), el juego gana
+[Recomp Achievements](https://recomplauncher.com/achievements): el launcher
+muestra cada logro al desbloquearlo y guarda tus puntos y tu puesto en las
+clasificaciones. Los logros son reglas sobre la memoria del juego, escritas
+en recomplauncher.com, así que llegan logros nuevos sin actualizar el juego.
+Los trucos (dinero, energía, reloj parado, leña y pasto llenos, bolsas llenas,
+clima elegido) y cargar un estado guardado hacen que los logros de esa
+partida cuenten como *Casual* en vez de *Ranked*; las mejoras, los mods y el
+avance rápido no. Abierto solo, el juego hace lo de siempre.
+
 ### Teclas
 
 | Tecla | SNES / acción |
@@ -234,6 +246,9 @@ el juego ni sus datos.
 - [HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp):
   las mejoras, el menú de pausa y el mapa de la RAM `hm_ram.h`.
 - [SDL3](https://libsdl.org): ventana, sonido y mandos.
+- [Recomp Achievements](https://github.com/elripalda/RecompAchievements)
+  (RecompLauncher, con rcheevos y cJSON, MIT): los logros
+  (`third_party/rl_achievements/`, con su licencia).
 - [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) y
   [Tiny5](https://github.com/Gissio/font_tiny5) (SIL OFL): la letra de los
   menús. Los íconos y la granja del launcher se dibujaron para este proyecto.
