@@ -259,7 +259,9 @@ void hm_NightReset(uint8_t *ram, HmRegs *r)
   jsl(ram, r, 0x8394, 0x82, hm_LoadDateNames);
   jsl(ram, r, 0x8398, 0x82, hm_NightlyFarmTilesCheck);
   jsl(ram, r, 0x839C, 0x82, hm_ClimateFarmDamagePrep);
+  if (g_hm_night_cows) g_hm_night_cows(ram, false);        /* host: before and after */
   jsl(ram, r, 0x83A0, 0x83, hm_CowFeedingAndStatus);
+  if (g_hm_night_cows) g_hm_night_cows(ram, true);
   jsl(ram, r, 0x83A4, 0x82, hm_WeatherTomorrow);
   jsl(ram, r, 0x83A8, 0x82, hm_FindMostLovedName);
   if (g_hm_night_wife) g_hm_night_wife(ram, false);        /* host: before and after */

@@ -687,38 +687,70 @@ static void seeds_frame(uint8_t *ram)
 /* ── The crop bag (src/items.c, g_hm_bag) ───────────────────────────────
  * (Nothing is drawn over the game: the pause menu's Harvest tab shows the
  * bag.) Nine places for what the player carries over his head (crops, eggs,
- * milk, food, goods; not tools, animals, lumber or the things that go to a
- * place). The bag key (Q, the pad's left trigger, the mouse's middle
- * button):
- *   - holding such an item: it goes into the bag. The game's own way: its
- *     map object is set to state 8 (the step after shipping), which takes
- *     it away and frees the hands; nothing is shipped or counted;
- *   - hands free: the last item comes out, as when picking something up
- *     (action 4: the animation, then holding it), but nothing is left on
- *     the map (g_hm_bag_take);
+ * milk, food, goods, and fodder from the silo, item $1A: issue #6; not
+ * tools, animals, lumber or the things that are set down in a place); a
+ * place holds up to 10 of one kind (g_hm_bag_n: how many). The bag key
+ * (Q, the pad's left trigger, the mouse's middle button):
+ *   - holding such an item: it goes into the bag, onto the first place of
+ *     its kind with room, else into the next empty place. The game's own
+ *     way: its map object is set to state 8 (the step after shipping;
+ *     fodder's steps, ItemFodderSteps, have it too), which takes it away
+ *     and frees the hands; nothing is shipped or counted;
+ *   - hands free: one comes out of the place chosen in the pause menu
+ *     (where its cursor was left on the bag's row; none: the last place),
+ *     as when picking something up (action 4: the animation, then holding it), but nothing
+ *     is left on the map (g_hm_bag_take). Fodder taken out goes into a
+ *     trough with A, as the silo's does (FodderIntoFeedBox);
  *   - the key held a second, hands free, where the last item was shipped
  *     (the player threw one
  *     into the shipping box from this very tile, facing this way, today:
  *     the day's shipped money, $7F1F07-$7F1F09, went up), before 5 pm:
- *     every item with a price, one after the other: out, then A to throw
- *     it. The game ships each one itself, so money and counts are its
- *     own. It stops when the bag is empty, at an item the box does not
- *     take, when a throw shipped nothing, or with the arrows.
- * The bag goes with the diary (src/save.c) and with a save state
- * (mods_bag_saveload). It is part of the pause menu
- * (on only with it): the menu's Bag tab shows it and takes out the one
- * chosen (mods_bag_choose: moved to the end, then out as above). */
+ *     the chosen place (none chosen: the last one whose item has a
+ *     price), all it holds, one after the other: out, then A to throw it.
+ *     The game ships each one itself, so money and counts are its own.
+ *     The other places stay as they are. It stops when the place
+ *     is shipped, when a throw shipped nothing, or with the arrows.
+ * A place that empties is closed up: the places after it move up one.
+ * The bag goes with the diary (src/save.c; how many of each, which the
+ * slot has no room for, in <rom>.bag) and with a save state
+ * (mods_bag_saveload, mods_bag_counts_saveload). It is part of the pause
+ * menu (on only with it): the menu's Inventory tab shows it, takes one
+ * out of the place chosen (mods_bag_choose), or ships that place, there
+ * at the shipping spot (mods_bag_ship), as the held key does. */
+#define BAG_STACK 10                    /* of one kind in a place */
 static struct {
   bool prev; int ship, wait, held;     /* held: frames the key has been down (hands free) */
+  int place, left; uint8_t item;        /* shipping: the place, how many more, its item */
   uint32_t shipped;                     /* the day's shipped money, last frame */
   bool spot; int sx, sy, sdir, sday;    /* where the last shipping throw was */
 } s_bag = { .held = -1 };
 
 static bool bag_item(uint8_t it)
 {
-  return (it >= 0x01 && it <= 0x0C) || (it >= 0x10 && it <= 0x19) || it == 0x24 || (it >= 0x58 && it <= 0x5A);
+  return (it >= 0x01 && it <= 0x0C) || (it >= 0x10 && it <= 0x1A) || it == 0x24 || (it >= 0x58 && it <= 0x5A);
 }
 static int bag_count(void) { int n = 0; while (n < 9 && g_hm_bag[n]) n++; return n; }
+/* every place in use holds 1 to 10 (a bag from before the counts: 0 is
+ * one), every other one none */
+static void bag_counts_fix(void)
+{
+  int n = bag_count();
+  for (int i = 0; i < 9; i++)
+    g_hm_bag_n[i] = i >= n ? 0 : !g_hm_bag_n[i] ? 1 : g_hm_bag_n[i] > BAG_STACK ? BAG_STACK : g_hm_bag_n[i];
+}
+/* where one more `it` goes: the first place of its kind with room, else
+ * the next empty one; -1 when there is none */
+static int bag_place_for(uint8_t it)
+{
+  int n = bag_count();
+  for (int i = 0; i < n; i++) if (g_hm_bag[i] == it && g_hm_bag_n[i] < BAG_STACK) return i;
+  return n < 9 ? n : -1;
+}
+static void bag_add_at(int p, uint8_t it)
+{
+  if (!g_hm_bag[p]) { g_hm_bag[p] = it; g_hm_bag_n[p] = 0; }
+  g_hm_bag_n[p]++;
+}
 static bool holding(void) { return hm_rd16(g_ram, HM_GAME_STATE) & 0x0002; }
 static uint16_t player_action(void) { return hm_rd16(g_ram, HM_PLAYER_ACTION); }
 static uint32_t shipped_money(void) { return hm_rd24(g_ram, HM_SHIPPING_MONEY); }
@@ -730,39 +762,103 @@ static bool at_box(void)
 }
 /* the box takes it: it has a price ($81:9FDE, 2 bytes per item, +1) */
 static bool sellable(uint8_t it) { return hm_bus_rd8(g_ram, hm_rom_at(0x819FDE) + 2u * it + 1) != 0; }
+/* the last place in the bag whose item the box takes, or -1 */
+static int last_sellable(void)
+{
+  int i = bag_count();
+  while (--i >= 0 && !sellable(g_hm_bag[i])) {}
+  return i;
+}
+/* the map object of the item held */
+static uint8_t *held_object(uint8_t it)
+{
+  for (int i = 0; i < 10; i++) {
+    uint8_t *o = &g_ram[HM_MAP_OBJECTS + 16 * i];
+    if ((o[0] & 1) && o[3] == it && o[2] == 2) return o;
+  }
+  return NULL;
+}
 static bool bag_put(void)
 {
   uint8_t it = g_ram[HM_ITEM_ON_HAND];
-  int n = bag_count();
   if (!bag_item(it)) { host_toast(T("That does not go in the bag.")); return false; }
-  if (n >= 9) { host_toast(T("The bag is full (9).")); return false; }
-  for (int i = 0; i < 10; i++) {
-    uint8_t *o = &g_ram[HM_MAP_OBJECTS + 16 * i];
-    if ((o[0] & 1) && o[3] == it && o[2] == 2) {
-      o[2] = 8;
-      g_hm_bag[n] = it;
-      return true;
-    }
-  }
-  return false;
+  int p = bag_place_for(it);
+  if (p < 0) { host_toast(T("The bag is full.")); return false; }
+  uint8_t *o = held_object(it);
+  if (!o) return false;
+  o[2] = 8;
+  bag_add_at(p, it);
+  return true;
 }
-static bool bag_take(void)
+/* one out of place i (an emptied place is closed up), into the hands */
+static bool bag_take_at(int i)
 {
   int n = bag_count();
-  if (!n) return false;
-  g_ram[HM_ITEM_ON_HAND] = g_hm_bag[n - 1];
-  g_hm_bag[n - 1] = 0;
+  if (i < 0 || i >= n) return false;
+  g_ram[HM_ITEM_ON_HAND] = g_hm_bag[i];
+  if (g_hm_bag_n[i] > 1) g_hm_bag_n[i]--;
+  else {
+    for (int j = i; j < n - 1; j++) { g_hm_bag[j] = g_hm_bag[j + 1]; g_hm_bag_n[j] = g_hm_bag_n[j + 1]; }
+    g_hm_bag[n - 1] = 0; g_hm_bag_n[n - 1] = 0;
+  }
   g_hm_bag_take = 1;
   hm_wr16(g_ram, HM_PLAYER_ACTION, 4);
   return true;
 }
 static bool bag_on(void) { return g_cfg.crop_bag && g_cfg.pause_menu; }   /* part of the pause menu */
 static int s_bag_pending = -1;          /* the pause menu chose one to take out */
-int mods_bag_items(uint8_t out[9]) { int n = bag_on() ? bag_count() : 0; for (int i = 0; i < 9; i++) out[i] = i < n ? g_hm_bag[i] : 0; return n; }
+/* the place chosen in the pause menu (its cursor on the bag's row; -1
+ * none): the key takes out of it and ships it. None, or an empty place
+ * chosen: the last place. */
+static int s_bag_sel = -1;
+void mods_bag_select(int i) { s_bag_sel = i < 0 || i >= 9 ? -1 : i; }
+/* the place the key takes out of: the chosen one, else the last; -1 empty */
+int mods_bag_selected(void)
+{
+  int n = bag_on() ? bag_count() : 0;
+  if (!n) return -1;
+  return s_bag_sel >= 0 && s_bag_sel < n ? s_bag_sel : n - 1;
+}
+int mods_bag_items(uint8_t out[9], uint8_t counts[9])
+{
+  bag_counts_fix();
+  int n = bag_on() ? bag_count() : 0;
+  for (int i = 0; i < 9; i++) {
+    out[i] = i < n ? g_hm_bag[i] : 0;
+    if (counts) counts[i] = i < n ? g_hm_bag_n[i] : 0;
+  }
+  return n;
+}
 bool mods_bag_choose(int i)
 {
   if (!bag_on() || i < 0 || i >= bag_count()) return false;
   s_bag_pending = i;
+  return true;
+}
+static int s_bag_ship_pending = -1;     /* the pause menu chose a place to ship */
+/* shipping place i, all it holds, starts; false if its item has no price */
+static bool ship_start(int i)
+{
+  if (i < 0 || i >= bag_count() || !sellable(g_hm_bag[i])) return false;
+  s_bag.place = i; s_bag.item = g_hm_bag[i]; s_bag.left = g_hm_bag_n[i];
+  s_bag.ship = 1; s_bag.wait = 0;
+  return true;
+}
+int mods_bag_ship(int i)
+{
+  if (!bag_on() || i < 0 || i >= bag_count()) return BAG_SHIP_EMPTY;
+  if (!sellable(g_hm_bag[i])) return BAG_SHIP_NO_PRICE;
+  if (!at_box()) return BAG_SHIP_NOT_HERE;
+  s_bag_ship_pending = i;
+  return BAG_SHIP_OK;
+}
+/* tests (the script's "suitor bag <item>"): one into the bag, as Q would */
+bool mods_bag_add(uint8_t it)
+{
+  bag_counts_fix();
+  int p = bag_item(it) ? bag_place_for(it) : -1;
+  if (p < 0) return false;
+  bag_add_at(p, it);
   return true;
 }
 /* A save state (native/hw.c) keeps the bag as it is at that moment, as it
@@ -777,11 +873,16 @@ void mods_bag_saveload(SaveLoadInfo *i)
   i->func(i, g_hm_bag, sizeof g_hm_bag);
   i->func(i, &g_hm_bag_take, sizeof g_hm_bag_take);
 }
-static void bag_state_loaded(bool kept)
+/* how many of each: a part of its own, after the bag's (a state saved
+ * before the counts has the items alone: one of each) */
+void mods_bag_counts_saveload(SaveLoadInfo *i) { i->func(i, g_hm_bag_n, sizeof g_hm_bag_n); }
+static void bag_state_loaded(bool kept, bool counts)
 {
   if (!kept) g_hm_bag_take = 0;
+  if (kept && !counts) memset(g_hm_bag_n, 0, sizeof g_hm_bag_n);
+  bag_counts_fix();
   s_bag.ship = 0; s_bag.wait = 0; s_bag.held = -1;
-  s_bag_pending = -1;
+  s_bag_pending = -1; s_bag_ship_pending = -1;
   s_bag.shipped = shipped_money();
 }
 uint16_t mods_bag_pad(uint16_t pad, bool key)
@@ -791,7 +892,8 @@ uint16_t mods_bag_pad(uint16_t pad, bool key)
   bool press = key && !s_bag.prev;
   s_bag.prev = key;
   if (!bag_on() || !hm_diary_loaded(g_ram) || g_ram[HM_MAP_ID] >= HM_MAP_FIRST_PICTURE ||
-      g_ram[HM_INPUT_STATE] != 1) { s_bag.ship = 0; s_bag_pending = -1; return pad; }
+      g_ram[HM_INPUT_STATE] != 1) { s_bag.ship = 0; s_bag_pending = -1; s_bag_ship_pending = -1; return pad; }
+  bag_counts_fix();
   uint16_t act = player_action();
   uint32_t money = shipped_money();
   bool shipped_now = money > s_bag.shipped;
@@ -805,10 +907,13 @@ uint16_t mods_bag_pad(uint16_t pad, bool key)
     if (pad & (B_UP | B_DOWN | B_LEFT | B_RIGHT)) { s_bag.ship = 0; return pad; }
     if (++s_bag.wait > 180) { s_bag.ship = 0; return pad; }        /* never forever */
     switch (s_bag.ship) {
-    case 1:                                    /* hands free: the next one out */
+    case 1:                                    /* hands free: the place's next one out */
       if (holding() || (act != 0 && act != 9)) return pad;
-      if (!bag_count() || !at_box() || !sellable(g_hm_bag[bag_count() - 1])) { s_bag.ship = 0; return pad; }
-      bag_take(); s_bag.ship = 2; s_bag.wait = 0;
+      if (s_bag.left <= 0 || s_bag.place >= bag_count() || g_hm_bag[s_bag.place] != s_bag.item || !at_box()) {
+        s_bag.ship = 0; return pad;               /* the place is shipped (or gone) */
+      }
+      bag_take_at(s_bag.place); s_bag.left--;
+      s_bag.ship = 2; s_bag.wait = 0;
       return pad;
     case 2:                                    /* holding it: throw it into the box */
       if (!holding() || (act != 0 && act != 9)) return pad;
@@ -823,34 +928,123 @@ uint16_t mods_bag_pad(uint16_t pad, bool key)
     }
     return pad;
   }
-  if (s_bag_pending >= 0) {                 /* chosen in the pause menu: that one to the end, out */
-    int i = s_bag_pending, n = bag_count();
+  if (s_bag_ship_pending >= 0) {            /* chosen in the pause menu: that place into the box */
+    int i = s_bag_ship_pending;
     if (holding() || (act != 0 && act != 9)) return pad;    /* wait until the hands are free */
-    s_bag_pending = -1;
-    if (i < n) {
-      uint8_t it = g_hm_bag[i];
-      for (int j = i; j < n - 1; j++) g_hm_bag[j] = g_hm_bag[j + 1];
-      g_hm_bag[n - 1] = it;
-      bag_take();
-    }
+    s_bag_ship_pending = -1;
+    ship_start(i);
     return pad;
   }
-  /* holding something: in at once. Hands free: a tap takes the last one
-   * out (on letting go); held a second at the shipping spot, every one
-   * goes into the box */
+  if (s_bag_pending >= 0) {                 /* chosen in the pause menu: one of that place out */
+    int i = s_bag_pending;
+    if (holding() || (act != 0 && act != 9)) return pad;    /* wait until the hands are free */
+    s_bag_pending = -1;
+    bag_take_at(i);
+    return pad;
+  }
+  /* holding something: in at once. Hands free: a tap takes one out of the
+   * chosen place (on letting go); held a second at the shipping spot, the
+   * chosen place goes into the box, all it holds (none chosen: the last
+   * place with a price) */
   if (press && holding()) { s_bag.held = -1; if (act <= 2) bag_put(); return pad; }
   if (press) s_bag.held = 0;
   if (s_bag.held < 0) return pad;
   if (key) {
     if (++s_bag.held == 60 && !holding() && (act == 0 || act == 9) && bag_count() && at_box()) {
-      s_bag.held = -1; s_bag.ship = 1; s_bag.wait = 0;
+      s_bag.held = -1;
+      int n = bag_count(), i = s_bag_sel >= 0 && s_bag_sel < n ? s_bag_sel : -1;
+      if (i >= 0) { if (!ship_start(i)) host_toast(T("That does not sell.")); }
+      else if (!ship_start(last_sellable())) host_toast(T("Nothing in the bag sells."));
     }
     return pad;
   }
   /* let go after a tap */
   s_bag.held = -1;
-  if (!holding() && (act == 0 || act == 9) && bag_count()) bag_take();
+  if (!holding() && (act == 0 || act == 9) && bag_count()) bag_take_at(mods_bag_selected());
   return pad;
+}
+
+/* ── Hand feeding ────────────────────────────────────────────────────────
+ * In the barn (map $27), holding fodder from the silo (item $1A), A facing
+ * a grown cow: she eats it from the player's hands. Her trough stays as it
+ * is (empty: nothing shows in it); she is kept as fed today (s_feed.hand:
+ * her trough's bit, FEED_BOX_BITS, trough n bit n) and the night's meal
+ * counts her as fed from it: just before CowFeedingAndStatus (NightReset,
+ * g_hm_night_cows) the bits go into the troughs' ($0932), which the night
+ * empties after. Her trough is the one of her stall, as the night's meal
+ * reads it: her own (0-11), or 12 while she is pregnant (the pregnant cows
+ * share it, as their trough). The fodder in the hands goes as when it goes
+ * into the bag (state 8).
+ * A full trough, a cow already fed by hand today, or a calf (only grown
+ * cows eat fodder): a word, and the fodder stays in the hands. The A press
+ * is the game's no more until it is let go (it would drop the fodder at
+ * the cow's feet). The wife's help (wife.c) leaves the cows fed by hand.
+ * The cow in front: the event objects $18 + n are the cows (src/animals.c);
+ * one is in front when her place ($1A / $1C of her slot) is 4 to 40
+ * pixels ahead of the player and at most 14 to a side (CollideEventObjects
+ * looks 12 pixels around a point ahead; cows are big, and one in her stall
+ * stands between its middle and the trough). */
+#define EVENT_SLOTS 0x0B586u            /* $7E:B586 + $40 x n */
+static struct { bool prev, swallow; uint16_t hand; } s_feed;   /* hand: the troughs' bits of the cows fed by hand today */
+uint16_t mods_hand_fed(void) { return s_feed.hand; }
+/* the night's meal (src/day.c): the cows fed by hand ate, as from their troughs */
+static void night_cows(uint8_t *ram, bool done)
+{
+  if (!done) hm_wr16(ram, HM_COW_TROUGHS, hm_rd16(ram, HM_COW_TROUGHS) | s_feed.hand);
+  else s_feed.hand = 0;
+}
+void mods_feed_saveload(SaveLoadInfo *i) { i->func(i, &s_feed.hand, sizeof s_feed.hand); }
+/* the cow in front of the player in the barn, or -1 */
+static int cow_in_front(void)
+{
+  static const int d[4][2] = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };   /* down, up, right, left */
+  unsigned f = hm_rd16(g_ram, HM_PLAYER_DIRECTION) & 3;
+  int px = hm_rd16(g_ram, HM_PLAYER_X), py = hm_rd16(g_ram, HM_PLAYER_Y);
+  int best = -1, best_e = 1 << 30;
+  for (int i = 0; i < 12; i++) {
+    const uint8_t *c = &g_ram[HM_COW_DATA + 16 * i];
+    if (!(c[0] & 0x01) || c[2] != 0x27) continue;
+    const uint8_t *o = &g_ram[EVENT_SLOTS + 0x40 * (0x18 + i)];
+    if (!o[SLOT_IN_USE]) continue;
+    int dx = (o[SLOT_X] | o[SLOT_X + 1] << 8) - px, dy = (o[SLOT_Y] | o[SLOT_Y + 1] << 8) - py;
+    int ahead = dx * d[f][0] + dy * d[f][1], side = iabs(d[f][0] ? dy : dx);
+    if (ahead < 4 || ahead > 40 || side > 14) continue;
+    if (ahead + side < best_e) { best_e = ahead + side; best = i; }
+  }
+  return best;
+}
+static bool hand_feed(void)
+{
+  int i = cow_in_front();
+  if (i < 0) return false;
+  const uint8_t *c = &g_ram[HM_COW_DATA + 16 * i];
+  if (!(c[0] & 0x08)) { host_toast(T("Only grown cows eat fodder.")); return true; }
+  int n = (c[0] & 0x40) ? 12 : i;
+  uint16_t bit = hm_bus_rd16(g_ram, hm_rom_at(0x82A571) + 2u * n);   /* FEED_BOX_BITS */
+  if (hm_rd16(g_ram, HM_COW_TROUGHS) & bit) { host_toast(T("Her trough is already full.")); return true; }
+  if (s_feed.hand & bit) { host_toast(T("She has already eaten today.")); return true; }
+  uint8_t *o = held_object(0x1A);
+  if (!o) return false;
+  o[2] = 8;                                   /* out of the hands, as into the bag */
+  s_feed.hand |= bit;
+  char t[96]; snprintf(t, sizeof t, T("Cow %d eats it from your hand."), i + 1);
+  host_toast(t);
+  return true;
+}
+uint16_t mods_feed_pad(uint16_t pad)
+{
+  g_hm_night_cows = night_cows;               /* always: what was fed by hand counts, the option on or off */
+  bool a = pad & B_A, press = a && !s_feed.prev;
+  s_feed.prev = a;
+  if (s_feed.swallow) {
+    if (a) return (uint16_t)(pad & ~B_A);
+    s_feed.swallow = false;
+  }
+  if (!press || !g_cfg.hand_feed || !hm_diary_loaded(g_ram) || g_ram[HM_MAP_ID] != 0x27 ||
+      g_ram[HM_INPUT_STATE] != 1 || !holding() || g_ram[HM_ITEM_ON_HAND] != 0x1A || player_action() > 2) return pad;
+  if (!hand_feed()) return pad;
+  s_feed.swallow = true;
+  return (uint16_t)(pad & ~B_A);
 }
 /* The item's own sprite, the one the game draws over the player's head
  * (GetItemSprite, case 1; the tools on the shed's shelves: case 3, or 0):
@@ -1190,13 +1384,21 @@ void mods_saveload(SaveLoadInfo *i)
   i->func(i, &g_hm_wife_until, sizeof g_hm_wife_until);
   suitors_saveload(i);
 }
-void mods_state_loaded(bool kept, bool bag) { suitors_state_loaded(kept); bag_state_loaded(bag); }
+void mods_state_loaded(bool kept, bool bag, bool counts, bool fed)
+{
+  suitors_state_loaded(kept);
+  bag_state_loaded(bag, counts);
+  if (!fed) s_feed.hand = 0;                 /* a state from before: none fed by hand */
+  s_feed.prev = s_feed.swallow = false;
+}
 
 void mods_reset(void)
 {
   wife_reset();
   goddess_reset();
   suitors_reset();
+  mods_bag_select(-1);                  /* no place marked in the bag */
+  memset(&s_feed, 0, sizeof s_feed);    /* no cow fed by hand */
   memset(&s_cheat, 0, sizeof s_cheat);
   memset(&s_qol, 0, sizeof s_qol);
   memset(&s_end, 0, sizeof s_end);

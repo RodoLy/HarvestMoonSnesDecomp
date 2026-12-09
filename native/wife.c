@@ -42,6 +42,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "ui.h"
+#include "mods.h"
 #include "gamefont.h"
 #include "textbox.h"
 #include "wife.h"
@@ -269,7 +270,7 @@ static void water_now(uint8_t *ram, const HmRegs *regs, int x, int y)
 static int next_trough(void)
 {
   if (W.cow_done >= W.cow_quota || rd16(HM_STORED_GRASS) <= 0) return -1;
-  int bits = rd16(HM_COW_TROUGHS);
+  int bits = rd16(HM_COW_TROUGHS) | mods_hand_fed();   /* fed by hand: fed (mods.c) */
   for (int i = 0; i < 12; i++) {
     const uint8_t *c = &g_ram[HM_COW_DATA + 16 * i];
     if (!(c[0] & 0x08) || c[2] != 0x27) continue;

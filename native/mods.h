@@ -24,10 +24,25 @@ void mods_mouse(int fx, int fy, int button, bool down);
 uint16_t mods_mouse_pad(uint16_t pad);
 /* the crop bag: key = its key is down (Q, left trigger, middle button) */
 uint16_t mods_bag_pad(uint16_t pad, bool key);
-/* for the pause menu's Bag tab: the items (0 = empty) and how many; take
- * item i out when the game goes on; its 12x12 picture */
-int mods_bag_items(uint8_t out[9]);
+/* for the pause menu's Bag tab: the items of the places (0 = empty), how
+ * many of each (counts: NULL, or 1-10 each) and how many places are used;
+ * one of place i out when the game goes on; its 12x12 picture */
+int mods_bag_items(uint8_t out[9], uint8_t counts[9]);
 bool mods_bag_choose(int i);
+/* the place the bag key works on: chosen with the menu's cursor (-1 none);
+ * the one it takes out of now (the chosen one, else the last; -1 empty) */
+void mods_bag_select(int i);
+int mods_bag_selected(void);
+/* all that place i holds into the shipping box, when the game goes on
+ * (as the bag key held there): OK, or why not */
+enum { BAG_SHIP_OK, BAG_SHIP_EMPTY, BAG_SHIP_NO_PRICE, BAG_SHIP_NOT_HERE };
+int mods_bag_ship(int i);
+bool mods_bag_add(uint8_t it);         /* tests: one into the bag, as Q would */
+/* hand feeding: A with fodder in hand, facing a grown cow in the barn */
+uint16_t mods_feed_pad(uint16_t pad);
+/* the barn troughs' bits (as $0932) of the cows fed by hand today: they
+ * count as fed at night, their troughs stay empty */
+uint16_t mods_hand_fed(void);
 void mods_bag_icon(int x, int y, uint8_t it);
 /* an item's own sprite (case: GetItemSprite's, 1 = carried), 16 x 16, colours
  * from the game's palettes (0 = see-through); false if it has none */
@@ -60,4 +75,8 @@ void mods_reset(void);                 /* a new game / ROM: forget everything */
 typedef struct SaveLoadInfo SaveLoadInfo;
 void mods_saveload(SaveLoadInfo *i);   /* their part of a save state (native/hw.c) */
 void mods_bag_saveload(SaveLoadInfo *i);   /* the crop bag's part, after theirs */
-void mods_state_loaded(bool kept, bool bag);   /* a state was loaded; kept: it had their part; bag: the bag's */
+void mods_bag_counts_saveload(SaveLoadInfo *i);   /* how many of each in the bag, after it */
+void mods_feed_saveload(SaveLoadInfo *i);          /* the cows fed by hand today, after it */
+/* a state was loaded; kept: it had their part; bag: the bag's; counts: the
+ * bag's counts; fed: the cows fed by hand */
+void mods_state_loaded(bool kept, bool bag, bool counts, bool fed);

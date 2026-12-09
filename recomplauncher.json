@@ -198,7 +198,7 @@
     {
       "id": "crop_bag",
       "label": "Crop bag",
-      "help": "Part of the pause menu. Q (left trigger, middle mouse button): what you carry goes into a bag of 9; with free hands, the last one comes out (or choose it in the menu's Inventory tab). Held a second at the shipping box, it ships them all, one by one.",
+      "help": "Part of the pause menu. Q (left trigger, middle mouse button): what you carry goes into the bag, 9 places of up to 10 of a kind; with free hands, one comes out of the place marked in the menu's Inventory tab (the last one if none). Held a second at the shipping box, it ships that place, all of it, one by one (X in the menu does too).",
       "group": "Improvements",
       "choices": [
         { "label": "Off", "set": { "Improvements/CropBag": "0" } },
@@ -206,6 +206,17 @@
       ],
       "when": { "Improvements/PauseMenu": "1" },
       "defaults": { "Improvements/CropBag": "0" }
+    },
+    {
+      "id": "hand_feeding",
+      "label": "Hand feeding",
+      "help": "In the barn, with fodder from the silo in your hands, press A facing a grown cow: she eats it from your hand and is fed for the day; her trough stays empty.",
+      "group": "Improvements",
+      "choices": [
+        { "label": "Off", "set": { "Improvements/HandFeeding": "0" } },
+        { "label": "On", "set": { "Improvements/HandFeeding": "1" } }
+      ],
+      "defaults": { "Improvements/HandFeeding": "0" }
     },
     {
       "id": "title_options",

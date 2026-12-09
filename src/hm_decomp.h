@@ -344,13 +344,19 @@ extern uint16_t g_hm_oam_right, g_hm_oam_left;
 extern int g_hm_no_ending;
 extern int g_hm_crops_passable;
 extern int g_hm_single_seed;
-/* g_hm_bag_on: the crop bag (native/mods.c) is on: its items (g_hm_bag,
- * item ids, 0 = empty) are kept in the saved game's unused bytes +52 to
- * +5B by SaveGameSlot / LoadGameSlot; g_hm_bag_take: the next PutItemDown
- * (picking up) takes the item out of the bag: nothing is left on the map
- * and no sound (it clears it). */
+/* g_hm_bag_on: the crop bag (native/mods.c) is on: its places (g_hm_bag,
+ * item ids, 0 = empty; g_hm_bag_n, how many of it, 1 to 10) are kept by
+ * SaveGameSlot / LoadGameSlot: the items in the saved game's unused bytes
+ * +52 to +5B, and, as the slot has no more room, the items and how many
+ * of each in g_hm_bag_diary[slot]: the 9 items, the 9 counts and the
+ * slot's checksum (native/main.c keeps it in <rom>.bag; the counts are
+ * taken back only if its items and checksum are the slot's). A count
+ * of 0 with an item (a bag from before) is one. g_hm_bag_take: the next
+ * PutItemDown (picking up) takes the item out of the bag: nothing is left
+ * on the map and no sound (it clears it). */
 extern int g_hm_bag_on, g_hm_bag_take;
-extern uint8_t g_hm_bag[9];
+extern uint8_t g_hm_bag[9], g_hm_bag_n[9];
+extern uint8_t g_hm_bag_diary[2][20];
 extern uint8_t g_hm_seeds_used[5];
 /* one seed at a time, after a mod's code sowed (or not) the tile in front: the
  * seed counted, the bag and the stamina at the 9th (src/toolused.c) */
@@ -403,6 +409,11 @@ extern void (*g_hm_slot_picture)(uint8_t *ram, uint32_t slot);
  * not know about (the goddess's children, native/goddess.c). Off: the game
  * as it is. */
 extern void (*g_hm_night_wife)(uint8_t *ram, bool done);
+/* g_hm_night_cows: when set, called by NightReset (day.c) just before
+ * CowFeedingAndStatus (done = false) and just after it (done = true), so
+ * the host can have the night's meal count cows fed another way (by hand,
+ * native/mods.c) as fed from their troughs. Off: the game as it is. */
+extern void (*g_hm_night_cows)(uint8_t *ram, bool done);
 /* g_hm_map_events: when set, called by StartMapEvents (mapevents.c) just
  * before the routine of the map being entered (done = false) and just after
  * it (done = true), so the host can have the game place someone it does

@@ -32,7 +32,7 @@ typedef struct {
   bool show_launcher;                /* the launcher first, at start */
   char last_seen_version[16];        /* update.c: "what's new" shows once past this */
   /* improvements (the recompilation's quality-of-life package) */
-  bool fast_text, pause_menu, title_options, endless, walk_crops, single_seed, mouse, crop_bag, wife_help, wife_clothes, goddess, male_suitors;
+  bool fast_text, pause_menu, title_options, endless, walk_crops, single_seed, mouse, crop_bag, hand_feed, wife_help, wife_clothes, goddess, male_suitors;
   int day_length;                    /* 0 off; 1 1.5x, 2 2x, 3 3x, 4 4x */
   /* cheats */
   bool money, stamina, freeze_clock, stock, bags;

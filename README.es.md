@@ -152,7 +152,11 @@ a mediodía, conversa contigo, puede tener **hijos** y camina contigo en
 ### Más mejoras
 
 - **Mochila de cosechas** (con el menú de pausa): Q guarda lo que cargas,
-  hasta 9; mantenida en la caja de envíos, los envía todos.
+  también el forraje del silo: 9 casillas de hasta 10 de una misma cosa, y
+  saca de la casilla que marques en el menú de pausa; mantenida en la caja
+  de envíos, envía esa casilla entera.
+- **Comida a mano**: en el establo, A con forraje en las manos frente a una
+  vaca adulta, y lo come de tu mano (alimentada ese día, sin llenar su comedero).
 - **Tu esposa te ayuda**: casado y con sus diez corazones, te ofrece ayuda
   por un día, tres o una semana; en las mañanas alimenta a los animales y
   riega (la mitad del trabajo como máximo, cada planta lo mismo que tú).

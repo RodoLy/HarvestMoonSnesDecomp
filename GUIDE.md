@@ -2006,7 +2006,9 @@ With every routine rewritten, the game runs without the recompiled code
   `native_state_save`) and loaded back with a `longjmp` from anywhere (a
   frame inside a wait, the launcher). A state is the machine, then the
   improvements' own memory (`mods_saveload`: the suitors, the Goddess, the
-  wife's days) and the crop bag's (`mods_bag_saveload`); one saved before
+  wife's days), the crop bag's (`mods_bag_saveload`) and how many of each
+  its places hold (`mods_bag_counts_saveload`), then the cows fed by
+  hand today (`mods_feed_saveload`); one saved before
   a part was kept holds the first parts alone, and still loads. The
   endless game uses the same: it keeps the machine on the evening of
   Summer 29, Year 3, lets the ending play, and goes back there with

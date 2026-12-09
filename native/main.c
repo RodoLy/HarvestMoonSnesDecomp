@@ -98,8 +98,32 @@ static int s_save_slot, s_load_slot;
 static uint32_t s_cur_pc;                 /* the routine running (GameLoop: save states can be made) */
 
 /* ── Saved games ──────────────────────────────────────────────────────── */
+/* how many of each the crop bag's places hold, for both diaries
+ * (g_hm_bag_diary, src/save.c): the diary has no room for them, so they
+ * are kept beside it, in <rom>.bag */
+static uint8_t s_bag_saved[sizeof g_hm_bag_diary];
+static void bag_path(char *out, size_t n)
+{
+  snprintf(out, n, "%s", s_sram_path);
+  size_t l = strlen(out);
+  if (l > 4) out[l - 4] = 0;               /* ".srm" */
+  strncat(out, ".bag", n - strlen(out) - 1);
+}
+static void bag_load(void)
+{
+  memset(g_hm_bag_diary, 0, sizeof g_hm_bag_diary);
+  char path[1200]; bag_path(path, sizeof path);
+  FILE *f = fopen(path, "rb");
+  if (f) { size_t got = fread(g_hm_bag_diary, 1, sizeof g_hm_bag_diary, f); (void)got; fclose(f); }
+  memcpy(s_bag_saved, g_hm_bag_diary, sizeof s_bag_saved);
+}
 static void sram_save(void)
 {
+  if (s_sram_path[0] && memcmp(g_hm_bag_diary, s_bag_saved, sizeof s_bag_saved)) {
+    char path[1200]; bag_path(path, sizeof path);
+    FILE *f = fopen(path, "wb");
+    if (f) { fwrite(g_hm_bag_diary, 1, sizeof g_hm_bag_diary, f); fclose(f); memcpy(s_bag_saved, g_hm_bag_diary, sizeof s_bag_saved); }
+  }
   if (!s_sram_path[0] || !memcmp(s_sram, s_sram_saved, SRAM_SIZE)) return;
   FILE *f = fopen(s_sram_path, "wb");
   if (!f) return;
@@ -172,9 +196,9 @@ static void script_load(const char *path)
       e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2);
       e->timeout = n >= 4 ? atoi(a3) : 1200;
     }
-    else if (!strcmp(cmd, "suitor")) {             /* tests: suitor <who 0-4> <love> | suitor events <hex> | suitor wed <hex> | suitor bag <item hex> | suitor goddess <flags hex> | suitor ghearts <n> | suitor gday <n> | suitor show */
+    else if (!strcmp(cmd, "suitor")) {             /* tests: suitor <who 0-4> <love> | suitor events <hex> | suitor wed <hex> | suitor bag <item hex> | suitor bagshow | suitor goddess <flags hex> | suitor ghearts <n> | suitor gday <n> | suitor show */
       e->kind = S_SUITOR;
-      e->addr = !strcmp(a1, "events") ? 100 : !strcmp(a1, "wed") ? 101 : !strcmp(a1, "show") ? 102 : !strcmp(a1, "bag") ? 103 : !strcmp(a1, "goddess") ? 104 : !strcmp(a1, "ghearts") ? 105 : !strcmp(a1, "gday") ? 106 : (uint32_t)atoi(a1);
+      e->addr = !strcmp(a1, "events") ? 100 : !strcmp(a1, "wed") ? 101 : !strcmp(a1, "show") ? 102 : !strcmp(a1, "bag") ? 103 : !strcmp(a1, "goddess") ? 104 : !strcmp(a1, "ghearts") ? 105 : !strcmp(a1, "gday") ? 106 : !strcmp(a1, "bagshow") ? 107 : (uint32_t)atoi(a1);
       e->value = (uint16_t)strtoul(a2, NULL, e->addr >= 100 && e->addr < 105 ? 16 : 10);
     }          /* --script-menus: the pause menu, as M opens it */
     else if (!strcmp(cmd, "mouse")) {
@@ -322,7 +346,8 @@ static uint16_t script_tick(void)
         else if (e->addr == 104) { g_hm_goddess_flags = (uint8_t)e->value; g_hm_goddess_hearts = 1000; }   /* the Goddess: her flags, her ten hearts */
         else if (e->addr == 105) g_hm_goddess_hearts = e->value;   /* the Goddess's hearts alone */
         else if (e->addr == 106) g_hm_goddess_day = e->value;      /* her day (the last offering, the proposal) */
-        else if (e->addr == 103) { int i = 0; while (i < 8 && g_hm_bag[i]) i++; g_hm_bag[i] = (uint8_t)e->value; }   /* into the crop bag ("bag" takes it out) */
+        else if (e->addr == 103) mods_bag_add((uint8_t)e->value);   /* into the crop bag ("bag" takes it out) */
+        else if (e->addr == 107) { fprintf(stderr, "script f=%llu bag", (unsigned long long)s_frame); for (int i = 0; i < 9; i++) fprintf(stderr, " %02X:%u", g_hm_bag[i], g_hm_bag_n[i]); fprintf(stderr, "\n"); }   /* what is in the crop bag */
         else if (e->addr < HM_SUITORS) g_hm_suitor[e->addr] = (uint16_t)((g_hm_suitor[e->addr] & ~0x3FF) | (e->value & 0x3FF));
         else fprintf(stderr, "script f=%llu suitor %u = %u\n", (unsigned long long)s_frame, (unsigned)e->addr, (unsigned)e->value);
       }
@@ -1501,6 +1526,7 @@ static void end_of_frame(uint8_t *ram)
   if (s_mods) { bool open = false; pad = mods_pad(pad, &open); if (open) s_want_launcher = true; }
   if (s_mods) pad = mods_mouse_pad(pad);
   if (s_mods) { bool key = s_bag_key || s_script_bag > 0; if (s_script_bag > 0) s_script_bag--; pad = mods_bag_pad(pad, key); }
+  if (s_mods) pad = mods_feed_pad(pad);
   if (s_mods) pad = wife_pad(pad);
   if (s_mods) pad = goddess_pad(pad);
   if (s_mods) pad = suitors_pad(pad);
@@ -1705,6 +1731,10 @@ static void saves_moved(void)
   if (SDL_GetPathInfo(s_sram_path, &info)) return;      /* moved already */
   if (!SDL_GetPathInfo(old, &info)) return;             /* nothing to move */
   copy_file(old, s_sram_path);
+  { char from[1200], to[1200];                          /* the bag's counts */
+    snprintf(from, sizeof from, "%.*s.bag", (int)(strlen(old) - 4), old);
+    snprintf(to, sizeof to, "%.*s.bag", (int)(strlen(s_sram_path) - 4), s_sram_path);
+    if (SDL_GetPathInfo(from, &info)) copy_file(from, to); }
   for (int slot = 1; slot <= 10; slot++) {
     char from[1200], to[1200], ext[8];
     snprintf(ext, sizeof ext, ".st%d", slot);
@@ -1745,6 +1775,7 @@ static bool use_rom(const char *path)
   FILE *f = fopen(s_sram_path, "rb");
   if (f) { size_t got = fread(s_sram, 1, SRAM_SIZE, f); (void)got; fclose(f); }
   memcpy(s_sram_saved, s_sram, SRAM_SIZE);
+  bag_load();
   return true;
 }
 bool host_running(void) { return s_booted; }

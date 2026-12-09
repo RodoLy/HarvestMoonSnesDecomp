@@ -146,8 +146,12 @@ in the pause menu ([details](CHANGELOG.md)).
 
 ### More improvements
 
-- **Crop bag** (with the pause menu): Q keeps what you carry, up to 9;
-  held at the shipping box, it ships them all.
+- **Crop bag** (with the pause menu): Q keeps what you carry, fodder from
+  the silo too: 9 places of up to 10 of a kind, and takes out of the place
+  you mark in the pause menu; held at the shipping box, it ships that
+  place, all of it.
+- **Hand feeding**: in the barn, A with fodder in your hands facing a grown
+  cow, and she eats it from your hand (fed for the day, her trough empty).
 - **Your wife helps**: married, with her ten hearts, she offers to help
   for a day, three or a week; mornings she feeds the animals and waters
   (half of the work at most, each plant as long as you would).

@@ -2,6 +2,21 @@
 
 *Español abajo.*
 
+## Unreleased
+
+### Fodder in the crop bag, stacks and hand feeding
+
+- **Fodder fits in the crop bag** ([#6](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/6)): the fodder you take from the silo's spout goes into the bag with Q like a crop. Taken out (Q with free hands, or chosen in the pause menu), it goes into a trough with A, as the silo's does. The pause menu calls it Fodder.
+- **Up to 10 of a kind in each of the bag's 9 places**: what you put in joins a place holding the same thing (up to 10), else takes a new place, so the bag holds up to 90. Taking out takes one at a time. The pause menu shows how many each place holds. The diary keeps the counts in a small file next to it (`<rom>.bag`); a diary without it, or from before, gives one of each. Save states keep them too.
+- **Hand feeding** (new option in Improvements, also in the in-game options, Esc, and in RecompLauncher): in the barn, with fodder in your hands, A facing a grown cow and she eats it from your hand: she is fed for the day (the night counts her as fed, as from her trough), and her trough stays empty. A full trough, a cow already fed by hand that day, or a calf: a word, and the fodder stays in your hands. Your wife's help leaves the cows fed by hand alone.
+- **Q works on the place you mark**: the place where you leave the pause menu's cursor on the bag's row is marked (a gold border), and Q with free hands takes one out of it. With none marked, the last place, as before.
+- **Shipping one place at a time**: holding Q at the shipping box now ships one place of the bag, all it holds (10 turnips, say), and leaves the others as they are: the marked place, or, with none marked, the last place whose item sells (fodder and food with no price are skipped). In the pause menu, X on a place ships that one. Before, it shipped everything, and stopped at the first item the box does not take.
+- **Fed today, in the pause menu**: the Animals tab shows which animals have eaten today, fed by hand too: the fodder (or the chicken feed) next to a cow or hen that ate, and "fed today" / "not fed yet" when you choose her. Grown cows in the barn and hens in the coop; calves, chicks and the animals outside (they graze) have no mark.
+
+### Fixed
+
+- **What's new in Spanish**: the box the launcher shows after an update read only the first 16 KB of CHANGELOG.md, so the Spanish notes, in its second half, came out cut short or not at all. It now reads all of it (and a copy with Windows line ends too).
+
 ## 1.5.0
 
 ### Mods that change the game's code
@@ -90,6 +105,21 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar
+
+### Forraje en la mochila de cosechas, pilas y comida a mano
+
+- **El forraje cabe en la mochila de cosechas** ([#6](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/6)): el forraje que sacas de la salida del silo entra en la mochila con Q, como una cosecha. Al sacarlo (Q con las manos libres, o eligiéndolo en el menú de pausa) va a un comedero con A, igual que el del silo. El menú de pausa lo llama Forraje.
+- **Hasta 10 de una misma cosa en cada uno de los 9 lugares de la mochila**: lo que guardas se suma a un lugar que ya tenga lo mismo (hasta 10), si no ocupa uno nuevo, así que caben hasta 90. Se saca de uno en uno. El menú de pausa muestra cuántos hay en cada lugar. El diario guarda las cantidades en un archivo pequeño a su lado (`<rom>.bag`); un diario sin él, o de antes, da uno de cada cosa. Los estados guardados también las conservan.
+- **Comida a mano** (opción nueva en Mejoras, también en las opciones dentro del juego, Esc, y en RecompLauncher): en el establo, con forraje en las manos, A frente a una vaca adulta y lo come de tu mano: queda alimentada por ese día (en la noche cuenta como si hubiera comido de su comedero), y su comedero sigue vacío. Con el comedero lleno, frente a una vaca que ya comió de tu mano ese día o frente a un ternero: un aviso, y el forraje sigue en tus manos. La ayuda de tu esposa no vuelve a alimentar a las vacas que alimentaste a mano.
+- **Q trabaja con la casilla que marques**: la casilla donde dejas el cursor del menú de pausa, en la fila de la mochila, queda marcada (con borde dorado), y Q con las manos libres saca uno de ella. Sin ninguna marcada, la última, como antes.
+- **Enviar una casilla a la vez**: mantener Q en la caja de envíos ahora manda una casilla de la mochila, toda (por ejemplo 10 nabos), y deja las demás como están: la casilla marcada o, si no hay ninguna, la última cuyo objeto se vende (el forraje y la comida sin precio se saltan). En el menú de pausa, X sobre una casilla manda esa. Antes mandaba todo, y se detenía en el primer objeto que la caja no acepta.
+- **Quién ya comió, en el menú de pausa**: la pestaña Animales muestra qué animales ya comieron hoy, también los que alimentaste a mano: el forraje (o el alimento de gallinas) junto a la vaca o gallina que comió, y "ya comió hoy" / "aún sin comer" al elegirla. Vacas adultas en el establo y gallinas en el gallinero; los terneros, los pollitos y los animales afuera (pastan) no llevan marca.
+
+### Arreglos
+
+- **Las novedades en español**: el cuadro que muestra el launcher después de actualizar leía solo los primeros 16 KB de CHANGELOG.md, así que las notas en español, en su segunda mitad, salían cortadas o no salían. Ahora lo lee completo (también una copia con saltos de línea de Windows).
 
 ## 1.5.0
 

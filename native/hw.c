@@ -328,13 +328,16 @@ static void machine_saveload(MemSli *m)
 /* After the machine, the mods' own memory (mods_saveload: the suitors'
  * love, a scene of theirs going on...), then the crop bag's (what is in
  * it: without it a state loaded from before an egg went into the bag
- * gave the egg on the ground and in the bag). A part comes after the ones
+ * gave the egg on the ground and in the bag), then how many of each the
+ * bag's places hold, then the cows fed by hand today. A part comes after the ones
  * before it, so a state saved before one was kept is the first parts
  * alone (the machine alone, or without the bag) and still loads: the mods
  * are told which parts it carried (mods_state_loaded). */
 static void mods_part(MemSli *m) { mods_saveload(&m->sli); }
 static void bag_part(MemSli *m) { mods_bag_saveload(&m->sli); }
-static void (*const kParts[])(MemSli *) = { machine_saveload, mods_part, bag_part };
+static void bag_counts_part(MemSli *m) { mods_bag_counts_saveload(&m->sli); }   /* how many of each */
+static void feed_part(MemSli *m) { mods_feed_saveload(&m->sli); }   /* the cows fed by hand */
+static void (*const kParts[])(MemSli *) = { machine_saveload, mods_part, bag_part, bag_counts_part, feed_part };
 enum { PARTS = sizeof kParts / sizeof kParts[0] };
 static size_t part_size(void (*part)(MemSli *))
 {
@@ -372,7 +375,7 @@ bool native_state_load(const uint8_t *buf, size_t size)
   MemSli m = { { mem_func, NULL }, (uint8_t *)buf, 0, size, true, false };
   for (int n = 0; n < parts; n++) kParts[n](&m);
   if (m.err) return false;
-  mods_state_loaded(parts >= 2, parts >= 3);
+  mods_state_loaded(parts >= 2, parts >= 3, parts >= 4, parts >= 5);
   return true;
 }
 

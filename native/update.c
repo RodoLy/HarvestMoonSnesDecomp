@@ -238,12 +238,20 @@ bool whatsnew_pending(char *ver, size_t vlen, char *text, size_t tlen)
   char path[1100]; snprintf(path, sizeof path, "%sCHANGELOG.md", config_dir());
   FILE *f = fopen(path, "rb");
   if (!f) { done = true; return false; }   /* no file next to the program: say nothing, not wrongly */
-  static char md[16384];
-  size_t got = fread(md, 1, sizeof md - 1, f);
-  md[got] = 0;
+  /* all of it: the Spanish half comes after the English one, past the
+   * first 16 KB since 1.5.0 (a fixed buffer cut its notes short) */
+  long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+  char *md = size > 0 && fseek(f, 0, SEEK_SET) == 0 ? malloc((size_t)size + 1) : NULL;
+  size_t got = md ? fread(md, 1, (size_t)size, f) : 0;
   fclose(f);
+  if (!md) { done = true; return false; }
+  size_t o = 0;                            /* CRLF (a copy made on Windows) reads as LF */
+  for (size_t i = 0; i < got; i++) if (md[i] != '\r') md[o++] = md[i];
+  md[o] = 0;
   bool spanish = !strcmp(g_cfg.language, "es");
-  if (!section(md, spanish, HM_NATIVE_VERSION, text, tlen)) { done = true; return false; }
+  bool ok = section(md, spanish, HM_NATIVE_VERSION, text, tlen);
+  free(md);
+  if (!ok) { done = true; return false; }
   snprintf(ver, vlen, "%s", HM_NATIVE_VERSION);
   return true;
 }

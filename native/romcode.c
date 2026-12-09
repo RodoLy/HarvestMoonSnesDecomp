@@ -443,8 +443,10 @@ static void called(Cpu *c)
  * come here, around that call (it is at the same place in the mods known;
  * the routine called may be changed too). */
 static void hook_night(uint8_t *ram, bool done) { if (g_hm_night_wife) g_hm_night_wife(ram, done); }
+static void hook_cows(uint8_t *ram, bool done) { if (g_hm_night_cows) g_hm_night_cows(ram, done); }
 static void hook_map(uint8_t *ram, bool done) { if (g_hm_map_events) g_hm_map_events(ram, done); }
 static const struct { uint32_t at; void (*fn)(uint8_t *ram, bool done); } kAround[] = {
+  { 0x8283A0, hook_cows },           /* NightReset: JSL CowFeedingAndStatus (src/day.c) */
   { 0x8283AC, hook_night },          /* NightReset: JSL WifePregnancyAndChildren (src/day.c) */
   { 0x83CAA5, hook_map },            /* StartMapEvents: JSR ($CAA9,X), the map's events (src/mapevents.c) */
 };

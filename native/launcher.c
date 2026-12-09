@@ -48,7 +48,7 @@ enum {
 enum {
   V_FULLSCREEN = 1, V_SCALE, V_PICTURE, V_VSYNC, V_WIDESCREEN, V_SPRITES, V_VOLUME, V_FF, V_LANG,
   V_SHOWLAUNCHER, V_FASTTEXT, V_DAYLEN, V_PAUSE, V_TITLEOPT, V_ENDLESS, V_MONEY, V_STAMINA,
-  V_CLOCK, V_STOCK, V_BAGS, V_WEATHER, V_PADSEL, V_CROPS, V_SEEDS, V_MOUSE, V_BAG, V_TOUCH, V_SECOND, V_WIFE, V_CLOTHES, V_FILTER, V_GODDESS, V_SUITORS,
+  V_CLOCK, V_STOCK, V_BAGS, V_WEATHER, V_PADSEL, V_CROPS, V_SEEDS, V_MOUSE, V_BAG, V_TOUCH, V_SECOND, V_WIFE, V_CLOTHES, V_FILTER, V_GODDESS, V_SUITORS, V_HANDFEED,
   V_PACK = 1000,          /* + the mod's place (modpack.c) */
 };
 
@@ -233,6 +233,7 @@ static int get_value(int id)
   case V_SEEDS: return c->single_seed;
   case V_MOUSE: return c->mouse;
   case V_BAG: return c->crop_bag;
+  case V_HANDFEED: return c->hand_feed;
   case V_MONEY: return c->money;
   case V_STAMINA: return c->stamina;
   case V_CLOCK: return c->freeze_clock;
@@ -274,6 +275,7 @@ static void set_value(int id, int v)
   case V_SEEDS: c->single_seed = v; break;
   case V_MOUSE: c->mouse = v; break;
   case V_BAG: c->crop_bag = v; break;
+  case V_HANDFEED: c->hand_feed = v; break;
   case V_MONEY: c->money = v; break;
   case V_STAMINA: c->stamina = v; break;
   case V_CLOCK: c->freeze_clock = v; break;
@@ -502,9 +504,10 @@ static void build(void)
              5, T("Off"), T("1.5x (4.5 minutes)"), T("2x (6 minutes)"), T("3x (9 minutes)"), T("4x (12 minutes)"));
       toggle(V_PAUSE, "Pause menu (Harvest Moon 64 style)", "M key or right-stick click (R3): tools, the girls' hearts and your farm's status. The game is paused while it is open.");
       { Item *bag = add(K_TOGGLE, V_BAG, T("Crop bag"), c->pause_menu
-          ? T("Part of the pause menu. Q (left trigger, middle mouse button): what you carry goes into a bag of 9; with free hands, the last one comes out (or choose it in the menu's Inventory tab). Held a second at the shipping box, it ships them all, one by one.")
+          ? T("Part of the pause menu. Q (left trigger, middle mouse button): what you carry goes into the bag, 9 places of up to 10 of a kind; with free hands, one comes out of the place marked in the menu's Inventory tab (the last one if none). Held a second at the shipping box, it ships that place, all of it, one by one (X in the menu does too).")
           : T("Part of the pause menu: turn the pause menu on first."));
         bag->dim = !c->pause_menu; }
+      toggle(V_HANDFEED, "Hand feeding", "In the barn, with fodder from the silo in your hands, press A facing a grown cow: she eats it from your hand and is fed for the day; her trough stays empty.");
       toggle(V_TITLEOPT, "OPTIONS on the title screen", "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens this options menu.");
       toggle(V_ENDLESS, "Endless game", "The game no longer stops after Year 3: you watch the ending, then wake up on Summer 30 and keep farming through Year 4, 5 and beyond.");
       toggle(V_CROPS, "Walk through crops", "Crops on the farm no longer block your way, so you can reach the middle of a 3x3 patch to water it. They sway as you pass.");

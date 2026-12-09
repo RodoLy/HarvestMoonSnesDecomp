@@ -202,9 +202,11 @@ static void action_a(void)
   uint8_t id = cursor_item();
   if (id) equip_from_shed(id);
 }
+static void bag_ship_out(void);
 static void action_x(void)
 {
-  if (s.tab != 0 || on_bag()) return;
+  if (s.tab != 0) return;
+  if (on_bag()) { bag_ship_out(); return; }
   if (!player_free()) { say(T("You can't change tools right now.")); return; }
   swap_hand_bag();
 }
@@ -378,6 +380,7 @@ static const char *bag_name(uint8_t it, char *buf, size_t n)
 {
   static const char *const names[8] = { "Corn", "Tomato", "Potato", "Turnip", "Egg", "Milk (S)", "Milk (M)", "Milk (L)" };
   if (it >= 0x10 && it <= 0x17) return T(names[it - 0x10]);
+  if (it == 0x1A) return T("Fodder");                 /* from the silo */
   snprintf(buf, n, "%s", T("Item"));
   return buf;
 }
@@ -385,11 +388,30 @@ static unsigned bag_price(uint8_t it) { return g_rom ? g_rom[hm_rom_file(0x9FDE)
 static void bag_take_out(void)
 {
   uint8_t items[9];
-  int n = mods_bag_items(items);
+  int n = mods_bag_items(items, NULL);
   if (s.cx >= n) { say(n ? T("(nothing)") : T("The bag is empty.")); return; }
   if (!player_free()) { say(T("You can't take things out right now.")); return; }
   if (mods_bag_choose(s.cx)) s.open = false;            /* out as the game goes on */
 }
+/* X on a place: all it holds into the shipping box, as the game goes on
+ * (there where one was shipped by hand today, as the bag key held) */
+static void bag_ship_out(void)
+{
+  uint8_t items[9];
+  int n = mods_bag_items(items, NULL);
+  if (s.cx >= n) { say(n ? T("(nothing)") : T("The bag is empty.")); return; }
+  if (!player_free()) { say(T("You can't take things out right now.")); return; }
+  switch (mods_bag_ship(s.cx)) {
+  case BAG_SHIP_OK: s.open = false; break;
+  case BAG_SHIP_NO_PRICE: say(T("That does not sell.")); break;
+  case BAG_SHIP_NOT_HERE: say(T("Ship one by hand here first.")); break;
+  default: say(T("(nothing)")); break;
+  }
+}
+/* the bag's first help line: take out (A), ship the place (X) */
+static const char *bag_help_a(void) { return s.live ? T("Tap: take it out") : T("A  take it out"); }
+static const char *bag_help_x(void) { return s.live ? T("Ship them") : T("X  ship them"); }
+static int bag_help_x_at(int x) { return x + ui_text_w(UI_BODY, bag_help_a()) + 14; }
 
 static void draw_tools(int x, int y)
 {
@@ -410,15 +432,19 @@ static void draw_tools(int x, int y)
   }
   /* the crop bag, under the shed: 9 places */
   int by = y + 11 + GRID_ROWS * 21 + 1;
-  uint8_t bag[9];
-  int bn = g_cfg.crop_bag ? mods_bag_items(bag) : 0;
+  uint8_t bag[9], bagn[9];
+  int bn = g_cfg.crop_bag ? mods_bag_items(bag, bagn) : 0;
+  int chosen = g_cfg.crop_bag ? mods_bag_selected() : -1;   /* the one Q takes out of */
   if (g_cfg.crop_bag)
     for (int i = 0; i < 9; i++) {
       int sx = x + i * 18;
       bool sel = s.cy == BAG_ROW && s.cx == i;
-      ui_rect(sx, by, 18, 18, sel ? C_GOLD_DARK : C_PAPER_LINE);
-      ui_rect(sx + 1, by + 1, 16, 16, sel ? C_SELECT : (i < bn ? C_PAPER : C_PAPER_DARK));
-      if (i < bn) mods_bag_icon(sx + 1, by + 1, bag[i]);
+      ui_rect(sx, by, 18, 18, sel || i == chosen ? C_GOLD_DARK : C_PAPER_LINE);
+      if (i == chosen && !sel) {                    /* marked: a gold ring */
+        ui_rect(sx + 1, by + 1, 16, 16, C_GOLD);
+        ui_rect(sx + 2, by + 2, 14, 14, C_PAPER);
+      } else ui_rect(sx + 1, by + 1, 16, 16, sel ? C_SELECT : (i < bn ? C_PAPER : C_PAPER_DARK));
+      if (i < bn) { mods_bag_icon(sx + 1, by + 1, bag[i]); if (bagn[i] > 1) count_badge(sx + 18, by + 18, bagn[i]); }
     }
   /* the cursor: a little hand pointing at the slot */
   int px0, py0;
@@ -443,6 +469,7 @@ static void draw_tools(int x, int y)
     if (s.cx < bn) {
       char buf[48];
       mods_bag_icon(rx, y + 13, bag[s.cx]);
+      if (bagn[s.cx] > 1) count_badge(rx + 20, y + 31, bagn[s.cx]);
       ui_text(UI_SMALL, rx, y + 38, bag_name(bag[s.cx], buf, sizeof buf), C_INK);
       unsigned p = bag_price(bag[s.cx]);
       if (p) { snprintf(c, sizeof c, T("Sells for %u G"), p); ui_text(UI_SMALL, rx, y + 48, c, C_GREEN_DARK); }
@@ -619,8 +646,29 @@ static void animal_name(int sec, int i, char *buf, size_t n)
 {
   snprintf(buf, n, "%s %d", sec == 0 ? T("Cow") : T("Chicken"), i + 1);
 }
+/* fed today, as the night's meal will see it (src/animals.c): a grown cow
+ * in the barn with food in her trough ($0932 bit n: her own, or 12 while
+ * pregnant) or fed by hand (mods_hand_fed); a hen in the coop among the
+ * first $0931 hens there (the night gives the boxes filled to the coop's
+ * hens in their order). 1 fed, 0 not yet; -1 none of this: calves (they
+ * need none in the barn), chicks, eggs, and those outside (they graze) */
+static int animal_fed(int sec, int i)
+{
+  if (sec == 0) {
+    const uint8_t *c = cow(i);
+    if (!(c[0] & 0x08) || c[2] != 0x27) return -1;
+    int n = (c[0] & 0x40) ? 12 : i;
+    return ((hm_rd16(g_ram, HM_COW_TROUGHS) | mods_hand_fed()) >> n) & 1;
+  }
+  const uint8_t *h = hen(i);
+  if (!(h[0] & 0x08) || h[1] != 0x28) return -1;
+  int before = 0;
+  for (int j = 0; j < i; j++) if ((hen(j)[0] & 0x08) && hen(j)[1] == 0x28) before++;
+  return before < g_ram[HM_CHICKENS_FED];
+}
 /* like the girls' hearts: a row each, the cows with ten hearts of
- * happiness (0-255; the chickens have none) */
+ * happiness (0-255; the chickens have none), and the food they ate when
+ * they are fed today (animal_fed) */
 static void draw_animals(int x, int y)
 {
   int sec[COWS + CHICKENS], slot[COWS + CHICKENS];
@@ -649,6 +697,7 @@ static void draw_animals(int x, int y)
       const char *kind = (st & 0x02) ? T("egg in the incubator") : (st & 0x04) ? T("chick") : T("hen");
       ui_text(UI_SMALL, x + 112, ry + 12, kind, C_INK_SOFT);
     }
+    if (animal_fed(sc, i) == 1) mods_bag_icon(x + 203, ry + 1, sc == 0 ? 0x1A : 0x19);   /* fed today: fodder / chicken feed */
     if (r < ROWS_SHOWN - 1 && k < n - 1) ui_hline(x + 40, ry + 18, 196, C_PAPER_LINE);
   }
   /* more above / below */
@@ -671,6 +720,8 @@ static void animal_details(int x)
     if (c[0] & 0x20) { char t[40]; snprintf(t, sizeof t, T(" · sick (%u days)"), c[3]); strncat(a, t, sizeof a - strlen(a) - 1); }
     if (c[0] & 0x40) strncat(a, T(" · pregnant"), sizeof a - strlen(a) - 1);
     if (c[0] & 0x10) strncat(a, T(" · cranky"), sizeof a - strlen(a) - 1);
+    int fed = animal_fed(0, i);
+    if (fed >= 0) strncat(a, fed ? T(" · fed today") : T(" · not fed yet"), sizeof a - strlen(a) - 1);
     ui_text(UI_BODY, x, 193, a, C_INK);
     const char *milk = c[4] < 0x60 ? "S" : c[4] < 0xC0 ? "M" : "L";
     snprintf(b, sizeof b, T("Happiness %u/255"), c[4]);
@@ -687,6 +738,8 @@ static void animal_details(int x)
     const char *kind = (h[0] & 0x02) ? T("egg in the incubator") : (h[0] & 0x04) ? T("chick") : T("hen");
     snprintf(a, sizeof a, "%s %d · %s", T("Chicken"), i + 1, kind);
     if (h[0] & 0x10) strncat(a, T(" · hungry"), sizeof a - strlen(a) - 1);
+    int fed = animal_fed(1, i);
+    if (fed >= 0) strncat(a, fed ? T(" · fed today") : T(" · not fed yet"), sizeof a - strlen(a) - 1);
     ui_text(UI_BODY, x, 193, a, C_INK);
     ui_text(UI_SMALL, x, 205, h[1] == 0x28 ? T("In the coop") : T("Outside"), C_INK_SOFT);
   }
@@ -699,8 +752,11 @@ static void draw_textbox(void)
   if (on_bag()) {
     if (s.message[0]) ui_text(UI_BODY, x, 193, s.message, C_GREEN_DARK);
     else if (!player_free()) ui_text(UI_BODY, x, 193, T("(only while you can move)"), C_RED);
-    else ui_text(UI_BODY, x, 193, s.live ? T("Tap: take it out") : T("A  take it out"), C_INK);
-    ui_text(UI_SMALL, x, 205, T("Q  put what you carry in / take the last out"), C_INK_SOFT);
+    else {
+      ui_text(UI_BODY, x, 193, bag_help_a(), C_INK);
+      ui_text(UI_BODY, bag_help_x_at(x), 193, bag_help_x(), C_INK);
+    }
+    ui_text(UI_SMALL, x, 205, T("Q  put what you carry in / take out of the marked place"), C_INK_SOFT);
   } else if (s.tab == 0) {
     if (s.message[0]) ui_text(UI_BODY, x, 193, s.message, C_GREEN_DARK);
     else if (!player_free()) ui_text(UI_BODY, x, 193, T("(only while you can move)"), C_RED);
@@ -765,6 +821,7 @@ static void move(int dx, int dy)
     int cols = s.cy < 0 ? 2 : s.cy == BAG_ROW ? 9 : GRID_COLS;
     s.cx = (s.cx + cols + dx) % cols;
   }
+  if (s.cy == BAG_ROW) mods_bag_select(s.cx);   /* the place the bag key works on */
 }
 static void tab(int dir) { s.tab = (s.tab + ntabs() + dir) % ntabs(); s.message[0] = 0; }
 
@@ -814,10 +871,12 @@ void pause_mouse(int mx, int my, bool moved, bool click, bool rclick, int wheel)
     for (int i = 0; i < 9 && cy == -9 && g_cfg.crop_bag; i++)
       if (hit(mx, my, 12 + i * 18, 72 + 11 + GRID_ROWS * 21 + 1, 18, 18)) { cx = i; cy = BAG_ROW; }
     if (cy != -9) {
-      if (cx != s.cx || cy != s.cy) { s.cx = cx; s.cy = cy; s.message[0] = 0; }
+      if (cx != s.cx || cy != s.cy) { s.cx = cx; s.cy = cy; s.message[0] = 0; if (cy == BAG_ROW) mods_bag_select(cx); }
       if (click) action_a();
       return;
     }
+    if (click && on_bag() &&                                   /* the bag's help line: ship them */
+        hit(mx, my, bag_help_x_at(12) - 2, 193 - 11, ui_text_w(UI_BODY, bag_help_x()) + 4, 14)) { action_x(); return; }
     if (click && !on_bag()) {                                  /* the help line */
       const char *xs = T("X  hand ↔ backpack");
       char ys[96]; snprintf(ys, sizeof ys, "%s %s", T("Y  put away in"), T("the tool shed"));
