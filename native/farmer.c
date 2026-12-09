@@ -3,7 +3,9 @@
  * improvement: Improvements, "Choose your farmer").
  *
  * At a new game (NewGameSetup, through g_hm_slot_hook) a screen in the
- * look of the game's text boxes shows the farmers, four to a page, each
+ * look of the game's text boxes, on the diaries' own background (drifting,
+ * as there), fading in and out as the game's screens do, shows the
+ * farmers, four to a page, each
  * standing and from the side: Jack first, then every player look in looks/
  * (player_pack.c: a heroine, or anyone drawn with the sprite editor,
  * tools/sprite_editor). The chosen one's graphics take the place of Jack's
@@ -24,6 +26,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "ppu.h"
 #include "hm_decomp.h"
 #include "config.h"
 #include "ui.h"
@@ -34,6 +37,8 @@
 enum {
   MAX_FARMERS = 16, PER_PAGE = 4,
   ANIM_FRONT = 0, ANIM_SIDE = 3,          /* standing: facing you; from the side */
+  FADE_FRAMES = 3,                        /* a brightness step every 3 frames (the file screen's) */
+  FADE_OLD_OUT = 0, FADE_IN, FADE_SHOWN, FADE_OUT,
   PW = 24, PH = 32, FEET = 28,            /* a preview: its size, where his origin (feet) is */
 };
 
@@ -47,6 +52,8 @@ static struct {
   char slot[2][64];                /* each slot's farmer ("" Jack) */
   /* the screen */
   int n, sel, ox, tick;
+  int phase, level, step;          /* the fades (FADE_*), the brightness 0-15 */
+  bool looked;                     /* the old picture was looked at (dark already?) */
   char names[MAX_FARMERS][64];     /* [0] "" = Jack */
   uint32_t pic[MAX_FARMERS][2][PW * PH];
 } F;
@@ -123,12 +130,62 @@ void farmer_set_rom(uint8_t *rom, uint32_t size, const char *sram_path)
 
 void farmer_reset(void) { wear(""); F.want = false; }
 
+/* ── The background: the diaries' own ─────────────────────────────────────
+ * A new game is chosen on the game's file screen (map $5E). Its BG1 is the
+ * diaries' frames; its BG2 the background: the tiles and the rope letters
+ * of "Harvest Moon", drifting (the game moves it a pixel right and up every
+ * other frame). When NewGameSetup runs that screen is still in the video
+ * memory: BG2's whole plane is drawn here, once, and the screen stands on
+ * it, drifting as the game's does (its tilemap wraps, so the widescreen
+ * sides are the game's own). */
+extern Ppu *g_ppu;
+enum { PLANE = 512 };
+static uint32_t s_plane[PLANE * PLANE];
+static int s_pw, s_ph, s_hs, s_vs;
+static bool s_bg_ok;
+static uint32_t bgr(uint16_t c)
+{
+  int r = (c & 31) << 3, g = ((c >> 5) & 31) << 3, b = ((c >> 10) & 31) << 3;
+  return 0xFF000000u | (uint32_t)(r | r >> 5) << 16 | (uint32_t)(g | g >> 5) << 8 | (uint32_t)(b | b >> 5);
+}
+static void grab_background(void)
+{
+  s_bg_ok = false;
+  const Ppu *p = g_ppu;
+  if (!p || (p->bgmode & 7) != 1) return;                  /* (mode 1: BG2 has 16 colours) */
+  const int l = 1;
+  const uint16_t *v = p->vram;
+  uint16_t map = PPU_bgTilemapAdr(p, l), chr = PPU_bgTileAdr(p, l);
+  bool wide = PPU_bgTilemapWider(p, l), high = PPU_bgTilemapHigher(p, l);
+  s_pw = wide ? 512 : 256; s_ph = high ? 512 : 256;
+  s_hs = p->hScroll[l]; s_vs = p->vScroll[l];
+  uint32_t back = bgr(p->cgram[0]);
+  for (int Y = 0; Y < s_ph; Y++)
+    for (int X = 0; X < s_pw; X++) {
+      int tx = X >> 3, ty = Y >> 3;
+      uint16_t at = (uint16_t)(map + (ty & 31) * 32 + (tx & 31));
+      if (tx & 32) at += 0x400;
+      if (ty & 32) at += wide ? 0x800 : 0x400;
+      uint16_t e = v[at & 0x7FFF];
+      int px = X & 7, py = Y & 7;
+      if (e & 0x4000) px = 7 - px;
+      if (e & 0x8000) py = 7 - py;
+      uint16_t t = (uint16_t)(chr + (e & 0x3FF) * 16);     /* 4 bits a pixel: 16 words a tile */
+      uint16_t w0 = v[(t + py) & 0x7FFF], w1 = v[(t + 8 + py) & 0x7FFF];
+      int bit = 7 - px;
+      int c = (w0 >> bit & 1) | (w0 >> (bit + 8) & 1) << 1 | (w1 >> bit & 1) << 2 | (w1 >> (bit + 8) & 1) << 3;
+      s_plane[Y * PLANE + X] = c ? bgr(p->cgram[((e >> 10) & 7) * 16 + c]) : back;
+    }
+  s_bg_ok = true;
+}
+
 void farmer_slot_hook(int what, int slot)
 {
   switch (what) {
   case HM_SLOT_NEW:
     wear("");
     if (g_cfg.choose_farmer) { char names[1][64]; F.want = player_looks(names, 1) > 0; }
+    if (F.want) grab_background();
     break;
   case HM_SLOT_LOADED:
     slots_read();
@@ -202,6 +259,7 @@ void farmer_screen_open(void)
   char looks[MAX_FARMERS - 1][64];
   int nl = player_looks(looks, MAX_FARMERS - 1);
   F.n = 0; F.sel = 0; F.tick = 0;
+  F.phase = FADE_OLD_OUT; F.level = 15; F.step = 0; F.looked = false;
   for (int i = -1; i < nl; i++) {
     const char *name = i < 0 ? "" : looks[i];
     uint8_t *r = i < 0 ? F.jack : with_look(name);
@@ -216,10 +274,25 @@ void farmer_screen_open(void)
   }
 }
 
+/* one step of a fade, as the file screen's: the brightness moves by one
+ * every FADE_FRAMES frames; true when it gets to `to` */
+static bool fade_step(int to)
+{
+  if (++F.step < FADE_FRAMES) return false;
+  F.step = 0;
+  F.level += to > F.level ? 1 : -1;
+  return F.level == to;
+}
+
 bool farmer_screen_update(const UiInput *in)
 {
   F.tick++;
   if (F.n <= 1) { wear(""); return true; }
+  switch (F.phase) {                                 /* the way in and out, as the game's screens */
+  case FADE_OLD_OUT: if (F.level <= 0 || fade_step(0)) { F.phase = FADE_IN; F.level = 0; } return false;
+  case FADE_IN: if (fade_step(15)) F.phase = FADE_SHOWN; return false;
+  case FADE_OUT: return fade_step(0);
+  }
   int s = F.sel;
   if (in->pressed & B_LEFT) s -= 1;
   if (in->pressed & B_RIGHT) s += 1;
@@ -239,7 +312,8 @@ bool farmer_screen_update(const UiInput *in)
   if (!in->accept) return false;
 chosen:
   wear(F.names[F.sel]);
-  return true;
+  F.phase = FADE_OUT; F.step = 0;                   /* then black, and the game goes on */
+  return false;
 }
 
 static void picture(const uint32_t *p, int x, int y)
@@ -248,12 +322,38 @@ static void picture(const uint32_t *p, int x, int y)
     for (int i = 0; i < PW; i++) if (p[j * PW + i]) ui_px(x + i, y + j, p[j * PW + i]);
 }
 
+/* the whole picture at `level` of 15, as the console's brightness */
+static void dim(uint32_t *dst, int w, int level)
+{
+  if (level >= 15) return;
+  for (int i = 0; i < w * 224; i++) {
+    uint32_t c = dst[i];
+    uint32_t r = ((c >> 16) & 255) * (uint32_t)level / 15, g = ((c >> 8) & 255) * (uint32_t)level / 15, b = (c & 255) * (uint32_t)level / 15;
+    dst[i] = 0xFF000000u | r << 16 | g << 8 | b;
+  }
+}
+
 void farmer_screen_draw(uint32_t *dst, int w)
 {
   ui_target(dst, w, 224);
   int ox = (w - 256) / 2;
   F.ox = ox;
-  ground(w);
+  if (F.phase == FADE_OLD_OUT) {                     /* what the game showed, to black first */
+    if (!F.looked) {
+      F.looked = true;
+      uint64_t sum = 0;
+      for (int i = 0; i < w * 224; i++) sum += ((dst[i] >> 16) & 255) + ((dst[i] >> 8) & 255) + (dst[i] & 255);
+      if (sum / ((uint64_t)w * 224 * 3) < 8) F.level = 0;   /* dark already: straight in */
+    }
+    dim(dst, w, F.level);
+    return;
+  }
+  if (s_bg_ok) {                                     /* the diaries' background, drifting */
+    int d = F.tick / 2;
+    for (int y = 0; y < 224; y++)
+      for (int x = 0; x < w; x++)
+        ui_px(x, y, s_plane[((y + s_vs - d) & (s_ph - 1)) * PLANE + ((x - ox + s_hs + d) & (s_pw - 1))]);
+  } else ground(w);
   box(ox + 24, 8, 208, 40, WHITE);
   const char *title = "Choose Your Farmer";
   gamefont_text_box(ox + 128 - gamefont_width(title) / 2, 20, title, WHITE, DARK);
@@ -274,4 +374,5 @@ void farmer_screen_draw(uint32_t *dst, int w)
     if (page > 0) gamefont_text_box(ox + 40, 201, "L", WHITE, DARK);
     if (page < pages - 1) gamefont_text_box(ox + 208, 201, "R", WHITE, DARK);
   }
+  dim(dst, w, F.level);
 }
