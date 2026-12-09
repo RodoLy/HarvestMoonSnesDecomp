@@ -20,8 +20,10 @@ registers must come out identical). Strictly speaking it is a C
 *reimplementation*: the game was written in 65816 assembly, so there was no
 original C to recover. It builds on the community disassembly
 [HM-Decomp](https://github.com/ElisaS-Codes/HM-Decomp) (ElisaS-Codes and
-DasK) and is a sister project of
-[HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp).
+DasK) and comes from
+[HarvestMoonSNESRecomp](https://github.com/RodoLy/HarvestMoonSNESRecomp),
+the earlier recompilation of the game, now archived: this project took its
+place.
 
 ## Play it
 
@@ -242,7 +244,7 @@ build/native/HarvestMoonNative /path/to/your/rom.sfc
 
 For Windows from Linux add `-DCMAKE_TOOLCHAIN_FILE=native/mingw-w64.cmake`.
 To check the routines against the original, with
-[HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp)
+[HarvestMoonSNESRecomp](https://github.com/RodoLy/HarvestMoonSNESRecomp)
 and HM-Decomp next to this folder:
 
 ```
@@ -287,7 +289,7 @@ game or its data.
 - [snesrecomp](https://github.com/RetroPortingToolKit/snesrecomp)
   (RetroPortingToolKit / Matthew Stanley): the recompiler the checker runs
   on, and the picture and sound chips (`native/chips/`, with their licenses).
-- [HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp):
+- [HarvestMoonSNESRecomp](https://github.com/RodoLy/HarvestMoonSNESRecomp):
   the improvements, the pause menu and the RAM map `hm_ram.h`.
 - [SDL3](https://libsdl.org): window, sound and gamepads.
 - [Recomp Achievements](https://github.com/elripalda/RecompAchievements)

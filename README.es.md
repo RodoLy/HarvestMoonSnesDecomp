@@ -20,8 +20,10 @@ los del DMA deben quedar idénticos). En sentido estricto es una
 *reimplementación* en C: el juego se escribió en ensamblador 65816, así que
 no había C original que recuperar. Parte del desensamblado de la comunidad
 [HM-Decomp](https://github.com/ElisaS-Codes/HM-Decomp) (ElisaS-Codes y
-DasK) y es proyecto hermano de
-[HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp).
+DasK) y viene de
+[HarvestMoonSNESRecomp](https://github.com/RodoLy/HarvestMoonSNESRecomp),
+la recompilación anterior del juego, ya archivada: este proyecto ocupa su
+lugar.
 
 ## Jugarlo
 
@@ -250,7 +252,7 @@ build/native/HarvestMoonNative /ruta/a/tu/rom.sfc
 
 Para Windows desde Linux agrega `-DCMAKE_TOOLCHAIN_FILE=native/mingw-w64.cmake`.
 Para comparar las rutinas con las originales, con
-[HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp)
+[HarvestMoonSNESRecomp](https://github.com/RodoLy/HarvestMoonSNESRecomp)
 y HM-Decomp junto a esta carpeta:
 
 ```
@@ -296,7 +298,7 @@ el juego ni sus datos.
   (RetroPortingToolKit / Matthew Stanley): el recompilador sobre el que
   corre el comprobador, y los chips de imagen y sonido (`native/chips/`,
   con sus licencias).
-- [HarvestMoonSNESRecomp](https://github.com/RodriLoy/HarvestMoonSNESRecomp):
+- [HarvestMoonSNESRecomp](https://github.com/RodoLy/HarvestMoonSNESRecomp):
   las mejoras, el menú de pausa y el mapa de la RAM `hm_ram.h`.
 - [SDL3](https://libsdl.org): ventana, sonido y mandos.
 - [Recomp Achievements](https://github.com/elripalda/RecompAchievements)
