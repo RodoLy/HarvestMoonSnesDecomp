@@ -2,7 +2,7 @@
 
 *Español abajo.*
 
-## Unreleased
+## 1.5.1
 
 ### Fodder in the crop bag, stacks and hand feeding
 
@@ -106,7 +106,7 @@ cheats. Built on your own computer with `build.bat`.
 
 # Cambios
 
-## Sin publicar
+## 1.5.1
 
 ### Forraje en la mochila de cosechas, pilas y comida a mano
 

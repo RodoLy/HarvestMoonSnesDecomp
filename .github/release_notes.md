@@ -23,32 +23,32 @@
 
 Prefer not to run a downloaded program? Build it yourself from the source with `build.bat` (Windows: no warning then, it is made on your PC), `build_mac.command` or `build_android.bat`. / ¿Prefieres no abrir un programa descargado? Compílalo tú con `build.bat` (en Windows así no sale el aviso, porque se hace en tu PC), `build_mac.command` o `build_android.bat`.
 
-### New in 1.5.0
+### New in 1.5.1
 
-- **Male suitors** (an improvement, off by default): five men can be courted as the girls are (Eve's fan, a carpenter, Ann's father and the two shipping workers): hearts and gifts, heart events, festival dances, the Star Night, the Blue Feather, the wedding, married life, adoption by the Harvest Sprites and the ending with him.
-- **The Goddess of Spring** (an improvement, off by default): offerings at her pond, a Golden Feather, the wedding in front of the church with the Harvest Sprites as guests, married life floating around the farm, children, and the ending with her.
-- **More ROMs and community hacks**: it now plays Harvest Moon (Europe), Bokujou Monogatari (Japan) and the hacks that change the game's code, such as *Intuitive Ranch Master*. **Change ROM** in the launcher's menu.
-- **[Recomp Achievements](https://recomplauncher.com/achievements)** from RecompLauncher, on the USA ROM: 33 achievements, from the first turnip to the golden egg, the wedding and the ending. Cheats and save states make the session's unlocks Casual. They show up once RecompLauncher publishes the list.
-- **RecompLauncher** sets it all up: the three ROMs, every option on the game's page, and the diaries and save states in the game's `saves` folder.
-- **Save states** keep the crop bag and the suitors' part. The launcher tells you about a new release, and the program has its own icon in Windows.
+- **Fodder fits in the crop bag** ([#6](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/6)): the fodder from the silo goes into the bag with Q, and comes out of it into a trough.
+- **Stacks of 10**: each of the bag's 9 places holds up to 10 of the same thing, and the pause menu shows how many. The diary keeps them.
+- **Q works on the place you mark** in the pause menu: it takes one out of it, and held at the shipping box it ships that place, all of it (10 turnips, say) and nothing else. X in the menu ships a place too.
+- **Hand feeding** (an improvement, off by default): in the barn, A with fodder in your hands facing a grown cow and she eats it from your hand: she is fed for the day, and her trough stays empty.
+- **Who has eaten today**: the pause menu's Animals tab marks the cows and hens fed today, by hand too.
+- **What's new in Spanish**, after updating, shows its notes whole: it read only the start of CHANGELOG.md.
 
-### Novedades de la 1.5.0
+### Novedades de la 1.5.1
 
-- **Pretendientes masculinos** (una mejora, apagada de inicio): cinco hombres se cortejan como las chicas (el fan de Eve, un carpintero, el papá de Ann y los dos trabajadores del envío): corazones y regalos, eventos de corazón, bailes en los festivales, la Noche de Estrellas, la Pluma Azul, la boda, la vida de casados, la adopción con los Harvest Sprites y el final con él.
-- **La Diosa de la Primavera** (una mejora, apagada de inicio): ofrendas en su estanque, una Pluma Dorada, la boda frente a la iglesia con los Harvest Sprites de invitados, la vida de casada flotando por la granja, hijos y el final con ella.
-- **Más ROMs y hacks de la comunidad**: ahora es compatible con Harvest Moon (Europa), Bokujou Monogatari (Japón) y los hacks que cambian el código del juego, como *Intuitive Ranch Master*. **Cambiar ROM** en el menú del launcher.
-- **[Logros de Recomp Achievements](https://recomplauncher.com/achievements)** de RecompLauncher, con la ROM de EE. UU.: 33 logros, desde el primer nabo hasta el huevo de oro, la boda y el final. Los trucos y los estados guardados hacen Casual los desbloqueos de la sesión. Aparecerán cuando RecompLauncher publique la lista.
-- **RecompLauncher** lo configura todo: las tres ROMs, cada opción en la página del juego, y los diarios y estados guardados en la carpeta `saves` del juego.
-- **Los estados guardados** conservan la bolsa de cultivos y lo de los pretendientes. El launcher avisa cuando hay una versión nueva, y el programa tiene su propio icono en Windows.
+- **El forraje cabe en la mochila de cosechas** ([#6](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/6)): el forraje del silo entra a la mochila con Q, y de ahí sale a un comedero.
+- **Pilas de 10**: cada una de las 9 casillas de la mochila guarda hasta 10 de una misma cosa, y el menú de pausa muestra cuántas. El diario las conserva.
+- **Q trabaja con la casilla que marques** en el menú de pausa: saca uno de ella, y mantenida en la caja de envíos manda esa casilla entera (por ejemplo 10 nabos) y nada más. X en el menú también manda una casilla.
+- **Comida a mano** (una mejora, apagada de inicio): en el establo, A con forraje en las manos frente a una vaca adulta y lo come de tu mano: queda alimentada ese día, y su comedero sigue vacío.
+- **Quién ya comió hoy**: la pestaña Animales del menú de pausa marca las vacas y gallinas que ya comieron, también las alimentadas a mano.
+- **Las novedades en español**, después de actualizar, salen completas: se leía solo el principio de CHANGELOG.md.
 
-Everything from 1.0.0 and the betas is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.0.0 y las betas sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
+Everything from 1.5.0 and before is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.5.0 y anteriores sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
 
 ### What's in it / Qué trae
 - The whole game in C, with the console's picture and sound. / Todo el juego en C, con la imagen y el sonido de la consola.
 - A launcher in the look of the game (English, Español, Italiano): options, controls (keyboard, gamepads, touch), save states. / Un launcher con el aspecto del juego: opciones, controles (teclado, gamepads, táctil), estados guardados.
 - **Everything starts off**: the game is exactly the console's until you turn on what you like. / **Todo viene apagado**: el juego es el de la consola hasta que activas lo que quieras.
   - Picture / Imagen: scanlines, CRT, green, smooth pixels.
-  - Improvements / Mejoras: widescreen, Harvest Moon 64-style pause menu, crop bag, walk through crops, one seed at a time, mouse controls, male suitors, the Goddess of Spring, your wife helps on the farm, her old clothes some days, fast text, longer days, endless game, OPTIONS on the title screen.
+  - Improvements / Mejoras: widescreen, Harvest Moon 64-style pause menu, crop bag, hand feeding, walk through crops, one seed at a time, mouse controls, male suitors, the Goddess of Spring, your wife helps on the farm, her old clothes some days, fast text, longer days, endless game, OPTIONS on the title screen.
   - Cheats / Trucos: money, stamina, stop the clock, lumber and fodder, seeds and feed, weather.
 - **Mods**: drop the community's IPS / BPS patches into `mods/` and turn them on in the launcher (see `mods/MODS.md`). / Pon los parches IPS / BPS de la comunidad en `mods/` y actívalos en el launcher (ver `mods/MODS.es.md`).
 - Android: touch controls in the game's style; on two-screen devices (AYN Thor) a live pause menu on the second screen. / Android: controles táctiles con el estilo del juego; en equipos de dos pantallas (AYN Thor), el menú de pausa en vivo en la segunda pantalla.
