@@ -4,7 +4,7 @@
 
 ## Unreleased (branch `player-heroine`)
 
-- **Choose your farmer** (Improvements, on): a new game starts with *Choose Your Farmer*, in the look of the game's boxes: Jack or any look in the `looks` folder, each standing and from the side. Each saved game keeps its farmer (in `<rom>.player`, next to the `.srm`).
+- **Choose your farmer** (Improvements, on): a new game starts with *Choose Your Farmer*, in the look of the game's boxes: Jack or any look in the `looks` folder, each standing and from the side. Each saved game keeps its farmer (in `<rom>.player`, next to the `.srm`). The screen stands on the diaries' own background (drifting, as there) and fades in and out as the game's screens do. With a girl farmer, the game speaks to her as to a girl: "Ms. {name}", "young lady", "Hey, girl!"... (24 texts in English) and さん / ちゃん after her name, 女なら, 美人 (12 in Japanese); with Jack, the game's own words. It all works with the USA, European and Japanese ROMs (the screen's title in Japanese with that one), and on Android the `looks` folder is beside `mods`.
 - **Farmer editor** (`tools/sprite_editor/index.html`): opens in a browser, nothing to install. It opens your ROM and puts one of the girls' heads (Maria, Ellen, Ann, Nina or Eve) on every frame of the player, with a hair colour none of them has, in Ellen's dress (her own pieces standing and walking, her colours on his overalls in every other pose) or Jack's overalls; then lets you touch up each frame in his 15 colours, and saves the look for `looks`.
 
 ## 1.5.1
@@ -113,7 +113,7 @@ cheats. Built on your own computer with `build.bat`.
 
 ## Sin publicar (rama `player-heroine`)
 
-- **Elige a tu granjero** (Mejoras, activada): una partida nueva empieza con *Choose Your Farmer*, con el estilo de los cuadros del juego: Jack o cualquier aspecto de la carpeta `looks`, cada uno de frente y de lado. Cada partida guardada recuerda a su granjero (en `<rom>.player`, junto a la `.srm`).
+- **Elige a tu granjero** (Mejoras, activada): una partida nueva empieza con *Choose Your Farmer*, con el estilo de los cuadros del juego: Jack o cualquier aspecto de la carpeta `looks`, cada uno de frente y de lado. Cada partida guardada recuerda a su granjero (en `<rom>.player`, junto a la `.srm`). La pantalla tiene de fondo el de los diarios del juego (deslizándose, como ahí) y entra y sale con fundidos, como las pantallas del juego. Con una granjera, el juego le habla como a una chica: "Ms. {nombre}", "young lady", "Hey, girl!"... (24 textos en inglés) y さん / ちゃん después de su nombre, 女なら, 美人 (12 en japonés); con Jack, las palabras del propio juego. Todo funciona con las ROM USA, europea y japonesa (con esta, el título de la pantalla en japonés), y en Android la carpeta `looks` está junto a `mods`.
 - **Editor de granjeros** (`tools/sprite_editor/index.html`): se abre en el navegador, sin instalar nada. Abre tu ROM y pone la cabeza de una de las chicas (María, Ellen, Ann, Nina o Eve) en todos los cuadros del jugador, con un color de pelo que ninguna tiene, con el vestido de Ellen (sus propias piezas quieta y caminando, sus colores sobre el overol en las demás poses) o el overol de Jack; después deja retocar cada cuadro con sus 15 colores y guarda el aspecto para `looks`.
 
 ## 1.5.1

@@ -8,7 +8,8 @@
  * the copy of the ROM the program keeps in memory: the ROM file is never
  * written, and with no pack the game draws Jack, as the console does.
  *
- * The packs live in looks/ next to the program; "Choose Your Farmer"
+ * The packs live in looks/ next to the program (beside mods/; on Android in
+ * the app's shared folder); "Choose Your Farmer"
  * (farmer.c) shows them at a new game and puts the chosen one on.
  */
 #include <stdio.h>
@@ -17,6 +18,8 @@
 
 #include <SDL3/SDL.h>
 
+#include "hm_decomp.h"
+#include "config.h"
 #include "player_pack.h"
 
 enum { N_ANIMS = 259, PLAYER_PALETTE = 4, PALETTE_ROM = 0x14DE80, ROW = 32, MAX_PIECES = 4096 };
@@ -26,17 +29,30 @@ static uint32_t off(uint32_t a) { return (((a >> 16) & 0x7F) << 15) | (a & 0x7FF
 static uint8_t rb(const uint8_t *rom, uint32_t a) { uint32_t o = off(a); return o < s_size ? rom[o] : 0; }
 static uint16_t rw(const uint8_t *rom, uint32_t a) { return (uint16_t)(rb(rom, a) | rb(rom, a + 1) << 8); }
 
+/* The addresses below are the USA ROM's; with another version (src/romver.c)
+ * hm_rom_at gives the same data's place in it. The pieces' graphics (banks
+ * $88 on) are in the same place in all three. */
+/* where animation n's frames are listed (with the bank of its pointers) */
+static uint32_t anim_frames(const uint8_t *rom, int n)
+{
+  uint16_t s = rw(rom, hm_rom_at(0x81D210) + 3u * n);
+  uint32_t table = hm_rom_at(s >= 0x262 ? 0x878080u : 0x868080u), bank = table & 0xFF0000u;
+  return bank | rw(rom, table + 2u * (s >= 0x262 ? s - 0x262u : s));
+}
+/* the player's 16 colours (OBJ palette 4, $A9:DE80) */
+static uint16_t palette_word(const uint8_t *rom, int i)
+{
+  uint32_t o = hm_rom_file(PALETTE_ROM) + 2u * i;
+  return o + 1 < s_size ? (uint16_t)(rom[o] | rom[o + 1] << 8) : 0;
+}
+
 /* the player's pieces, sorted (as tools/player_pack.py) */
 static int player_pieces(const uint8_t *rom, uint16_t *out)
 {
   static uint8_t seen[MAX_PIECES];
   memset(seen, 0, sizeof seen);
   for (int n = 0; n < N_ANIMS; n++) {
-    uint16_t s = rw(rom, 0x81D210 + 3u * n);
-    uint32_t bank, e;
-    if (s >= 0x262) { bank = 0x87; e = rw(rom, 0x878080 + 2u * (s - 0x262)); }
-    else { bank = 0x86; e = rw(rom, 0x868080 + 2u * s); }
-    uint32_t a = bank << 16 | e;
+    uint32_t a = anim_frames(rom, n), bank = a >> 16;
     for (int f = 0; f < 64; f++, a += 3) {
       uint16_t pl = rw(rom, a);
       if (!pl) break;
@@ -58,7 +74,7 @@ static uint32_t piece_src(const uint8_t *rom, uint16_t p)
 {
   uint32_t low = p & 63, part = p >> 6;
   uint32_t bank = 0x88 + (part >> 2);
-  return bank << 16 | (0x8000 + (part & 3) * 0x2000 + (rw(rom, 0x868000 + 2 * low) & 0xFF) * 0x20u);
+  return bank << 16 | (0x8000 + (part & 3) * 0x2000 + (rw(rom, hm_rom_at(0x868000) + 2 * low) & 0xFF) * 0x20u);
 }
 
 bool player_pack_apply(uint8_t *rom, uint32_t size, const char *png)
@@ -80,7 +96,7 @@ bool player_pack_apply(uint8_t *rom, uint32_t size, const char *png)
   /* the player's 15 colours */
   int pal[16][3];
   for (int i = 0; i < 16; i++) {
-    uint16_t v = (uint16_t)(rom[PALETTE_ROM + 2 * i] | rom[PALETTE_ROM + 2 * i + 1] << 8);
+    uint16_t v = palette_word(rom, i);
     int r = (v & 31) << 3, g = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
     pal[i][0] = r | r >> 5; pal[i][1] = g | g >> 5; pal[i][2] = b | b >> 5;
   }
@@ -147,17 +163,13 @@ bool player_pack_draw(const uint8_t *rom, uint32_t size, int anim, int frame, bo
 {
   s_size = size;
   if (anim < 0 || anim >= N_ANIMS) return false;
-  uint16_t s = rw(rom, 0x81D210 + 3u * anim);
-  uint32_t bank, e;
-  if (s >= 0x262) { bank = 0x87; e = rw(rom, 0x878080 + 2u * (s - 0x262)); }
-  else { bank = 0x86; e = rw(rom, 0x868080 + 2u * s); }
-  uint32_t a = bank << 16 | e;
+  uint32_t a = anim_frames(rom, anim), bank = a >> 16;
   for (int f = 0; f < frame; f++, a += 3) if (!rw(rom, a)) return false;
   uint16_t pl = rw(rom, a);
   if (!pl) return false;
   uint32_t pal[16];
   for (int i = 0; i < 16; i++) {
-    uint16_t v = (uint16_t)(rom[PALETTE_ROM + 2 * i] | rom[PALETTE_ROM + 2 * i + 1] << 8);
+    uint16_t v = palette_word(rom, i);
     int r = (v & 31) << 3, g = ((v >> 5) & 31) << 3, b = ((v >> 10) & 31) << 3;
     pal[i] = 0xFF000000u | (uint32_t)(r | r >> 5) << 16 | (uint32_t)(g | g >> 5) << 8 | (uint32_t)(b | b >> 5);
   }
@@ -189,8 +201,7 @@ bool player_pack_draw(const uint8_t *rom, uint32_t size, int anim, int frame, bo
 int player_looks(char names[][64], int max)
 {
   char dir[1100];
-  const char *base = SDL_GetBasePath();
-  snprintf(dir, sizeof dir, "%slooks", base ? base : "");
+  snprintf(dir, sizeof dir, "%slooks", config_dir());     /* beside mods/ (on Android the shared folder) */
   int n = 0, count = 0;
   char **list = SDL_GlobDirectory(dir, "*.png", SDL_GLOB_CASEINSENSITIVE, &count);
   for (int i = 0; list && i < count && n < max; i++) {
@@ -205,6 +216,5 @@ int player_looks(char names[][64], int max)
 
 void player_look_path(const char *name, char *out, size_t n)
 {
-  const char *base = SDL_GetBasePath();
-  snprintf(out, n, "%slooks/%s.png", base ? base : "", name);
+  snprintf(out, n, "%slooks/%s.png", config_dir(), name);
 }

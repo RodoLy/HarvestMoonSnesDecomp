@@ -23,6 +23,8 @@
 typedef struct { const char *en, *ja; } Pair;
 
 static const Pair kJapanese[] = {
+  /* ── Choose Your Farmer (farmer.c) ── */
+  { "Choose Your Farmer", "牧場主をえらんでね" },
   /* ── The men to court (suitors.c): the visitor of the bar ── */
   { "Good evening. I come here every night to hear Eve sing.", "こんばんは。毎ばん、イブの歌を聞きにここへ来てるんだ。" },
   { "Oh, it's you, the farmer. Busy day?", "やあ、牧場の人だね。今日はいそがしかった？" },

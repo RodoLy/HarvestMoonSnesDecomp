@@ -79,6 +79,7 @@ static int japan_code(uint32_t c)
   for (int i = 0; i < JP_LETTERS; i++) if (of[i] == c) return i;
   return -1;
 }
+int gamefont_japan_code(uint32_t c) { return japan_code(c); }
 
 /* the letter `code` of the loaded version's font, `tiles` tiles wide (1 or
  * 2): px[y][x] = its colour, 0-3 */

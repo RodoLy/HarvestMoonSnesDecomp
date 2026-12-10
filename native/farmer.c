@@ -12,6 +12,10 @@
  * in the copy of the ROM the game reads; Jack's go back for Jack. The ROM
  * file is never written.
  *
+ * With a look on, the game's words to the player are a girl's (farmer_text.c:
+ * "Ms.", "young lady", "{name}さん", in the USA, European and Japanese
+ * ROMs); with Jack, the ROM's own.
+ *
  * Each saved game keeps its farmer. The cartridge's slots have no byte to
  * spare (src/save.c: the native build's other improvements use them all),
  * so they are kept beside the battery file, in <rom>.player, a line per
@@ -33,6 +37,8 @@
 #include "gamefont.h"
 #include "player_pack.h"
 #include "farmer.h"
+#include "farmer_text.h"
+#include "japanese.h"
 
 enum {
   MAX_FARMERS = 16, PER_PAGE = 4,
@@ -87,6 +93,8 @@ static void wear(const char *name)
   }
   bool look = name[0] && F.look;
   player_pack_copy(F.rom, look ? F.look : F.jack, F.size);
+  int words = farmer_text_set(F.rom, F.jack, F.size, look);   /* the game's words to her as to a girl (farmer_text.c) */
+  if (look) fprintf(stderr, "farmer %s: %d texts as to a girl\n", name, words);
   snprintf(F.now, sizeof F.now, "%s", look ? name : "");
 }
 
@@ -355,7 +363,8 @@ void farmer_screen_draw(uint32_t *dst, int w)
         ui_px(x, y, s_plane[((y + s_vs - d) & (s_ph - 1)) * PLANE + ((x - ox + s_hs + d) & (s_pw - 1))]);
   } else ground(w);
   box(ox + 24, 8, 208, 40, WHITE);
-  const char *title = "Choose Your Farmer";
+  const char *title = japanese("Choose Your Farmer");   /* (in Japanese with that ROM: japanese.c) */
+  if (!title) title = "Choose Your Farmer";
   gamefont_text_box(ox + 128 - gamefont_width(title) / 2, 20, title, WHITE, DARK);
   box(ox + 16, 50, 224, 172, WHITE);
   int page = F.sel / PER_PAGE, pages = (F.n + PER_PAGE - 1) / PER_PAGE;
