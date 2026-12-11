@@ -2,7 +2,7 @@
 
 *Español abajo.*
 
-## Unreleased
+## 1.5.2
 
 ### Fixed
 
@@ -112,7 +112,7 @@ cheats. Built on your own computer with `build.bat`.
 
 # Cambios
 
-## Sin publicar
+## 1.5.2
 
 ### Arreglos
 

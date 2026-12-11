@@ -33,14 +33,14 @@ place.
 > asks for your copy, checks it and remembers it (**Change ROM**, in its
 > menu, plays another one). Please don't ask for ROMs.
 
-**[⬇ Download v1.5.1](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/tag/v1.5.1)** (all versions: [Releases](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases)) · What's new: [CHANGELOG.md](CHANGELOG.md)
+**[⬇ Download v1.5.2](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/tag/v1.5.2)** (all versions: [Releases](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases)) · What's new: [CHANGELOG.md](CHANGELOG.md)
 
 | | Download | Or build it yourself |
 |---|---|---|
-| **Windows** 10/11 | [**HarvestMoon-1.5.1-Windows.zip**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.1/HarvestMoon-1.5.1-Windows.zip): unzip, open `HarvestMoonNative.exe` | `build.bat` |
-| **Mac** (macOS 11+) | [**HarvestMoon-1.5.1-Mac.zip**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.1/HarvestMoon-1.5.1-Mac.zip): unzip, double-click `Harvest Moon.command` | `build_mac.command` |
-| **Android** 8+ | [**HarvestMoon-1.5.1-Android.apk**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.1/HarvestMoon-1.5.1-Android.apk): open it on the device to install it | `build_android.bat` (on Windows) |
-| **Linux** (x86_64) | [**HarvestMoon-1.5.1-Linux.tar.gz**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.1/HarvestMoon-1.5.1-Linux.tar.gz): unpack, run `./HarvestMoonNative` | [see below](#building-and-checking) |
+| **Windows** 10/11 | [**HarvestMoon-1.5.2-Windows.zip**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.2/HarvestMoon-1.5.2-Windows.zip): unzip, open `HarvestMoonNative.exe` | `build.bat` |
+| **Mac** (macOS 11+) | [**HarvestMoon-1.5.2-Mac.zip**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.2/HarvestMoon-1.5.2-Mac.zip): unzip, double-click `Harvest Moon.command` | `build_mac.command` |
+| **Android** 8+ | [**HarvestMoon-1.5.2-Android.apk**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.2/HarvestMoon-1.5.2-Android.apk): open it on the device to install it | `build_android.bat` (on Windows) |
+| **Linux** (x86_64) | [**HarvestMoon-1.5.2-Linux.tar.gz**](https://github.com/RodoLy/HarvestMoonSnesDecomp/releases/download/v1.5.2/HarvestMoon-1.5.2-Linux.tar.gz): unpack, run `./HarvestMoonNative` | [see below](#building-and-checking) |
 
 **Or from [RecompLauncher](https://recomplauncher.com)** (Windows, Mac,
 Linux): it installs the game, asks for your ROM once (USA, Europe or Japan),

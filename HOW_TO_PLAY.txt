@@ -1,4 +1,4 @@
-Harvest Moon (SNES) - native build, v1.5.1
+Harvest Moon (SNES) - native build, v1.5.2
 ===============================================
 
 The game runs on its code rewritten in C. No ROM and nothing taken from
@@ -47,7 +47,7 @@ Found a problem? Please report it in the repository's Issues.
 
 ----------------------------------------------------------------------
 
-Harvest Moon (SNES) - version nativa, v1.5.1
+Harvest Moon (SNES) - version nativa, v1.5.2
 
 El juego corre sobre su codigo reescrito en C. No incluye la ROM ni nada
 sacado de ella: necesitas tu propia copia legal de Harvest Moon (USA o

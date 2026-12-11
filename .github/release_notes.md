@@ -23,25 +23,15 @@
 
 Prefer not to run a downloaded program? Build it yourself from the source with `build.bat` (Windows: no warning then, it is made on your PC), `build_mac.command` or `build_android.bat`. / ¿Prefieres no abrir un programa descargado? Compílalo tú con `build.bat` (en Windows así no sale el aviso, porque se hace en tu PC), `build_mac.command` o `build_android.bat`.
 
-### New in 1.5.1
+### New in 1.5.2
 
-- **Fodder fits in the crop bag** ([#6](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/6)): the fodder from the silo goes into the bag with Q, and comes out of it into a trough.
-- **Stacks of 10**: each of the bag's 9 places holds up to 10 of the same thing, and the pause menu shows how many. The diary keeps them.
-- **Q works on the place you mark** in the pause menu: it takes one out of it, and held at the shipping box it ships that place, all of it (10 turnips, say) and nothing else. X in the menu ships a place too.
-- **Hand feeding** (an improvement, off by default): in the barn, A with fodder in your hands facing a grown cow and she eats it from your hand: she is fed for the day, and her trough stays empty.
-- **Who has eaten today**: the pause menu's Animals tab marks the cows and hens fed today, by hand too.
-- **What's new in Spanish**, after updating, shows its notes whole: it read only the start of CHANGELOG.md.
+- **The men's pictures in the pause menu**: on the male suitors' Hearts page, each one now shows his head and shoulders, as the girls do, instead of his body from the chin down.
 
-### Novedades de la 1.5.1
+### Novedades de la 1.5.2
 
-- **El forraje cabe en la mochila de cosechas** ([#6](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/6)): el forraje del silo entra a la mochila con Q, y de ahí sale a un comedero.
-- **Pilas de 10**: cada una de las 9 casillas de la mochila guarda hasta 10 de una misma cosa, y el menú de pausa muestra cuántas. El diario las conserva.
-- **Q trabaja con la casilla que marques** en el menú de pausa: saca uno de ella, y mantenida en la caja de envíos manda esa casilla entera (por ejemplo 10 nabos) y nada más. X en el menú también manda una casilla.
-- **Comida a mano** (una mejora, apagada de inicio): en el establo, A con forraje en las manos frente a una vaca adulta y lo come de tu mano: queda alimentada ese día, y su comedero sigue vacío.
-- **Quién ya comió hoy**: la pestaña Animales del menú de pausa marca las vacas y gallinas que ya comieron, también las alimentadas a mano.
-- **Las novedades en español**, después de actualizar, salen completas: se leía solo el principio de CHANGELOG.md.
+- **Las fotos de los hombres en el menú de pausa**: en la página de corazones de los pretendientes, cada uno muestra ahora su cabeza con los hombros, como las chicas, en vez del cuerpo desde la barbilla.
 
-Everything from 1.5.0 and before is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.5.0 y anteriores sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
+Everything from 1.5.1 and before is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.5.1 y anteriores sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
 
 ### What's in it / Qué trae
 - The whole game in C, with the console's picture and sound. / Todo el juego en C, con la imagen y el sonido de la consola.
