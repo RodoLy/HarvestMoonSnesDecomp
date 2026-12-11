@@ -98,7 +98,10 @@ typedef struct {
   int sprite_from, sprite_to;          /* his pictures, all of them; nobody else uses them, */
   int script_from, script_to;          /* except the carpenters: then only this script's slot ($B3) */
   int front, back, side;               /* the first of two frames each; the side looks left */
-  uint32_t face;                       /* his head's tiles in the ROM (the pause menu) */
+  uint32_t face;                       /* his head and shoulders in the ROM (the pause menu):
+                                        * his front frame from one row of tiles up, as
+                                        * the men are drawn smaller than the girls, 16 x 24,
+                                        * and a frame's own first 16 x 16 is his chin down */
   uint8_t favourites[4], disliked[6];  /* item numbers, 0 ends the list */
   const char *talk[4][2];              /* by how much he likes the player: two lines each */
   const char *gift[4][4];              /* by how much he likes the player, and the thing */
@@ -107,7 +110,7 @@ typedef struct {
 
 static const Suitor kSuitors[HM_SUITORS] = {
   { "Visitor",                          /* Eve's fan, in the bar at night (text $120) */
-    0x269, 0x26F, 0, 0, 0x269, 0x26B, 0x26D, 0x07CDC0,
+    0x269, 0x26F, 0, 0, 0x269, 0x26B, 0x26D, 0x07CBC0,
     { 0x03, 0x07, 0x06 },              /* Wild Grapes, Fish, Cake */
     { 0x02, 0x09, 0x0A, 0x0B, 0x0C },  /* Poison Mushroom, the weeds */
     { { "Good evening. I come here every night to hear Eve sing.",
@@ -132,7 +135,7 @@ static const Suitor kSuitors[HM_SUITORS] = {
       "There's a folded paper under the door: the words of a song, and your name at the top." } },
 
   { "Carpenter",                        /* the one by the house, on the mountain (text $128) */
-    0x25A, 0x264, 0xEE81, 0xEEA6, 0x25A, 0x25C, 0x25E, 0x07C400,
+    0x25A, 0x264, 0xEE81, 0xEEA6, 0x25A, 0x25C, 0x25E, 0x07C200,
     { 0x17, 0x10, 0x01 },              /* Large Milk, Corn, Mushroom */
     { 0x02, 0x19, 0x58, 0x59, 0x5A },  /* Poison Mushroom, Flower, the perfumes */
     { { "Need a bigger house? My brothers and I can build it.",
@@ -157,7 +160,7 @@ static const Suitor kSuitors[HM_SUITORS] = {
       "By the door there's a small oak stool, and a note: \"So you can rest. You work harder than we do.\"" } },
 
   { "Ann's dad",                        /* the tool shop's owner: a widower */
-    0x296, 0x29C, 0, 0, 0x296, 0x298, 0x29A, 0x080C00,
+    0x296, 0x29C, 0, 0, 0x296, 0x298, 0x29A, 0x080A00,
     { 0x12, 0x14, 0x18 },              /* Potato, Egg, Herb */
     { 0x02, 0x09, 0x0A, 0x0B, 0x0C },  /* Poison Mushroom, the weeds */
     { { "Welcome! A good tool is half the work done.",
@@ -183,7 +186,7 @@ static const Suitor kSuitors[HM_SUITORS] = {
       "My dad came home happy yesterday... humming, even. Do you know why?" } },
 
   { "Shipper",                          /* the one in the vest, in charge of shipping */
-    0x270, 0x275, 0, 0, 0x270, 0x272, 0x274, 0x07D540,
+    0x270, 0x275, 0, 0, 0x270, 0x272, 0x274, 0x07D340,
     { 0x11, 0x04, 0x17 },              /* Tomato, Tropical Fruit, Large Milk */
     { 0x02, 0x09, 0x0A, 0x0B, 0x0C },  /* Poison Mushroom, the weeds */
     { { "Put it in the box before five and we'll pick it up. Simple!",
@@ -206,7 +209,7 @@ static const Suitor kSuitors[HM_SUITORS] = {
       "There's a note in the shipping box: \"Thanks for the sunset.\"" } },
 
   { "Trainee",                          /* the one with the cap, still learning the job */
-    0x276, 0x27B, 0, 0, 0x276, 0x278, 0x27A, 0x07DCC0,
+    0x276, 0x27B, 0, 0, 0x276, 0x278, 0x27A, 0x07DAC0,
     { 0x14, 0x05, 0x06 },              /* Egg, Fullmoon Berry, Cake */
     { 0x02, 0x09, 0x0A, 0x0B, 0x0C },  /* Poison Mushroom, the weeds */
     { { "I'm still learning the shipping job. I'll get it right!",

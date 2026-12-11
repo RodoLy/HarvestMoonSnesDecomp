@@ -2,6 +2,12 @@
 
 *Español abajo.*
 
+## Unreleased
+
+### Fixed
+
+- **The men's pictures in the pause menu**: on the Hearts page of the male suitors, each one showed his whole body from the chin down. Each now shows his head and shoulders, as the girls do.
+
 ## 1.5.1
 
 ### Fodder in the crop bag, stacks and hand feeding
@@ -105,6 +111,12 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar
+
+### Arreglos
+
+- **Las fotos de los hombres en el menú de pausa**: en la página de corazones de los pretendientes, cada uno salía de cuerpo entero desde la barbilla. Ahora sale su cabeza con los hombros, como las chicas.
 
 ## 1.5.1
 
