@@ -1323,7 +1323,11 @@ camera and memory never know. Three things make it work:
 - **Which side a sprite is on.** OAM keeps 9 bits of a sprite's X, 512
   positions, fewer than the columns of a 21:9 picture. PrepareOAMData also
   leaves each piece's whole X in `g_hm_oam_x`, and the drawing uses that
-  (`native_oam_latch` pairs it with the OAM that was sent).
+  (`native_oam_latch` pairs it with the OAM that was sent). The ninth bit
+  the game writes is not the X's own: it is 1 for any X outside 0-255, so
+  the two are compared that way (`PpuWideOamIs`). Compared bit by bit, a
+  person more than 256 columns outside the 256 was drawn 256 away from
+  their place, and jumped to it when the player came near.
 
 ### 5.19 The colours of the day
 
