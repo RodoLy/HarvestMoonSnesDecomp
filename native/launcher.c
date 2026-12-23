@@ -10,11 +10,13 @@
  *                 other picked with the system's file window; each is
  *                 checked (its header, its CRC) and the choice is
  *                 remembered. In the game another one starts it again.
- *   Options       window, full screen, the picture, vsync, widescreen,
- *                 sprites, volume, fast forward, language.
+ *   Options       two tabs: the screen (window, full screen, widescreen,
+ *                 the picture, vsync, sprites) and the rest (volume, fast
+ *                 forward, language, this menu at start, OPTIONS on the title).
  *   Controls      the keys and the gamepad's buttons for each SNES button,
  *                 the gamepads connected (and which one plays).
- *   Improvements  the recompilation's quality-of-life features and cheats.
+ *   Improvements  the recompilation's quality-of-life features, by theme
+ *                 (general, the farm, love and family), and cheats.
  *   Save states   (in the game) ten slots.
  * Everything is saved at once in config.ini / keybinds.ini.
  *
@@ -449,26 +451,30 @@ static void build(void)
     if (L.no_rom) add(K_ACTION, A_QUIT, T("Quit"), T("Close the program."));
     break;
   case P_OPTIONS:
+    if (L.tab[P_OPTIONS] == 0) {         /* Screen */
 #ifndef SDL_PLATFORM_ANDROID
-    toggle(V_FULLSCREEN, "Full screen", "The game over the whole screen (also F11 or Alt+Enter).");
-    choice(V_SCALE, "Window size", "How many times the console's picture the window is (when it is not full screen).",
-           6, "×1", "×2", "×3", "×4", "×5", "×6");
+      toggle(V_FULLSCREEN, "Full screen", "The game over the whole screen (also F11 or Alt+Enter).");
+      choice(V_SCALE, "Window size", "How many times the console's picture the window is (when it is not full screen).",
+             6, "×1", "×2", "×3", "×4", "×5", "×6");
 #endif
-    widescreen_choice();
-    choice(V_PICTURE, "Picture", "Sharp: as large as the window allows, with no uneven pixels. Exact: whole multiples only, with a border. Smooth: the pixels' edges rounded, for a softer picture (it goes with any filter).",
-           3, T("Sharp"), T("Exact pixels"), T("Smooth"));
-    choice(V_FILTER, "Filter", "The look of an old TV. Scanlines: dark lines between the picture's rows. CRT: the lines plus the screen's red, green and blue stripes and its rounded glow. Green: four shades of green, as on the first handheld screens.",
-           4, T("Off"), T("Scanlines"), T("CRT"), T("Green"));
-    toggle(V_VSYNC, "Vertical sync", "Frames follow the screen's refresh (smoothest on 60 Hz screens). Turned off by itself if the screen cannot keep up.");
-    choice(V_SPRITES, "Sprites", "Without limit: no flicker when many things share a line. Console: its limit of 32 sprites a line, as on the SNES.",
-           2, T("Without limit"), T("As the console"));
-    add(K_SLIDER, V_VOLUME, T("Volume"), T("The sound's volume."))->n = 10;
-    choice(V_FF, "Fast forward (Tab)", "How fast the game goes while Tab (or the gamepad's right trigger) is held. The music speeds up with it.",
-           4, "×2", "×3", "×4", "×6");
-    choice(V_LANG, "Language", "The language of these menus and of the pause menu (the game's own text is the ROM's).",
-           3, "English", "Español", "Italiano");
-    toggle(V_SHOWLAUNCHER, "Show this menu at start", "Off: the game starts at once with the chosen ROM (this menu is still on Escape).");
-    add(K_ACTION, A_DEFAULT_OPTIONS, T("Default options"), T("Put every option on this page back as it first was."));
+      widescreen_choice();
+      choice(V_PICTURE, "Picture", "Sharp: as large as the window allows, with no uneven pixels. Exact: whole multiples only, with a border. Smooth: the pixels' edges rounded, for a softer picture (it goes with any filter).",
+             3, T("Sharp"), T("Exact pixels"), T("Smooth"));
+      choice(V_FILTER, "Filter", "The look of an old TV. Scanlines: dark lines between the picture's rows. CRT: the lines plus the screen's red, green and blue stripes and its rounded glow. Green: four shades of green, as on the first handheld screens.",
+             4, T("Off"), T("Scanlines"), T("CRT"), T("Green"));
+      toggle(V_VSYNC, "Vertical sync", "Frames follow the screen's refresh (smoothest on 60 Hz screens). Turned off by itself if the screen cannot keep up.");
+      choice(V_SPRITES, "Sprites", "Without limit: no flicker when many things share a line. Console: its limit of 32 sprites a line, as on the SNES.",
+             2, T("Without limit"), T("As the console"));
+    } else {                             /* General */
+      add(K_SLIDER, V_VOLUME, T("Volume"), T("The sound's volume."))->n = 10;
+      choice(V_FF, "Fast forward (Tab)", "How fast the game goes while Tab (or the gamepad's right trigger) is held. The music speeds up with it.",
+             4, "×2", "×3", "×4", "×6");
+      choice(V_LANG, "Language", "The language of these menus and of the pause menu (the game's own text is the ROM's).",
+             3, "English", "Español", "Italiano");
+      toggle(V_SHOWLAUNCHER, "Show this menu at start", "Off: the game starts at once with the chosen ROM (this menu is still on Escape).");
+      toggle(V_TITLEOPT, "OPTIONS on the title screen", "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens this options menu.");
+      add(K_ACTION, A_DEFAULT_OPTIONS, T("Default options"), T("Put the options of both tabs back as they first were (the language stays)."));
+    }
     break;
   case P_CONTROLS:
     if (L.tab[P_CONTROLS] == 0) {
@@ -505,26 +511,27 @@ static void build(void)
     }
     break;
   case P_MODS:
-    if (L.tab[P_MODS] == 0) {
+    /* by theme, each tab short enough to show whole (page_rows()) */
+    if (L.tab[P_MODS] == 0) {            /* General */
       toggle(V_FASTTEXT, "Fast text", "Dialogue is written 4 times faster, as if you held A all the time.");
       choice(V_DAYLEN, "Longer days", "The game clock runs slower. Normally a day (6:00 to 18:00) lasts 3 real minutes.",
              5, T("Off"), T("1.5x (4.5 minutes)"), T("2x (6 minutes)"), T("3x (9 minutes)"), T("4x (12 minutes)"));
+      toggle(V_ENDLESS, "Endless game", "The game no longer stops after Year 3: you watch the ending, then wake up on Summer 30 and keep farming through Year 4, 5 and beyond.");
       toggle(V_PAUSE, "Pause menu (Harvest Moon 64 style)", "M key or right-stick click (R3): tools, the girls' hearts and your farm's status. The game is paused while it is open.");
       { Item *bag = add(K_TOGGLE, V_BAG, T("Crop bag"), c->pause_menu
           ? T("Part of the pause menu. Q (left trigger, middle mouse button): what you carry goes into the bag, 9 places of up to 10 of a kind; with free hands, one comes out of the place marked in the menu's Inventory tab (the last one if none). Held a second at the shipping box, it ships that place, all of it, one by one (X in the menu does too).")
           : T("Part of the pause menu: turn the pause menu on first."));
         bag->dim = !c->pause_menu; }
-      toggle(V_HANDFEED, "Hand feeding", "In the barn, with fodder from the silo in your hands, press A facing a grown cow: she eats it from your hand and is fed for the day; her trough stays empty.");
-      toggle(V_TITLEOPT, "OPTIONS on the title screen", "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens this options menu.");
-      toggle(V_ENDLESS, "Endless game", "The game no longer stops after Year 3: you watch the ending, then wake up on Summer 30 and keep farming through Year 4, 5 and beyond.");
+    } else if (L.tab[P_MODS] == 1) {     /* Farm */
       toggle(V_CROPS, "Walk through crops", "Crops on the farm no longer block your way, so you can reach the middle of a 3x3 patch to water it. They sway as you pass.");
+      toggle(V_SEEDS, "One seed at a time", "A seed bag is 9 seeds: each use sows only the tile in front of you, in any order you like. The bag and the stamina go at the 9th seed.");
+      toggle(V_HANDFEED, "Hand feeding", "In the barn, with fodder from the silo in your hands, press A facing a grown cow: she eats it from your hand and is fed for the day; her trough stays empty.");
+    } else if (L.tab[P_MODS] == 2) {     /* Love and family */
       toggle(V_WIFE, "Your wife helps", "Married, with her ten hearts: talk to her twice in a day and she offers to help on the farm for a day, three or a week. Mornings, she feeds the animals and waters the crops (half of the work at most), then goes to her own midday chores.");
+      toggle(V_CLOTHES, "Her old clothes some days", "Married: some days (one in two) your wife wears the clothes she wore before the wedding, wherever she is.");
       toggle(V_GODDESS, "The Goddess of Spring", "Throw something into her small pond on the mountain: the first offering each day raises her hearts by what it is worth, and her favourites, the dear things, much more. With her ten hearts and the house built up, a Golden Feather (sold for 5,000 G by the Blue Feather's seller, on Sundays in town) shown at her pond may get a yes, and a week later the wedding is in front of the church, with the Harvest Sprites as guests. Her hearts are in the pause menu.");
       toggle(V_SUITORS, "Male suitors", "Five men of the town can be courted as the girls are: Eve's fan, a carpenter, Ann's father and the two shipping workers. Talk to them and give them things; at five hearts someone comes to the farm with his heart event; ask him to dance at the festivals; at ten hearts show him the Blue Feather. Then the wedding, his days on the farm, a baby brought by the Harvest Sprites, and the ending with him.");
-      toggle(V_CLOTHES, "Her old clothes some days", "Married: some days (one in two) your wife wears the clothes she wore before the wedding, wherever she is.");
-      toggle(V_SEEDS, "One seed at a time", "A seed bag is 9 seeds: each use sows only the tile in front of you, in any order you like. The bag and the stamina go at the 9th seed.");
-      widescreen_choice();
-    } else {
+    } else {                             /* Cheats */
       toggle(V_MONEY, "Infinite money", "Keeps your money at the most the game allows: 9,999,990 G.");
       toggle(V_STAMINA, "Infinite stamina", "Your stamina is always topped up: you never get tired.");
       toggle(V_CLOCK, "Stop the clock", "Time does not pass during the day. Going to bed still moves on to the next day.");
@@ -675,7 +682,7 @@ static void activate(Item *it, int dir)
     Config *c = &g_cfg;
     c->fullscreen = d.fullscreen; c->scale = d.scale; c->exact_pixels = d.exact_pixels; c->smooth = d.smooth; c->filter = d.filter; c->vsync = d.vsync;
     c->widescreen = d.widescreen; c->sprite_limits = d.sprite_limits; c->volume = d.volume; c->ff_speed = d.ff_speed;
-    c->show_launcher = d.show_launcher;
+    c->show_launcher = d.show_launcher; c->title_options = d.title_options;
     host_apply_video(); host_apply_sound(); config_save();
     host_toast(T("Options back to their defaults."));
     return;
@@ -746,7 +753,15 @@ static void capture(const UiInput *in)
   }
 }
 
-static int page_tabs(int page) { return page == P_CONTROLS ? 3 : page == P_MODS || page == P_STATES ? 2 : 0; }
+static int page_tabs(int page)
+{
+  return page == P_MODS ? 4 : page == P_CONTROLS ? 3 : page == P_OPTIONS || page == P_STATES ? 2 : 0;
+}
+
+/* the rows a page's list shows: as many as its longest tab has, so that its
+ * text box gets the rest of the screen (the improvements' texts are long);
+ * 0, all that fit (the lists that scroll: ROMs, controls, mods, states) */
+static int page_rows(int page) { return page == P_MODS ? 6 : page == P_OPTIONS ? 7 : 0; }
 
 /* the new-version banner: only on the start screen's main page (where the
  * free space under the menu is; in the game the menu is longer), and not
@@ -913,11 +928,18 @@ static const char *nav_hint(void)
   return line;
 }
 
+/* where the list of a page with tabs ends; the text box starts below it */
+static int list_bottom(void)
+{
+  int rows = page_rows(L.page);
+  return rows ? 38 + 10 + rows * 14 : 174;
+}
+
 static void textbox(const char *desc, const char *hint)
 {
-  int x = s_ox + 4;
-  ui_frame(x, 176, 248, 44, C_PAPER);
-  if (desc) ui_text_wrap(UI_SMALL, x + 9, 188, 230, 9, 3, desc, C_INK);
+  int x = s_ox + 4, y = list_bottom() + 2, h = 220 - y;
+  ui_frame(x, y, 248, h, C_PAPER);
+  if (desc) ui_text_wrap(UI_SMALL, x + 9, y + 12, 230, 9, (h - 17) / 9, desc, C_INK);
   if (hint) ui_text(UI_SMALL, x + 9, 215, hint, C_INK_SOFT);
   for (int j = 0; j < 3; j++) ui_hline(x + 237 + j, 211 + j, 5 - 2 * j, C_WOOD_DARK);
 }
@@ -1010,7 +1032,8 @@ static void draw_header(const char *title, int tabs, const char *const *names)
     tx += w + 2;
   }
   const char *h = T("L / R  tabs");
-  ui_text_sh(UI_SMALL, x + 244 - ui_text_w(UI_SMALL, h), 35, h, C_CREAM);
+  int hx = x + 244 - ui_text_w(UI_SMALL, h);
+  if (hx > tx) ui_text_sh(UI_SMALL, hx, 35, h, C_CREAM);
 }
 
 static void draw_value(const Item *it, int rx, int ry, bool sel)
@@ -1063,7 +1086,7 @@ static void draw_value(const Item *it, int rx, int ry, bool sel)
 
 static void draw_list(int top)
 {
-  int x = s_ox + 4, w = 248, h = 174 - top;
+  int x = s_ox + 4, w = 248, h = list_bottom() - top;
   ui_frame(x, top, w, h, C_PAPER);
   int rh = 14, vis = (h - 10) / rh;
   int *sel = &L.sel[L.page], *scroll = &L.scroll[L.page];
@@ -1238,7 +1261,12 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
                    : T("First time: choose your own copy of Harvest Moon (USA, Europe or Japan). It is checked and remembered; next time the game opens with it."), hint);
     break;
   }
-  case P_OPTIONS: draw_header(T("Options"), 0, NULL); draw_list(28); break;
+  case P_OPTIONS: {
+    const char *tabs[2] = { T("Screen"), T("General") };
+    draw_header(T("Options"), 2, tabs);
+    draw_list(38);
+    break;
+  }
   case P_CONTROLS: {
     const char *tabs[3] = { T("Keyboard"), T("Gamepad"), T("Touch") };
     draw_header(T("Controls"), 3, tabs);
@@ -1246,8 +1274,8 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
     break;
   }
   case P_MODS: {
-    const char *tabs[2] = { T("Quality of life"), T("Cheats") };
-    draw_header(T("Improvements"), 2, tabs);
+    const char *tabs[4] = { T("General"), T("Farm"), T("Love and family"), T("Cheats") };
+    draw_header(T("Improvements"), 4, tabs);
     draw_list(38);
     break;
   }

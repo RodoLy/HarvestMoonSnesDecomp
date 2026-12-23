@@ -2018,7 +2018,11 @@ With every routine rewritten, the game runs without the recompiled code
 - **Around the game.** `launcher.c` (Change ROM, Options, Controls,
   Improvements, Save states) and `pause.c` (the pause menu) are drawn on a
   256x224 canvas (`ui.c`) and run inside `g_hm_frame_hook`: the game stands
-  still at a frame's end while the sound chip goes on playing. `mods.c` is
+  still at a frame's end while the sound chip goes on playing. Options
+  (Screen, General) and Improvements (General, Farm, Love and family,
+  Cheats) are in tabs short enough to show whole: a new option goes in the
+  tab of its theme in `build()`, and `page_rows()` says how many rows the
+  longest one has (the text box takes the rest). `mods.c` is
   the recompilation's improvements; they touch the WRAM between frames,
   only with values the game itself writes, plus three hooks in the C
   (`g_hm_oam_right/left` in PrepareOAMData for widescreen, see 5.18; `g_hm_no_ending`
