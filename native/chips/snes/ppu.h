@@ -325,6 +325,13 @@ struct Ppu {
   // Games publish per NMI via PpuWsSetOamRightHints. 1 bit per OAM slot.
   uint8_t wsOamRightHintStrict;
   uint8_t wsOamRightHint[16];
+  /* Host-only: the whole screen X of each of the 128 sprites, as the game
+   * worked it out before cutting it to OAM's 9 bits (NULL: none). With
+   * margins over 128 a side, a 9-bit X alone does not say which side it is
+   * on. Used for the sprites whose low 9 bits agree with OAM's. Every sprite
+   * is then drawn wsOamShift to the left (a camera moved for the drawing). */
+  const int16_t *wsOamX;
+  int16_t wsOamShift;
   /* Host-only temporal classifier for unhinted left-margin OBJ. It lets a
    * game-authored sprite keep moving through the widened margin, then parks it
    * again after its X stops changing for a few frames. */
@@ -391,6 +398,10 @@ struct Ppu {
 #define SPRITE_PRIO_TO_PRIO_HI(prio) ((prio) * 4 + 2)
 
 void PpuSetExtraObjects(Ppu *ppu, const PpuExtraObject *objects, size_t count);
+/* the sprites' whole screen X (128 of them, or NULL) and how far left they
+ * are all drawn; see wsOamX */
+void PpuSetWideOam(Ppu *ppu, const int16_t *x, int shift);
+int PpuOamX(const Ppu *ppu, int slot);
 /* Shared by the PPU and title renderers. Existing native objects must publish
  * order=(((slot-first_slot)&127)<<32), transparent pixels UINT64_MAX, and colors=0. x0 is the
  * screen coordinate of array element zero. Returns whether a pixel was added. */

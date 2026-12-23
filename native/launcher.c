@@ -320,6 +320,13 @@ static Item *choice(int id, const char *label, const char *desc, int n, ...)
   return it;
 }
 
+/* the picture's shape, in Options and in Improvements */
+static void widescreen_choice(void)
+{
+  choice(V_WIDESCREEN, "Widescreen", "Shows more of the map at the sides instead of black bars, in the shape you choose: your screen's or another one. Small rooms keep their size, in the middle.",
+         WIDE_COUNT, T("Off"), T("As the screen"), "16:10", "16:9", "21:9", "32:9");
+}
+
 static const char *key_name(SDL_Scancode k)
 {
   switch (k) {
@@ -447,12 +454,12 @@ static void build(void)
     choice(V_SCALE, "Window size", "How many times the console's picture the window is (when it is not full screen).",
            6, "×1", "×2", "×3", "×4", "×5", "×6");
 #endif
+    widescreen_choice();
     choice(V_PICTURE, "Picture", "Sharp: as large as the window allows, with no uneven pixels. Exact: whole multiples only, with a border. Smooth: the pixels' edges rounded, for a softer picture (it goes with any filter).",
            3, T("Sharp"), T("Exact pixels"), T("Smooth"));
     choice(V_FILTER, "Filter", "The look of an old TV. Scanlines: dark lines between the picture's rows. CRT: the lines plus the screen's red, green and blue stripes and its rounded glow. Green: four shades of green, as on the first handheld screens.",
            4, T("Off"), T("Scanlines"), T("CRT"), T("Green"));
     toggle(V_VSYNC, "Vertical sync", "Frames follow the screen's refresh (smoothest on 60 Hz screens). Turned off by itself if the screen cannot keep up.");
-    toggle(V_WIDESCREEN, "Widescreen", "Shows more of the map at the sides instead of black bars, as wide as your screen. At a map's edge and in small rooms it looks like the original (4:3).");
     choice(V_SPRITES, "Sprites", "Without limit: no flicker when many things share a line. Console: its limit of 32 sprites a line, as on the SNES.",
            2, T("Without limit"), T("As the console"));
     add(K_SLIDER, V_VOLUME, T("Volume"), T("The sound's volume."))->n = 10;
@@ -516,7 +523,7 @@ static void build(void)
       toggle(V_SUITORS, "Male suitors", "Five men of the town can be courted as the girls are: Eve's fan, a carpenter, Ann's father and the two shipping workers. Talk to them and give them things; at five hearts someone comes to the farm with his heart event; ask him to dance at the festivals; at ten hearts show him the Blue Feather. Then the wedding, his days on the farm, a baby brought by the Harvest Sprites, and the ending with him.");
       toggle(V_CLOTHES, "Her old clothes some days", "Married: some days (one in two) your wife wears the clothes she wore before the wedding, wherever she is.");
       toggle(V_SEEDS, "One seed at a time", "A seed bag is 9 seeds: each use sows only the tile in front of you, in any order you like. The bag and the stamina go at the 9th seed.");
-      toggle(V_WIDESCREEN, "Widescreen", "Shows more of the map at the sides instead of black bars, as wide as your screen. At a map's edge and in small rooms it looks like the original (4:3).");
+      widescreen_choice();
     } else {
       toggle(V_MONEY, "Infinite money", "Keeps your money at the most the game allows: 9,999,990 G.");
       toggle(V_STAMINA, "Infinite stamina", "Your stamina is always topped up: you never get tired.");

@@ -17,13 +17,16 @@ extern const ButtonInfo kButtons[NBUTTONS];
 
 enum { WEATHER_STOCK, WEATHER_SUNNY, WEATHER_RAIN, WEATHER_NO_STORMS };
 
+/* the picture's shape (Options > Widescreen); the numbers are config.ini's */
+enum { WIDE_OFF, WIDE_SCREEN /* the screen's own */, WIDE_16_10, WIDE_16_9, WIDE_21_9, WIDE_32_9, WIDE_COUNT };
 typedef struct {
   /* games */
   char rom[1024];                    /* the one to play */
   char games[MAX_GAMES][1024];       /* more ROM files picked by hand */
   int ngames;
   /* video and sound */
-  bool fullscreen, vsync, sprite_limits, widescreen, exact_pixels, smooth;
+  bool fullscreen, vsync, sprite_limits, exact_pixels, smooth;
+  int widescreen;                    /* WIDE_...: the picture's shape */
   int scale;                         /* window: 1..6 times the picture */
   int filter;                        /* the picture's look: 0 plain, 1 scanlines, 2 CRT, 3 green (smooth pixels: `smooth`) */
   int volume;                        /* 0..100 */

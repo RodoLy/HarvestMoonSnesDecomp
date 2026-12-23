@@ -97,8 +97,10 @@ game paused. In English, Spanish and Italian.
 
 ### Widescreen
 
-More of the map at the sides instead of black bars, as wide as your screen
-(16:9 or 16:10), the start screens included.
+More of the map at the sides instead of black bars, in the shape you choose
+in Options: your screen's own, 16:10, 16:9 or **ultrawide** (21:9 as in
+3440×1440 and 5120×2160, and 32:9), the start screens included. The view
+stops at the map's edges, and small rooms keep their size, in the middle.
 
 | Original (4:3) | Widescreen |
 |---|---|

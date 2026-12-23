@@ -1304,6 +1304,27 @@ $090D say where the player is on the screen.
   the camera; bit 2, **the clouds**: they move with the camera and every
   10 frames drift one pixel to the right and one up.
 
+**Wide pictures (native build, `mods.c` "Widescreen").** The picture chip
+draws up to 272 more columns on each side of the 256; how many, the shape
+chosen in Options says: the screen's own or a fixed one (16:9 = 71,
+21:9 = 140, 32:9 = 270). The game's own
+camera and memory never know. Three things make it work:
+
+- **The view stops at the map's edges.** The game stops its camera where
+  the *256* reach the edge, so a wider view centred on it would show past
+  it. Near an edge the drawing uses its own camera, moved toward the
+  middle of the map (`mods_ws_shift`): BG1, BG2 when it follows the camera,
+  and the sprites are all drawn with it. A map narrower than the view is
+  centred, with black beside it.
+- **The columns video memory has not got.** The window holds 128 pixels
+  past each side of the 256, and 21:9 needs more: those tiles are read
+  from the whole map at `$7E:2000` (`mods_ws_map`, `WsShadowSetMap`), a row
+  of which is 32 tiles x $0181.
+- **Which side a sprite is on.** OAM keeps 9 bits of a sprite's X, 512
+  positions, fewer than the columns of a 21:9 picture. PrepareOAMData also
+  leaves each piece's whole X in `g_hm_oam_x`, and the drawing uses that
+  (`native_oam_latch` pairs it with the OAM that was sent).
+
 ### 5.19 The colours of the day
 
 The SNES has 256 colours on screen at a time (the **palette**, kept in the
@@ -1996,7 +2017,7 @@ With every routine rewritten, the game runs without the recompiled code
   still at a frame's end while the sound chip goes on playing. `mods.c` is
   the recompilation's improvements; they touch the WRAM between frames,
   only with values the game itself writes, plus three hooks in the C
-  (`g_hm_oam_right/left` in PrepareOAMData for widescreen, `g_hm_no_ending`
+  (`g_hm_oam_right/left` in PrepareOAMData for widescreen, see 5.18; `g_hm_no_ending`
   in MapEvent_PlayerHouse for the endless game, `g_hm_year_suffix` in DrawSaveFileLine
   for "4th", "5th"...) whose defaults are the ROM's, so the checker sees no
   difference.

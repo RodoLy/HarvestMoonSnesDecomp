@@ -65,7 +65,7 @@ void config_defaults(Config *c)
   c->vsync = true; c->scale = 3; c->volume = 100; c->ff_speed = 3; c->show_launcher = true;
   /* every improvement starts off: the game as the console runs it, and the
    * player turns on what they like (Improvements, Options) */
-  c->widescreen = false;
+  c->widescreen = WIDE_OFF;
   c->pause_menu = false; c->title_options = false; c->endless = false; c->walk_crops = false; c->single_seed = false; c->mouse = false; c->crop_bag = false; c->hand_feed = false;
   c->wife_help = false; c->wife_clothes = false;
   c->day_length = 0;
@@ -166,7 +166,7 @@ void config_load(void)
         else if (!strcmp(k, "scale")) { c->scale = atoi(v); if (c->scale < 1 || c->scale > 6) c->scale = 3; }
         else if (!strcmp(k, "vsync")) c->vsync = yes(v);
         else if (!strcmp(k, "spritelimits")) c->sprite_limits = yes(v);
-        else if (!strcmp(k, "widescreen")) c->widescreen = yes(v);
+        else if (!strcmp(k, "widescreen")) { int n = atoi(v); c->widescreen = n > WIDE_SCREEN && n < WIDE_COUNT ? n : yes(v) ? WIDE_SCREEN : WIDE_OFF; }
         else if (!strcmp(k, "exactpixels")) c->exact_pixels = yes(v);
         else if (!strcmp(k, "filter")) { c->filter = atoi(v); if (c->filter == 4) { c->filter = 0; c->smooth = true; } if (c->filter < 0 || c->filter > 3) c->filter = 0; }
         else if (!strcmp(k, "smoothpixels")) c->smooth = yes(v);
@@ -233,7 +233,7 @@ void config_save(void)
             c->language, c->show_launcher, c->ff_speed, c->last_seen_version);
     fprintf(f, "[Games]\nRom = %s\n", c->rom);
     for (int i = 0; i < c->ngames; i++) fprintf(f, "Game%d = %s\n", i + 1, c->games[i]);
-    fprintf(f, "\n[Video]\nFullscreen = %d\nScale = %d\nVSync = %d\nSpriteLimits = %d\nWidescreen = %d\nExactPixels = %d\nSmoothPixels = %d\n# Filter: 0 none, 1 scanlines, 2 CRT, 3 green\nFilter = %d\n\n",
+    fprintf(f, "\n[Video]\nFullscreen = %d\nScale = %d\nVSync = %d\nSpriteLimits = %d\n# Widescreen: 0 off, 1 the screen's shape, 2 16:10, 3 16:9, 4 21:9, 5 32:9\nWidescreen = %d\nExactPixels = %d\nSmoothPixels = %d\n# Filter: 0 none, 1 scanlines, 2 CRT, 3 green\nFilter = %d\n\n",
             c->fullscreen, c->scale, c->vsync, c->sprite_limits, c->widescreen, c->exact_pixels, c->smooth, c->filter);
     fprintf(f, "[Sound]\nVolume = %d\n\n", c->volume);
     fprintf(f, "[Improvements]\nFastText = %d\nDayLength = %d\nPauseMenu = %d\nTitleOptions = %d\nEndless = %d\nWalkThroughCrops = %d\nOneSeedAtATime = %d\nMouseControls = %d\nCropBag = %d\nHandFeeding = %d\nWifeHelps = %d\nWifeOldClothes = %d\nHarvestGoddess = %d\nMaleSuitors = %d\n\n",

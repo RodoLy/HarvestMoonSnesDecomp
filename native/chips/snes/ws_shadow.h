@@ -179,6 +179,21 @@ uint16_t WsShadowTile(int layer, int screenX, uint32_t wrappedY,
                       uint16_t realTile);
 bool WsShadowLayerActive(int layer);
 
+/* A layer whose whole tilemap is in the game's memory, while video memory
+ * holds only a ring of it around the camera: the columns of the picture
+ * outside [ring_x0, ring_x1) take their tiles from there. entries: one word
+ * a tile, `stride` tiles a row, cols x rows of them; world_x: the map's
+ * pixel at the picture's column 0. Past the map: `blank`. For 8x8 tiles.
+ * NULL: off. It wins over everything above. */
+typedef struct WsShadowMap {
+  const uint8_t *entries;
+  int cols, rows, stride;
+  int world_x;
+  int ring_x0, ring_x1;
+  uint16_t blank;
+} WsShadowMap;
+void WsShadowSetMap(int layer, const WsShadowMap *map);
+
 /* Latched world/scroll origins for margin pixel-phase (must match tile keys). */
 uint32_t WsShadowWorldX(int layer);
 uint32_t WsShadowWorldY(int layer);

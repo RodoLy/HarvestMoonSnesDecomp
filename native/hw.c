@@ -21,6 +21,8 @@
 
 #include "snes.h"
 #include "ppu.h"
+#include "ws_shadow.h"
+#include "hm_ram.h"
 #include "dma.h"
 #include "apu.h"
 #include "dsp.h"
@@ -254,6 +256,33 @@ void native_set_pads(uint16_t pad1, uint16_t pad2) { s_pad[0] = pad1; s_pad[1] =
  * then the 256 are in the middle and `left` / `right` columns of the
  * margins are drawn (the rest of them black). Then the vertical blank's
  * own work. */
+/* The sprites' whole X (g_hm_oam_x, PrepareOAMData), as they were when the
+ * picture chip's own list was sent: the game prepares the next frame's list
+ * before this one is drawn, and sends it right after (the NMI). */
+static int16_t s_oam_x[128], s_oam_x_next[128];
+static uint32_t s_oam_sent;
+void native_oam_latch(void)
+{
+  if (g_ppu->oamWriteCount != s_oam_sent) memcpy(s_oam_x, s_oam_x_next, sizeof s_oam_x);
+  s_oam_sent = g_ppu->oamWriteCount;
+  memcpy(s_oam_x_next, g_hm_oam_x, sizeof s_oam_x_next);
+  PpuSetWideOam(g_ppu, s_oam_x, 0);
+}
+/* The map's columns past video memory's ring: 120 pixels beyond each side of
+ * the game's 256 (the ring's 128, less the tile being replaced) come from it,
+ * the rest from the map in WRAM. shift: the drawing's camera. */
+static void wide_map(int shift)
+{
+  int cols, rows;
+  const uint8_t *map = mods_ws_map(&cols, &rows);
+  if (!map) { WsShadowSetMap(0, NULL); return; }
+  int cam = (int16_t)hm_rd16(g_ram, HM_CAM_X), c = (cam & ~0x3ff) | (g_ppu->hScroll[0] & 0x3ff);
+  if (c - cam > 512) c -= 1024;
+  else if (cam - c > 512) c += 1024;
+  WsShadowMap m = { .entries = map, .cols = cols, .rows = rows, .stride = cols, .world_x = c + shift,
+                    .ring_x0 = -120 - shift, .ring_x1 = 256 + 120 - 8 - shift };
+  WsShadowSetMap(0, &m);
+}
 void native_draw_frame(uint8_t *pixels, int field_w, int left, int right)
 {
   int budget = (field_w - 256) / 2;
@@ -269,8 +298,11 @@ void native_draw_frame(uint8_t *pixels, int field_w, int left, int right)
       for (int x = 0; x < budget - left; x++) row[x] = 0;
       for (int x = budget + 256 + right; x < field_w; x++) row[x] = 0;
     }
+    wide_map(mods_ws_shift(NULL));
     if (left || right) PpuSetWidescreenLayerClamp(g_ppu, mods_ws_clamp());   /* kept in the 256: BG3 (the text, the clock), more on some screens */
     PpuSetWidescreenLayerMirror(g_ppu, (left || right) ? mods_ws_mirror() : 0);   /* margins reflected from the picture */
+  } else {
+    WsShadowSetMap(0, NULL);                        /* turned off while playing: none of the wide view's map */
   }
   Dma *dma = g_snes->dma;
   dma_startDma(dma, g_snesrecomp_last_hdmaen, true);
@@ -279,6 +311,11 @@ void native_draw_frame(uint8_t *pixels, int field_w, int left, int right)
   /* a panorama drawn with its camera kept inside it (mods_ws_bg1_camera);
    * the game's own scroll is put back afterwards */
   int lo, hi, keep = -1;
+  /* the wide view's camera: BG1, BG2 if it goes with it, and the sprites */
+  bool bg2 = false;
+  int shift = budget ? mods_ws_shift(&bg2) : 0;
+  uint16_t scroll[2] = { g_ppu->hScroll[0], g_ppu->hScroll[1] };
+  PpuSetWideOam(g_ppu, budget ? s_oam_x : NULL, shift);
   if (budget && (left || right) && mods_ws_bg1_camera(&lo, &hi)) {
     keep = g_ppu->hScroll[0];
     int hs = keep & 0x1FF;
@@ -286,12 +323,17 @@ void native_draw_frame(uint8_t *pixels, int field_w, int left, int right)
     if (hs > hi) hs = hi;
     g_ppu->hScroll[0] = (uint16_t)((keep & ~0x1FF) | hs);
   }
+  if (shift) {
+    g_ppu->hScroll[0] = (uint16_t)((g_ppu->hScroll[0] + shift) & 0x3FF);
+    if (bg2) g_ppu->hScroll[1] = (uint16_t)((g_ppu->hScroll[1] + shift) & 0x3FF);
+  }
   for (int line = 1; line <= 224; line++) {
     g_snes->vPos = (uint16_t)line;
     ppu_runLine(g_ppu, line);
     dma_doHdma(dma);
   }
   if (keep >= 0) g_ppu->hScroll[0] = (uint16_t)keep;
+  if (shift) { g_ppu->hScroll[0] = scroll[0]; g_ppu->hScroll[1] = scroll[1]; }
   g_snes->vPos = 225;
   ppu_checkOverscan(g_ppu);
   ppu_handleVblank(g_ppu);

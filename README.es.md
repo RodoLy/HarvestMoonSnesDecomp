@@ -99,8 +99,11 @@ el juego queda en pausa. En inglés, español e italiano.
 
 ### Pantalla ancha
 
-Más mapa a los lados en vez de franjas negras, tan ancho como tu pantalla
-(16:9 o 16:10), también en las pantallas de inicio.
+Más mapa a los lados en vez de franjas negras, con la forma que elijas en
+Opciones: la de tu pantalla, 16:10, 16:9 o **ultra ancha** (21:9, como
+3440×1440 y 5120×2160, y 32:9), también en las pantallas de inicio. La
+vista se detiene en los bordes del mapa y los cuartos pequeños quedan de
+su tamaño, en el centro.
 
 | Original (4:3) | Pantalla ancha |
 |---|---|

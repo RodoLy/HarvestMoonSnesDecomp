@@ -954,6 +954,28 @@ static void screen_shape(SDL_DisplayID d)
   int tw, th; const char *e = getenv("HM_TEST_WINDOW");             /* tests: a phone's shape */
   if (e && sscanf(e, "%dx%d", &tw, &th) == 2 && th > 0) mods_screen_aspect((float)tw / (float)th);
 }
+/* a window of the size asked for, or as much of it as the screen has room
+ * for, in the same shape (32:9 at x3 is 2388 pixels wide) */
+static void window_fit(int *w, int *h)
+{
+  SDL_Rect r;
+  if (!SDL_GetDisplayUsableBounds(s_window ? SDL_GetDisplayForWindow(s_window) : SDL_GetPrimaryDisplay(), &r)) return;
+  int t = 32, l = 8, b = 8, rt = 8;                /* the window's frame, before there is one */
+  if (s_window) SDL_GetWindowBordersSize(s_window, &t, &l, &b, &rt);
+  float f = SDL_min((float)(r.w - l - rt) / (float)*w, (float)(r.h - t - b) / (float)*h);
+  if (f > 0 && f < 1) { *w = (int)((float)*w * f); *h = (int)((float)*h * f); }
+}
+static void window_resize(int w, int h)
+{
+  window_fit(&w, &h);
+  SDL_SetWindowSize(s_window, w, h);
+  SDL_Rect r; int x, y, t = 0, l = 0, b = 0, rt = 0;
+  if (!SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(s_window), &r) || !SDL_GetWindowPosition(s_window, &x, &y)) return;
+  SDL_GetWindowBordersSize(s_window, &t, &l, &b, &rt);
+  /* grown past the screen's edge: back inside */
+  int nx = SDL_max(SDL_min(x, r.x + r.w - rt - w), r.x + l), ny = SDL_max(SDL_min(y, r.y + r.h - b - h), r.y + t);
+  if (nx != x || ny != y) SDL_SetWindowPosition(s_window, nx, ny);
+}
 void host_apply_video(void)
 {
   static int a_full = -1, a_scale = -1, a_vsync = -1, a_fw = -1;
@@ -961,7 +983,8 @@ void host_apply_video(void)
   g_cfg.fullscreen = true;                         /* a phone has no windows */
 #endif
   g_native_ppu_flags = g_cfg.sprite_limits ? (g_native_ppu_flags & ~8u) : (g_native_ppu_flags | 8u);
-  if (!s_headless && s_window) screen_shape(SDL_GetDisplayForWindow(s_window));
+  if (s_headless) screen_shape(0);                 /* only a test's shape */
+  else if (s_window) screen_shape(SDL_GetDisplayForWindow(s_window));
   int fw = s_mods ? mods_field_width() : W;
   if (s_headless) { s_fw = fw; return; }
   bool fw_changed = fw != s_fw || fw != a_fw;
@@ -972,7 +995,7 @@ void host_apply_video(void)
   }
   bool maximized = (SDL_GetWindowFlags(s_window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN)) != 0;
   if (!g_cfg.fullscreen && !maximized && (g_cfg.scale != a_scale || fw_changed) && a_fw != -1)
-    SDL_SetWindowSize(s_window, fw * g_cfg.scale, H * g_cfg.scale);
+    window_resize(fw * g_cfg.scale, H * g_cfg.scale);
   a_scale = g_cfg.scale; a_fw = fw;
   bool want = g_cfg.vsync && !s_cli_no_vsync;
   if ((int)want != a_vsync) { set_vsync(want); a_vsync = want; }
@@ -1461,6 +1484,7 @@ static void script_menu(int kind)
 /* ── The end of a frame (every NMI) ───────────────────────────────────── */
 static void end_of_frame(uint8_t *ram)
 {
+  native_oam_latch();
   if (s_mods) mods_frame(ram);
   int ml = 0, mr = 0;
   if (s_mods) mods_ws_margins(&ml, &mr);
@@ -1937,6 +1961,7 @@ int main(int argc, char **argv)
   if (script) script_load(script);
   { const char *e = getenv("HM_PPU_FLAGS"); if (e) g_native_ppu_flags = (uint32_t)strtoul(e, NULL, 0); }
   if (g_cfg.sprite_limits) g_native_ppu_flags &= ~8u;
+  if (s_headless) screen_shape(0);
   s_fw = s_mods ? mods_field_width() : W;
 
 #ifdef SDL_PLATFORM_ANDROID
@@ -1959,6 +1984,7 @@ int main(int argc, char **argv)
     SDL_WindowFlags wflags = SDL_WINDOW_RESIZABLE;
 #endif
     int win_w = s_fw * g_cfg.scale, win_h = H * g_cfg.scale;
+    window_fit(&win_w, &win_h);
     { const char *e = getenv("HM_TEST_WINDOW"); if (e) sscanf(e, "%dx%d", &win_w, &win_h); }   /* tests: a phone's shape */
     if (!SDL_CreateWindowAndRenderer("Harvest Moon", win_w, win_h, wflags,
                                      &s_window, &s_renderer)) {
@@ -1966,6 +1992,7 @@ int main(int argc, char **argv)
       return 1;
     }
     window_icon();
+    if (!g_cfg.fullscreen && !getenv("HM_TEST_WINDOW")) window_resize(s_fw * g_cfg.scale, H * g_cfg.scale);   /* its frame's size is known now: all of it on the screen */
     SDL_RaiseWindow(s_window);   /* started by another program (RecompLauncher): in front, so the pad reaches it */
     /* the pace: on a 60 Hz screen, the game at the screen's own rate (each
      * frame shown once, evenly; the sound follows, 0.16 % off at most),
