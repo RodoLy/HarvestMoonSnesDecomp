@@ -28,9 +28,10 @@ LINUX
     ./HarvestMoonNative  (or ./HarvestMoonNative /path/to/your/rom.sfc)
 
 Everything starts OFF: the game is the console's. Turn on what you like
-in the launcher (Esc): Improvements (widescreen, the Harvest Moon 64-style
-pause menu, the crop bag, your wife's help, fast text, longer days...),
-Cheats and Options.
+in the launcher (Esc). Improvements has four tabs: General (fast text, longer
+days, the Harvest Moon 64-style pause menu, the crop bag...), Farm, Love and
+family, and Cheats. Options has two: Screen (full screen, widescreen,
+filters...) and General (volume, language...).
 
 MODS: put each mod (a folder with .ips or .bps patches and a mod.ini) in
 the mods folder, then turn it on in the launcher's Mods page. How to make
@@ -76,10 +77,11 @@ LINUX
     ./HarvestMoonNative  (o ./HarvestMoonNative /ruta/a/tu/rom.sfc)
 
 Todo viene APAGADO: el juego es el de la consola. Activa lo que quieras
-en el launcher (Esc): Mejoras (pantalla ancha, menu de pausa estilo
-Harvest Moon 64, mochila de cosechas, la ayuda de tu esposa, texto
-rapido, dias mas largos...), Trucos y Opciones. El idioma se cambia en
-Options > Language.
+en el launcher (Esc). Mejoras tiene cuatro pestañas: General (texto rapido,
+dias mas largos, menu de pausa estilo Harvest Moon 64, mochila de
+cosechas...), Granja, Amor y familia, y Trucos. Opciones tiene dos: Pantalla
+(pantalla completa, pantalla ancha, filtros...) y General (volumen, idioma...).
+El idioma se cambia en Options > General > Language.
 
 MODS: pon cada mod (una carpeta con parches .ips o .bps y un mod.ini) en
 la carpeta mods y activalo en la pagina Mods del launcher. Como hacer

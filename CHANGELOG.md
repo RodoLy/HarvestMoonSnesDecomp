@@ -11,6 +11,13 @@
 - **The window never opens larger than the screen**: a size that does not fit is made as large as it can be, in the same shape.
 - **The view stops at the map's edges**, on 16:9 and 16:10 too: near an edge, the side that used to turn black now stays full of map. A map narrower than the screen is centred, and small rooms keep their size, in the middle.
 
+### The launcher, tidied up
+
+- **Improvements in four tabs by theme**: General, Farm, Love and family, and Cheats, instead of one long list. Each tab shows whole, with no scrolling.
+- **Options in two tabs**: Screen and General. *OPTIONS on the title screen* moved there from Improvements, and *Widescreen* is only there now.
+- **The explanations show whole**: the box below grew, so the long ones (the crop bag, the wife's help, the Goddess, the suitors) are no longer cut.
+- **RecompLauncher** has the same groups.
+
 ### Fixed
 
 - **The ending's credits in widescreen**: a piece of the next page of names showed at the side. They now keep the original's size.
@@ -133,6 +140,13 @@ cheats. Built on your own computer with `build.bat`.
 - **Elige la forma**: Pantalla ancha, ahora debajo de Tamaño de la ventana en Opciones (también en las opciones dentro del juego, Esc, y en RecompLauncher), ofrece la forma de tu pantalla, 16:10, 16:9, 21:9 o 32:9. Cambia al momento, también jugando, y la ventana toma esa forma. Quien ya la tenía encendida sigue con la forma de su pantalla.
 - **La ventana ya no se abre más grande que la pantalla**: un tamaño que no cabe queda tan grande como se pueda, con la misma forma.
 - **La vista se detiene en los bordes del mapa**, también en 16:9 y 16:10: cerca de un borde, el lado que antes se ponía negro ahora sigue lleno de mapa. Un mapa más angosto que la pantalla queda centrado, y los cuartos pequeños quedan de su tamaño, en el centro.
+
+### El launcher, más ordenado
+
+- **Mejoras en cuatro pestañas por tema**: General, Granja, Amor y familia, y Trucos, en vez de una lista larga. Cada pestaña se ve completa, sin bajar.
+- **Opciones en dos pestañas**: Pantalla y General. *OPTIONS en la pantalla de título* pasó ahí desde Mejoras, y *Pantalla ancha* ahora está solo ahí.
+- **Las explicaciones se leen completas**: el cuadro de abajo creció, así que las largas (la mochila, la ayuda de tu esposa, la Diosa, los pretendientes) ya no se cortan.
+- **RecompLauncher** tiene los mismos grupos.
 
 ### Arreglos
 
