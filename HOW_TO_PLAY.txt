@@ -33,6 +33,10 @@ days, the Harvest Moon 64-style pause menu, the crop bag...), Farm, Love and
 family, and Cheats. Options has two: Screen (full screen, widescreen,
 filters...) and General (volume, language...).
 
+NEW VERSIONS: when there is one, the launcher says so. Update downloads it,
+puts it in place of this one and opens it again; your diaries, save states,
+mods and options stay. On Android, confirm in Android's installer.
+
 MODS: put each mod (a folder with .ips or .bps patches and a mod.ini) in
 the mods folder, then turn it on in the launcher's Mods page. How to make
 one: mods/MODS.md.
@@ -82,6 +86,11 @@ dias mas largos, menu de pausa estilo Harvest Moon 64, mochila de
 cosechas...), Granja, Amor y familia, y Trucos. Opciones tiene dos: Pantalla
 (pantalla completa, pantalla ancha, filtros...) y General (volumen, idioma...).
 El idioma se cambia en Options > General > Language.
+
+VERSIONES NUEVAS: cuando hay una, el launcher te avisa. Actualizar la
+descarga, la pone en lugar de esta y la vuelve a abrir; tus diarios,
+estados guardados, mods y opciones se quedan. En Android, confirma en el
+instalador de Android.
 
 MODS: pon cada mod (una carpeta con parches .ips o .bps y un mod.ini) en
 la carpeta mods y activalo en la pagina Mods del launcher. Como hacer

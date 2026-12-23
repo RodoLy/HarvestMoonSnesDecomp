@@ -397,6 +397,7 @@ $80:9553), cuya cuenta lo incluía (56,14 % → 56,10 %).
 | `native/mods.c` | las mejoras de la recompilación: trucos, texto rápido, días largos, OPTIONS en el título, pantalla ancha, juego sin fin |
 | `native/pause.c` | el menú de pausa estilo Harvest Moon 64 |
 | `native/ui.c`, `native/i18n.c`, `native/config.c` | el dibujo de los menús, los textos en español / inglés / italiano, `config.ini` y `keybinds.ini` |
+| `native/update.c`, `native/net.c` | la versión nueva: preguntar a GitHub, descargarla y ponerla en su lugar; las novedades |
 
 ---
 
@@ -1344,6 +1345,32 @@ queda corrido. $090B / $090D dicen dónde está el jugador en la pantalla.
   cámara; bit 2, **las nubes**: se mueven con la cámara y cada 10 cuadros
   se corren un píxel a la derecha y uno hacia arriba.
 
+**Imagen ancha (versión nativa, `mods.c` "Widescreen").** El chip de
+imagen dibuja hasta 272 columnas más a cada lado de las 256; cuántas, lo
+dice la forma elegida en Opciones: la de la pantalla o una fija (16:9 = 71,
+21:9 = 140, 32:9 = 270). La cámara y la memoria del juego nunca se
+enteran. Tres cosas lo hacen posible:
+
+- **La vista se detiene en los bordes del mapa.** El juego detiene su
+  cámara donde las *256* llegan al borde, así que una vista más ancha
+  centrada en ella enseñaría lo de afuera. Cerca de un borde el dibujo usa
+  su propia cámara, corrida hacia el centro del mapa (`mods_ws_shift`): con
+  ella se dibujan BG1, BG2 cuando sigue a la cámara, y los sprites. Un mapa
+  más angosto que la vista queda centrado, con negro a los lados.
+- **Las columnas que la memoria de video no tiene.** La ventana guarda 128
+  píxeles más allá de cada lado de las 256, y 21:9 pide más: esos tiles se
+  leen del mapa completo en `$7E:2000` (`mods_ws_map`, `WsShadowSetMap`),
+  donde una fila mide 32 tiles x $0181.
+- **De qué lado está un sprite.** La OAM guarda 9 bits de la X de un
+  sprite, 512 posiciones, menos que las columnas de una imagen de 21:9.
+  PrepareOAMData deja además la X entera de cada pieza en `g_hm_oam_x`, y
+  el dibujo usa esa (`native_oam_latch` la empareja con la OAM que se
+  envió). El noveno bit que escribe el juego no es el de la X: vale 1 para
+  cualquier X fuera de 0-255, así que las dos se comparan de ese modo
+  (`PpuWideOamIs`). Comparadas bit a bit, una persona a más de 256 columnas
+  fuera de las 256 se dibujaba a 256 de su lugar, y saltaba a él cuando el
+  jugador se acercaba.
+
 ### 5.19 Los colores del día
 
 El SNES tiene 256 colores en pantalla a la vez (la **paleta**, guardada en
@@ -2070,12 +2097,29 @@ Con todas las rutinas reescritas, el juego corre sin el código recompilado
   Mejoras, Estados guardados) y `pause.c` (el menú de pausa) se dibujan en
   un lienzo de 256x224 (`ui.c`) y corren dentro de `g_hm_frame_hook`: el
   juego queda parado al final de un cuadro mientras el chip de sonido
-  sigue tocando. `mods.c` son las mejoras de la recompilación; tocan la
+  sigue tocando. Opciones (Pantalla, General) y Mejoras (General, Granja,
+  Amor y familia, Trucos) van en pestañas cortas, que se ven completas: una
+  opción nueva va en la pestaña de su tema en `build()`, y `page_rows()`
+  dice cuántas filas tiene la más larga (el cuadro de texto se queda con el
+  resto). `mods.c` son las mejoras de la recompilación; tocan la
   WRAM entre cuadros y solo con valores que el juego mismo pone, y tres
   ganchos en el C (`g_hm_oam_right/left` en PrepareOAMData para la
   pantalla ancha, `g_hm_no_ending` en MapEvent_PlayerHouse para el juego sin fin,
   `g_hm_year_suffix` en DrawSaveFileLine para "4th", "5th"...) que por defecto
   valen lo de la ROM, así que el comprobador no ve diferencia.
+- **La versión nueva.** `update.c` le pregunta a GitHub una vez al abrir (en
+  un hilo aparte: sin red, sin espera). *Actualizar* descarga el paquete
+  del sistema en `HarvestMoon-update.tmp`, junto al programa, compara su
+  tamaño y su SHA-256 con lo que respondió GitHub, lo descomprime con el
+  `tar` del sistema y cambia cada archivo: el viejo pasa a esa carpeta y el
+  nuevo toma su nombre, con el programa al final (Windows deja renombrar un
+  programa abierto, no escribir encima). Si uno no se puede cambiar, todos
+  regresan. Los archivos que no están en el paquete no se tocan nunca.
+  Luego el programa se cierra y abre el nuevo con los mismos argumentos, y
+  ese borra la carpeta. En Android el cambio lo hace el instalador del
+  sistema (`Updater.java`). No pregunta cuando lo abre RecompLauncher
+  (`RECOMPLAUNCHER`), y un programa compilado en la carpeta de su código
+  abre la página de la versión.
 - **El punto limpio.** Al empezar cada cuadro de GameLoop (`main` está por
   llamar a `hm_GameLoop`) no hay ninguna rutina a medias, solo la WRAM, los
   registros y los chips: ahí se guardan los estados (`hw.c`,

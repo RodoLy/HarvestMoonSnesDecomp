@@ -98,6 +98,7 @@ static struct {
   int banner_sel;                  /* 0 Update, 1 Later */
   char update_ver[32], update_url[256];
   struct Hit banner_hits[2];
+  bool updating;                   /* the window of an update over everything: how it goes, or why it did not */
   bool whatsnew;
   char whatsnew_ver[16], whatsnew_text[2048];
   struct Hit whatsnew_ok;
@@ -772,8 +773,48 @@ static bool banner_on(void)
 }
 static void banner_choose(int k)
 {
-  if (k == 0) SDL_OpenURL(L.update_url);
-  else { L.update_dismissed = true; L.banner_focus = false; }
+  if (k == 1) { L.update_dismissed = true; L.banner_focus = false; }
+  else if (update_can_install()) { L.updating = true; L.confirm_sel = 0; update_install(); }
+  else SDL_OpenURL(L.update_url);
+}
+
+/* the update's window: its buttons (draw_updating puts them in L.chits) */
+static int updating_buttons(int state, const char *opt[2])
+{
+  switch (state) {
+  case UPDATE_DOWNLOADING: opt[0] = T("Cancel"); return update_cancelling() ? 0 : 1;
+  case UPDATE_FAILED: opt[0] = T("Open its page"); opt[1] = T("Close"); return 2;
+#ifdef SDL_PLATFORM_ANDROID
+  case UPDATE_DONE: opt[0] = T("Ask again"); opt[1] = T("Close"); return 2;
+#endif
+  default: return 0;
+  }
+}
+static int updating_update(const UiInput *in)
+{
+  int state = update_state(NULL);
+  const char *opt[2];
+  int n = updating_buttons(state, opt), chosen = -1;
+#ifndef SDL_PLATFORM_ANDROID
+  if (state == UPDATE_DONE) return LA_UPDATED;
+#endif
+  if (state == UPDATE_IDLE) { L.updating = false; return LA_NONE; }      /* cancelled */
+  if (L.confirm_sel >= n) L.confirm_sel = 0;
+  if (n == 2 && (in->pressed & (B_LEFT | B_RIGHT | B_UP | B_DOWN))) L.confirm_sel ^= 1;
+  for (int k = 0; k < n; k++)
+    if (in->mouse_x >= L.chits[k].x && in->mouse_x < L.chits[k].x + L.chits[k].w &&
+        in->mouse_y >= L.chits[k].y && in->mouse_y < L.chits[k].y + L.chits[k].h) {
+      if (in->mouse_moved) L.confirm_sel = k;
+      if (in->click) chosen = k;
+    }
+  if (in->accept) chosen = L.confirm_sel;
+  if (in->back || in->rclick) chosen = n - 1;      /* Cancel, or Close */
+  if (chosen < 0 || chosen >= n) return LA_NONE;
+  if (state == UPDATE_DOWNLOADING) update_cancel();
+  else if (chosen == 1) L.updating = false;
+  else if (state == UPDATE_FAILED) { SDL_OpenURL(L.update_url); L.updating = false; }
+  else update_install();
+  return LA_NONE;
 }
 
 int launcher_update(const UiInput *in)
@@ -796,6 +837,7 @@ int launcher_update(const UiInput *in)
     if (!launcher_rom_ok(picked, why, sizeof why)) host_toast(why);
   }
   if (L.wait) { capture(in); return LA_NONE; }
+  if (L.updating) return updating_update(in);
   if (L.whatsnew) {
     bool on = in->mouse_x >= L.whatsnew_ok.x && in->mouse_x < L.whatsnew_ok.x + L.whatsnew_ok.w &&
               in->mouse_y >= L.whatsnew_ok.y && in->mouse_y < L.whatsnew_ok.y + L.whatsnew_ok.h;
@@ -1004,7 +1046,12 @@ static void draw_main(void)
   snprintf(line, sizeof line, "%s %s", T("ROM:"), *rom ? (b ? b + 1 : rom) : T("(none chosen)"));
   const char *desc = !L.nitems ? ""
                    : !on_banner ? L.items[sel].desc
-                   : L.banner_sel == 0 ? T("Opens the page of the new version in your browser, to download it.")
+                   : L.banner_sel == 0 ? !update_can_install() ? T("Opens the page of the new version in your browser, to download it.")
+#ifdef SDL_PLATFORM_ANDROID
+                                       : T("Downloads the new version and asks Android to install it over this one. Your diaries, save states and options stay.")
+#else
+                                       : T("Downloads the new version, puts it in place of this one and opens it. Your diaries, save states, mods and options stay.")
+#endif
                    : T("Hides this notice until the next time you open the program.");
   textbox(desc, line);
 }
@@ -1155,6 +1202,43 @@ static void draw_confirm(void)
   }
 }
 
+/* an update: how much has arrived, or why it could not be done */
+static void draw_updating(void)
+{
+  int percent = 0, state = update_state(&percent);
+  int x = s_ox + 28, y = 66, w = 200, h = 78;
+  char line[200];
+  ui_dim(0, 0, g_ui_w, g_ui_h, 1);
+  ui_frame(x, y, w, h, C_PAPER);
+  snprintf(line, sizeof line, T("Update to v%s"), L.update_ver);
+  ui_text(UI_BODY, x + 10, y + 18, line, C_INK);
+  if (state == UPDATE_FAILED) {
+    snprintf(line, sizeof line, "%s %s", T(update_error()), T("You still have the version you had."));
+    ui_text_wrap(UI_SMALL, x + 10, y + 31, w - 20, 9, 3, line, C_INK_SOFT);
+#ifdef SDL_PLATFORM_ANDROID
+  } else if (state == UPDATE_DONE) {
+    ui_text_wrap(UI_SMALL, x + 10, y + 31, w - 20, 9, 3,
+                 T("Android is asking you to install it. When it has finished, open the game again."), C_INK_SOFT);
+#endif
+  } else {
+    if (update_cancelling()) snprintf(line, sizeof line, "%s", T("Cancelling..."));
+    else if (state == UPDATE_DOWNLOADING) snprintf(line, sizeof line, T("Downloading... %d%%"), percent);
+    else snprintf(line, sizeof line, "%s", T("Putting it in place..."));
+    ui_text(UI_SMALL, x + 10, y + 32, line, C_INK_SOFT);
+    ui_bar(x + 10, y + 39, w - 20, state == UPDATE_DOWNLOADING ? percent : 100, 100);
+  }
+  const char *opt[2];
+  int n = updating_buttons(state, opt), ow[2] = { 0, 0 }, all = 0;
+  for (int k = 0; k < n; k++) { ow[k] = ui_text_w(UI_BODY, opt[k]) + 24; all += ow[k] + (k ? 8 : 0); }
+  int ox = x + w / 2 - all / 2, oy = y + 58;
+  for (int k = 0; k < n; k++) {
+    if (L.confirm_sel == k) { ui_rect(ox, oy, ow[k], 14, C_SELECT); ui_hand(ox + 2 + (int)((L.frame / 10) & 1), oy + 4); }
+    ui_text(UI_BODY, ox + 16, oy + 11, opt[k], C_INK);
+    L.chits[k].x = ox; L.chits[k].y = oy; L.chits[k].w = ow[k]; L.chits[k].h = 14; L.chits[k].v = k;
+    ox += ow[k] + 8;
+  }
+}
+
 /* same "longest run of whole words" rule ui_text_wrap() draws by, but
  * counting instead of drawing, word by word through the public ui_text_w()
  * rather than ui.c's own glyph table: how many lines `t` would take at
@@ -1296,5 +1380,6 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
   }
   if (L.wait) draw_wait();
   if (L.confirm) draw_confirm();
+  if (L.updating) draw_updating();
   if (L.whatsnew) draw_whatsnew();
 }

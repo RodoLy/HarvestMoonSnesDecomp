@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### The game updates itself
+
+- **Update, and it is done**: when there is a new version, *Update* in the launcher downloads it, puts it in place of the one you have and opens it again, on Windows, Mac and Linux. No page, no unzipping. Your diaries, save states, mods, options and controls stay as they are. (Versions before this one open the page instead: this one is the last to put in by hand.)
+- **On Android** it downloads the new version and opens Android's installer, which asks you to confirm (the first time, also to allow this app to install apps).
+- **Nothing half done**: the download is checked against the size and SHA-256 GitHub publishes, it can be cancelled, and if anything fails you keep the version you had, and the button opens the page as before.
+- **From RecompLauncher**, it is RecompLauncher that updates the game, as always.
+
 ### Ultrawide screens
 
 - **Widescreen on ultrawide monitors** ([#8](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/8)): the Widescreen option now fills 21:9 screens (3440×1440, 5120×2160 and the like), up to 32:9, and long phones: over twice the width of the original on the farm, in town and on the mountain, with nothing stretched or cut. The text, the clock and the menus stay in the middle.
@@ -133,6 +140,13 @@ cheats. Built on your own computer with `build.bat`.
 # Cambios
 
 ## Sin publicar
+
+### El juego se actualiza solo
+
+- **Actualizar, y listo**: cuando hay una versión nueva, *Actualizar* en el launcher la descarga, la pone en lugar de la que tienes y la vuelve a abrir, en Windows, Mac y Linux. Sin página y sin descomprimir nada. Tus diarios, estados guardados, mods, opciones y controles se quedan como están. (Las versiones anteriores a esta abren la página: esta es la última que se pone a mano.)
+- **En Android** descarga la versión nueva y abre el instalador de Android, que te pide confirmar (la primera vez, también permitir que esta app instale apps).
+- **Nada a medias**: la descarga se compara con el tamaño y el SHA-256 que publica GitHub, se puede cancelar, y si algo falla sigues con la versión que tenías y el botón abre la página como antes.
+- **Desde RecompLauncher**, es RecompLauncher quien actualiza el juego, como siempre.
 
 ### Pantallas ultra anchas
 
