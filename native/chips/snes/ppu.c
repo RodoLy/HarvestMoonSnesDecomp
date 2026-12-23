@@ -2684,12 +2684,21 @@ void PpuSetWideOam(Ppu *ppu, const int16_t *x, int shift) {
   ppu->wsOamShift = (int16_t)shift;
 }
 
+/* The game's whole X is this sprite's when it would have written the same
+ * bits in OAM: the low byte, and the ninth bit for ANY X outside 0-255
+ * (PrepareOAMData), not the X's own bit 8. Past -256 or 511 the two are not
+ * the same: a person that far was taken for another sprite's and drawn 256
+ * pixels away from its place. */
+static bool PpuWideOamIs(int whole, int x) {
+  return (whole & 0xff) == (x & 0xff) && (whole < 0 || whole > 255) == (x >= 256);
+}
+
 /* A sprite's screen X without the drawing's shift: the game's own 16-bit one
  * when there is one, else OAM's 9 bits as the hardware reads them. */
 int PpuOamX(const Ppu *ppu, int slot) {
   int x = ppu->oam[2 * slot] & 0xff;
   x |= ((ppu->highOam[slot >> 2] >> ((slot & 3) * 2)) & 1) << 8;
-  if (ppu->wsOamX && (ppu->wsOamX[slot] & 0x1ff) == x)
+  if (ppu->wsOamX && PpuWideOamIs(ppu->wsOamX[slot], x))
     return ppu->wsOamX[slot];
   return x >= 256 ? x - 512 : x;
 }
@@ -2699,7 +2708,7 @@ static int PpuDecodeOamX(Ppu *ppu, uint8_t index) {
   x |= ((ppu->highOam[index >> 3] >> (index & 7)) & 1) << 8;
   if (ppu->wsOamX) {
     int whole = ppu->wsOamX[index >> 1];
-    if ((whole & 0x1ff) == x)
+    if (PpuWideOamIs(whole, x))
       return whole - ppu->wsOamShift;
     return (x >= 256 ? x - 512 : x) - ppu->wsOamShift;
   }
