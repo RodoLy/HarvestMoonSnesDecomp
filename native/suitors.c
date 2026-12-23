@@ -2031,9 +2031,9 @@ static void wedding_suit(void)
   int sx = slot16(at, SLOT_X) - hm_rd16(g_ram, HM_CAMERA_X), sy = slot16(at, SLOT_Y) - hm_rd16(g_ram, HM_CAMERA_Y);
   for (int i = 0; i < 128; i++) {
     uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
-    int x = pos & 0xFF, y = pos >> 8;
+    int x = PpuOamX(g_ppu, i), y = pos >> 8;
     if (((attr >> 9) & 7) != TOWNSFOLK_PALETTE) continue;
-    if (abs((int8_t)(uint8_t)(x - (sx - 8))) > 2 || abs((int8_t)(uint8_t)(y - (sy + dy[body]))) > 2) continue;
+    if (abs(x - (sx - 8)) > 2 || abs((int8_t)(uint8_t)(y - (sy + dy[body]))) > 2) continue;
     g_ppu->oam[2 * i + 1] = (uint16_t)((attr & ~(7u << 9)) | SUIT_PALETTE << 9);
     if (kChin[who][0]) chin_kept(attr, kChin[who]);
   }

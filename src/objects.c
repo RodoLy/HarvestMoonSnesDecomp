@@ -1221,6 +1221,7 @@ void hm_PrepareOAMData(uint8_t *ram, HmRegs *r)
         if (on_screen) {
           r->x = at;
           hm_bus_wr8(ram, (WRAM_LONG(HM_OAM_COPY) + at) & 0xFFFFFF, (uint8_t)fx);
+          if (at < 0x0200) g_hm_oam_x[at / 4] = (int16_t)fx;
           hm_bus_wr8(ram, (WRAM_LONG(HM_OAM_COPY) + OAM_Y_BYTE + at) & 0xFFFFFF, (uint8_t)fyv);
           hm_bus_wr16(ram, (WRAM_LONG(HM_OAM_COPY_HIGH) + word) & 0xFFFFFF, hm_dp_r16(ram, r, OAM_HIGH_BITS));
           uint8_t b = hm_bus_rd8(ram, hm_dp_long(ram, r, PIECE_LIST, PIECE_ATTR));

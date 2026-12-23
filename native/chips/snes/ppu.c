@@ -2679,9 +2679,30 @@ static int PpuAdjustWidescreenHudOamX(Ppu *ppu, uint8_t index, uint8_t y,
   return x;
 }
 
+void PpuSetWideOam(Ppu *ppu, const int16_t *x, int shift) {
+  ppu->wsOamX = x;
+  ppu->wsOamShift = (int16_t)shift;
+}
+
+/* A sprite's screen X without the drawing's shift: the game's own 16-bit one
+ * when there is one, else OAM's 9 bits as the hardware reads them. */
+int PpuOamX(const Ppu *ppu, int slot) {
+  int x = ppu->oam[2 * slot] & 0xff;
+  x |= ((ppu->highOam[slot >> 2] >> ((slot & 3) * 2)) & 1) << 8;
+  if (ppu->wsOamX && (ppu->wsOamX[slot] & 0x1ff) == x)
+    return ppu->wsOamX[slot];
+  return x >= 256 ? x - 512 : x;
+}
+
 static int PpuDecodeOamX(Ppu *ppu, uint8_t index) {
   int x = ppu->oam[index] & 0xff;
   x |= ((ppu->highOam[index >> 3] >> (index & 7)) & 1) << 8;
+  if (ppu->wsOamX) {
+    int whole = ppu->wsOamX[index >> 1];
+    if ((whole & 0x1ff) == x)
+      return whole - ppu->wsOamShift;
+    return (x >= 256 ? x - 512 : x) - ppu->wsOamShift;
+  }
   if (x >= 256 + ppu->extraRightCur) {
     x -= 512;
   } else if (x >= 256 && ppu->wsOamRightHintStrict) {

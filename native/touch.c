@@ -26,7 +26,7 @@
 #include "config.h"
 #include "ui.h"
 
-enum { LH = 224, LW_MAX = 720, FINGERS = 10 };
+enum { LH = 224, LW_MAX = 800, FINGERS = 10 };
 enum { E_DPAD, E_A, E_B, E_X, E_Y, E_L, E_R, E_SELECT, E_START, E_MENU, E_BAG, E_LAUNCHER, E_FAST, NE };
 enum { R_NONE, R_DPAD, R_FACE, R_BTN, R_MENU, R_LAUNCHER, R_BAG, R_FAST, R_FIELD };
 typedef struct { int x, y, w, h; } Box;            /* the round ones: (x, y) the middle, w the radius */

@@ -78,6 +78,17 @@ typedef struct WsShadowLayer {
 
 static WsShadowLayer s_layers[kLayers];
 
+static WsShadowMap s_maps[kLayers];
+
+void WsShadowSetMap(int layerIndex, const WsShadowMap *map) {
+  if (layerIndex < 0 || layerIndex >= kLayers)
+    return;
+  if (map)
+    s_maps[layerIndex] = *map;
+  else
+    memset(&s_maps[layerIndex], 0, sizeof(s_maps[layerIndex]));
+}
+
 /* Always-on margin lookup accounting (see WsShadowTile). Never armed. */
 static WsShadowMarginStat s_marginStats[kLayers];
 
@@ -1277,6 +1288,17 @@ uint16_t WsShadowTile(int layerIndex, int screenX, uint32_t wrappedY,
   if (layerIndex < 0 || layerIndex >= kLayers)
     return realTile;
   WsShadowLayer *layer = &s_layers[layerIndex];
+  const WsShadowMap *map = &s_maps[layerIndex];
+  if (map->entries) {
+    if (screenX >= map->ring_x0 && screenX < map->ring_x1)
+      return realTile;
+    const int wx = map->world_x + screenX;
+    const int tx = wx >> 3, ty = (int)((wrappedY & 0x3ff) >> 3);
+    if (wx < 0 || tx >= map->cols || ty >= map->rows)
+      return map->blank;
+    const uint8_t *e = map->entries + 2 * ((size_t)ty * map->stride + tx);
+    return (uint16_t)(e[0] | e[1] << 8);
+  }
   /*
    * The 8x8 background renderers call once per tile chunk. A hardware window
    * can make the final chunk start inside the native viewport but extend into
@@ -1362,8 +1384,9 @@ uint16_t WsShadowTile(int layerIndex, int screenX, uint32_t wrappedY,
 
 bool WsShadowLayerActive(int layerIndex) {
   return layerIndex >= 0 && layerIndex < kLayers &&
-         s_layers[layerIndex].active &&
-         (s_layers[layerIndex].fold || s_layers[layerIndex].entries);
+         (s_maps[layerIndex].entries ||
+          (s_layers[layerIndex].active &&
+           (s_layers[layerIndex].fold || s_layers[layerIndex].entries)));
 }
 
 uint32_t WsShadowWorldX(int layerIndex) {

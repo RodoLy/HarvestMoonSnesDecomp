@@ -12,7 +12,7 @@ void mods_frame(uint8_t *ram);
  * OPTIONS. */
 uint16_t mods_pad(uint16_t pad, bool *open_launcher);
 
-/* Widescreen: the width of the picture (256, or 342 while it is on) and the
+/* Widescreen: the width of the picture (256, or the screen's shape while it is on) and the
  * margins to draw this frame (0 on screens that are not a map). */
 int mods_field_width(void);
 /* the improvements' own marks over the picture (the seeds left; px NULL:
@@ -56,9 +56,16 @@ unsigned mods_ws_clamp(void);
 unsigned mods_ws_mirror(void);
 /* the intro's farm: the range BG1's camera is drawn within (false: as it is) */
 bool mods_ws_bg1_camera(int *lo, int *hi);
-/* the widest margins (16:9 with square pixels: 398 = 256 + 2 x 71); the
- * margins of the chosen shape: mods_ws_budget() */
-enum { WS_BUDGET = 71 };
+/* the drawing's camera, in pixels to the right of the game's (the wide view
+ * stops at the map's edges); *bg2: BG2 moves with it */
+int mods_ws_shift(bool *bg2);
+/* the whole map's tiles (a word each, *cols a row), for the columns of the
+ * margins that video memory has not got; NULL: not needed */
+const uint8_t *mods_ws_map(int *cols, int *rows);
+/* the widest margins a side (256 + 2 x 272 = 800: a little over 32:9), as
+ * many as the picture chip draws (kPpuExtraLeftRight), and those of 16:9;
+ * the margins of the screen's shape: mods_ws_budget() */
+enum { WS_BUDGET = 272, WS_16_9 = 71 };
 int mods_ws_budget(void);
 /* the screen's width / height (the widescreen follows it) */
 void mods_screen_aspect(float a);

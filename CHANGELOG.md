@@ -2,6 +2,19 @@
 
 *Español abajo.*
 
+## Unreleased
+
+### Ultrawide screens
+
+- **Widescreen on ultrawide monitors** ([#8](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/8)): the Widescreen option now fills 21:9 screens (3440×1440, 5120×2160 and the like), up to 32:9, and long phones: over twice the width of the original on the farm, in town and on the mountain, with nothing stretched or cut. The text, the clock and the menus stay in the middle.
+- **Choose the shape**: Widescreen, now below Window size in Options (also in the in-game options, Esc, and in RecompLauncher), offers your screen's shape, 16:10, 16:9, 21:9 or 32:9. It changes at once, also while playing, and the window takes that shape. Who had it on keeps the screen's shape.
+- **The window never opens larger than the screen**: a size that does not fit is made as large as it can be, in the same shape.
+- **The view stops at the map's edges**, on 16:9 and 16:10 too: near an edge, the side that used to turn black now stays full of map. A map narrower than the screen is centred, and small rooms keep their size, in the middle.
+
+### Fixed
+
+- **The ending's credits in widescreen**: a piece of the next page of names showed at the side. They now keep the original's size.
+
 ## 1.5.2
 
 ### Fixed
@@ -111,6 +124,19 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar
+
+### Pantallas ultra anchas
+
+- **Pantalla ancha en monitores ultra anchos** ([#8](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/8)): la opción Pantalla ancha ahora llena las pantallas de 21:9 (3440×1440, 5120×2160 y parecidas), hasta 32:9, y los teléfonos alargados: más del doble del ancho original en la granja, el pueblo y la montaña, sin estirar ni recortar nada. Los textos, el reloj y los menús quedan en el centro.
+- **Elige la forma**: Pantalla ancha, ahora debajo de Tamaño de la ventana en Opciones (también en las opciones dentro del juego, Esc, y en RecompLauncher), ofrece la forma de tu pantalla, 16:10, 16:9, 21:9 o 32:9. Cambia al momento, también jugando, y la ventana toma esa forma. Quien ya la tenía encendida sigue con la forma de su pantalla.
+- **La ventana ya no se abre más grande que la pantalla**: un tamaño que no cabe queda tan grande como se pueda, con la misma forma.
+- **La vista se detiene en los bordes del mapa**, también en 16:9 y 16:10: cerca de un borde, el lado que antes se ponía negro ahora sigue lleno de mapa. Un mapa más angosto que la pantalla queda centrado, y los cuartos pequeños quedan de su tamaño, en el centro.
+
+### Arreglos
+
+- **Los créditos del final en pantalla ancha**: a un lado se asomaba un pedazo de la página siguiente de nombres. Ahora quedan del tamaño original.
 
 ## 1.5.2
 

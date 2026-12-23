@@ -326,7 +326,8 @@ extern void (*g_hm_frame_hook)(uint8_t *ram);
  * build (and a native build with the improvements off) is untouched:
  *   g_hm_oam_right / g_hm_oam_left: the screen X a sprite piece must be
  *     under / from to be drawn (PrepareOAMData, $85:853B / $85:8540;
- *     widescreen widens them);
+ *     widescreen widens them); g_hm_oam_x: the whole screen X of each of
+ *     the pieces, which OAM keeps only 9 bits of (read by the drawing);
  *   g_hm_no_ending: the house's date check for the ending (Summer 30,
  *     Year 3, $83:DEE7) fails while it is set (the endless game);
  *   g_hm_year_suffix: the diary's year ordinal past the game's three
@@ -341,6 +342,7 @@ extern void (*g_hm_frame_hook)(uint8_t *ram);
  *   g_hm_bag_take: the crop bag gives back an item (PutItemDown leaves
  *     nothing on the map for it). */
 extern uint16_t g_hm_oam_right, g_hm_oam_left;
+extern int16_t g_hm_oam_x[128];
 extern int g_hm_no_ending;
 extern int g_hm_crops_passable;
 extern int g_hm_single_seed;

@@ -431,10 +431,10 @@ static void bride_lift(void)
   int sx = slot16(bride, SLOT_X) - hm_rd16(g_ram, HM_CAM_X), sy = slot16(bride, SLOT_Y) - hm_rd16(g_ram, HM_CAM_Y);
   for (int i = 0; i < 128; i++) {
     uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
-    int x = pos & 0xFF, y = pos >> 8;
+    int x = PpuOamX(g_ppu, i), y = pos >> 8;
     if (((attr >> 9) & 7) != 0 || y >= 224) continue;
     if (x < sx - 16 || x > sx + 8 || y < sy - 40 || y > sy + 8) continue;
-    g_ppu->oam[2 * i] = (uint16_t)(x | (y - BRIDE_LIFT) << 8);
+    g_ppu->oam[2 * i] = (uint16_t)((pos & 0xFF) | (y - BRIDE_LIFT) << 8);
   }
 }
 /* Her poses, drawn for the native build: the game has her only from the
@@ -638,9 +638,9 @@ static void draw_pose(uint32_t slot, int palette, int pose, bool right)
   int found[2], n = 0;
   for (int i = 0; i < 128 && n < 2; i++) {
     uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
-    int x = pos & 0xFF, y = pos >> 8;
+    int x = PpuOamX(g_ppu, i), y = pos >> 8;
     if (((attr >> 9) & 7) != palette || y >= 224) continue;
-    if (abs((int8_t)(uint8_t)(x - (sx - 8))) > 2 || y < sy - 40 || y > sy + 8) continue;
+    if (abs(x - (sx - 8)) > 2 || y < sy - 40 || y > sy + 8) continue;
     found[n++] = i;
   }
   if (n != 2) return;
@@ -879,7 +879,7 @@ static void golden_shown(void)
     uint16_t w = g_ppu->oam[2 * i + 1];
     int tile = (w & 0xFF) | (w >> 8 & 1) << 8, pal = (w >> 9) & 7;
     if (pal != 4) continue;
-    int ox = g_ppu->oam[2 * i] & 0xFF, oy = g_ppu->oam[2 * i] >> 8;
+    int ox = PpuOamX(g_ppu, i), oy = g_ppu->oam[2 * i] >> 8;
     if (abs(ox - sx) > 32 || abs(oy - sy) > 32) continue;
     uint32_t at = (tile < 256 ? PPU_objTileAdr1(g_ppu) : PPU_objTileAdr2(g_ppu)) + (uint32_t)(tile & 0xFF) * 16;
     const uint16_t *vram = &g_ppu->vram[at & 0x7FFF];

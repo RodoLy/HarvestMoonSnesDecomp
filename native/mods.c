@@ -448,8 +448,9 @@ static bool sway_draw(int k, int *n)
       if (X >= 0 && X < SWAY_W) back[y * SWAY_W + X] = plant[y * 16 + x];
     }
   }
-  /* where the picture chip draws the tile: its BG1 scroll (10 bits) */
-  int sx = ((s->tx * 16 - (int)g_ppu->hScroll[0]) % 1024 + 1024 + 512) % 1024 - 512;
+  /* where the picture chip draws the tile: its BG1 scroll (10 bits), and the
+   * wide view's own camera; from -384 to 639, more than the widest view */
+  int sx = ((s->tx * 16 - (int)g_ppu->hScroll[0] - mods_ws_shift(NULL)) % 1024 + 1024 + 384) % 1024 - 384;
   int sy = ((s->ty * 16 - (int)g_ppu->vScroll[0]) % 1024 + 1024 + 512) % 1024 - 512;
   uint8_t prio = (uint8_t)((e[0] & 0x2000) ? 3 : 2), math = (uint8_t)(g_ppu->cgadsub & 0x01);
   PpuExtraObject o = { .x = sx - SWAY_M, .y = sy, .width = SWAY_W, .height = 16, .stride = SWAY_W,
@@ -545,7 +546,7 @@ static bool mouse_tile(int *tx, int *ty)
 {
   if (s_mouse.fx < 0) return false;
   int gx = s_mouse.fx - (mods_field_width() - 256) / 2, gy = s_mouse.fy;
-  int wx = hm_rd16(g_ram, HM_CAM_X) + gx, wy = hm_rd16(g_ram, HM_CAM_Y) + gy;
+  int wx = hm_rd16(g_ram, HM_CAM_X) + mods_ws_shift(NULL) + gx, wy = hm_rd16(g_ram, HM_CAM_Y) + gy;
   if (wx < 0 || wy < 0) return false;
   *tx = wx >> 4; *ty = wy >> 4;
   return true;
@@ -1167,7 +1168,7 @@ static bool mouse_hud(uint32_t *px, int w)
   if (!px) return true;
   player_tile(&ptx, &pty);
   bool reach = ((tx == ptx && ty == pty) || next_to(tx, ty, ptx, pty)) && mouse_tool_fits(tx, ty);
-  int x = tx * 16 - hm_rd16(g_ram, HM_CAM_X) + (w - 256) / 2, y = ty * 16 - hm_rd16(g_ram, HM_CAM_Y);
+  int x = tx * 16 - hm_rd16(g_ram, HM_CAM_X) - mods_ws_shift(NULL) + (w - 256) / 2, y = ty * 16 - hm_rd16(g_ram, HM_CAM_Y);
   ui_target(px, w, 224);
   uint32_t c = reach ? C_CREAM : UI_RGB(0x8A6236);
   ui_hline(x, y, 16, c); ui_hline(x, y + 15, 16, c);
@@ -1180,19 +1181,38 @@ bool mods_hud(uint32_t *px, int w)
 }
 
 /* ── Widescreen (hm_widescreen.c) ───────────────────────────────────────
- * The picture chip draws real columns on both sides of the 256. BG1 (the
- * map) is kept well ahead of the camera in a 64x64-tile ring, so the
- * columns just outside the view hold the real map, except past the map's
- * edge: each side opens exactly as far as the camera is from the map's own
- * camera limit ($ED left, $F1 right). The middle of the farm opens fully;
- * at a map's edge that side closes; a one-screen room (limits 0/0) stays
- * 4:3. BG3 (text, the clock) stays in the 256. Screens that are not a map
- * ($22 >= $57: menus, the ending...) stay 4:3, except the start screens
- * (ws_start_screen). Sprites: the game
- * drops a piece outside [-16, 256) (PrepareOAMData); the limits widen with
- * the margins (g_hm_oam_left / g_hm_oam_right). Nothing the game computes
- * (camera, collisions, the people, the random numbers) sees the margins. */
-static int s_ws_l, s_ws_r;
+ * The picture chip draws real columns on both sides of the 256, as many as
+ * the screen's shape asks for (mods_ws_budget): 16:9, 21:9 and up to 32:9.
+ *
+ * The view. The game keeps its camera where the 256 stop at the map's edge
+ * ($ED left, $F1 right). A wider view centred on it would go past the edge,
+ * so it stops at the edge itself: near it, the drawing's camera is moved
+ * toward the middle of the map (s_ws.shift, at most one margin), and the
+ * whole width stays full of map. A map narrower than the view is centred,
+ * still, with black at both sides; a one-screen room (limits 0/0) stays 4:3.
+ *
+ * BG1 (the map): video memory holds a 64x64-tile ring of it around the
+ * camera, 128 pixels past each side of the 256; what is farther comes from
+ * the whole map the game keeps at $7E:2000 (mods_ws_map). BG2 (the clouds,
+ * the rain) is moved along when it follows the camera. BG3 (text, the
+ * clock) stays in the 256, in the middle.
+ *
+ * Sprites: the game drops a piece outside [-16, 256) (PrepareOAMData); the
+ * limits widen with the view (g_hm_oam_left / g_hm_oam_right), and the
+ * drawing reads each piece's whole X (g_hm_oam_x: OAM's 9 bits are not
+ * enough for more than 512 columns).
+ *
+ * Screens that are not a map ($22 >= $57: menus, the ending...) stay 4:3,
+ * except the start screens (ws_start_screen), and so do the credits
+ * (ws_credits). Nothing the game computes
+ * (camera, collisions, the people, the random numbers) sees any of this. */
+static struct {
+  int l, r;        /* the margins' columns drawn this frame */
+  int shift;       /* the drawing's camera, to the right of the game's */
+  bool bg2;        /* BG2 moves with it */
+  int seen, hold;  /* the kind of screen being seen; frames it was kept for */
+  int shape;       /* the option as it was: a change shows at once */
+} s_ws;
 static int s_pic_key = -1;   /* the screen being seen: its number | 0x100 with a diary loaded */
 /* The screens from power-on to choosing the diary, also wide: the Natsume
  * logo ($5D), the title ($5C), the diary list ($5E), the names ($5F) and
@@ -1206,54 +1226,80 @@ static bool ws_start_screen(void)
   uint8_t m = g_ram[HM_MAP_ID];
   return m == 0x5B || m == 0x5C || m == 0x5D || m == 0x5E || m == 0x5F || (m == 0x3C && !hm_diary_loaded(g_ram));
 }
-/* The margins a side: as wide as the screen's shape, up to 16:9 (the
- * picture's pixels are square, 224 high: 16:9 = 398 wide, 71 a side;
- * 16:10 = 358, 51; a narrower screen, less). Without a screen (tests): 16:9. */
+/* The margins a side: as wide as the screen's shape (the picture's pixels
+ * are square, 224 high: 16:10 = 358 wide, 51 a side; 16:9 = 398, 71;
+ * 21:9 = 536, 140; 32:9 = 796, 270). Without a screen (tests): 16:9. */
 static float s_screen_aspect;
 void mods_screen_aspect(float a) { s_screen_aspect = a; }
 int mods_ws_budget(void)
 {
-  if (s_screen_aspect <= 0) return WS_BUDGET;
-  int b = (int)((224.0f * s_screen_aspect - 256.0f) / 2.0f + 0.5f);
+  /* 21:9 is the name; the screens sold as that are 43:18 (3440x1440) */
+  static const float kShape[WIDE_COUNT] = { [WIDE_16_10] = 16 / 10.0f, [WIDE_16_9] = 16 / 9.0f, [WIDE_21_9] = 43 / 18.0f, [WIDE_32_9] = 32 / 9.0f };
+  float a = g_cfg.widescreen > WIDE_SCREEN ? kShape[g_cfg.widescreen] : s_screen_aspect;
+  if (a <= 0) return WS_16_9;
+  int b = (int)((224.0f * a - 256.0f) / 2.0f + 0.5f);
   return b < 0 ? 0 : b > WS_BUDGET ? WS_BUDGET : b;
 }
 int mods_field_width(void) { return g_cfg.widescreen ? 256 + 2 * mods_ws_budget() : 256; }
 static int imin(int a, int b) { return a < b ? a : b; }
+static int imax(int a, int b) { return a > b ? a : b; }
 static int iclamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+/* BG2 goes with the camera (MoveSecondBackground, $80:9F61) */
+static bool ws_bg2_follows(void)
+{
+  uint8_t m = g_ram[HM_MAP_ID];
+  return m != 0x26 && (m >= 0x31 || (hm_rd16(g_ram, HM_WEATHER_FLAGS) & 0x000E));
+}
+/* the start screens' widest margins: the intro's farm is a panorama 512
+ * pixels wide (mods_ws_bg1_camera); the road is reflected (its own 256 a
+ * side); the logo's white, the title's sky and the lists' pattern go on
+ * without an end (what is over them comes again 512 pixels away: outside) */
+static int ws_start_width(void)
+{
+  uint8_t m = g_ram[HM_MAP_ID];
+  return m == 0x5B ? 128 : m == 0x3C ? 256 : WS_BUDGET;
+}
+/* the ending's credits: maps whose picture is pages of text side by side,
+ * one to be seen at a time */
+static bool ws_credits(void) { return g_ram[HM_MAP_ID] >= 0x4B && g_ram[HM_MAP_ID] <= 0x56; }
 static void ws_frame(void)
 {
-  int l = 0, r = 0;
-  if (g_cfg.widescreen && g_ram[HM_MAP_ID] < HM_MAP_FIRST_PICTURE) {
+  enum { NOT_WIDE, ON_MAP, START };
+  int b = mods_ws_budget(), l = 0, r = 0, shift = 0;
+  bool bg2 = false;
+  int kind = !g_cfg.widescreen || ws_credits() ? NOT_WIDE : ws_start_screen() ? START : g_ram[HM_MAP_ID] < HM_MAP_FIRST_PICTURE ? ON_MAP : NOT_WIDE;
+  if (kind == ON_MAP) {
     int cl = hm_rd16(g_ram, HM_CAM_MIN_X), cr = hm_rd16(g_ram, HM_CAM_MAX_X);
-    int cam = hm_rd16(g_ram, HM_CAM_X);
     if (cr >= cl) {
-      /* the camera the picture chip draws with (its 10-bit scroll, next to
-       * the game's own): the smaller margin wins */
-      int hs = g_ppu->hScroll[0] & 0x3ff;
-      int pc = (cam & ~0x3ff) | hs;
-      if (pc - cam > 512) pc -= 1024;
-      else if (cam - pc > 512) pc += 1024;
-      l = iclamp(imin(cam - cl, pc - cl), 0, mods_ws_budget());
-      r = iclamp(imin(cr - cam, cr - pc), 0, mods_ws_budget());
+      /* the camera the picture chip draws with: its 10-bit scroll, next to
+       * the game's own (which is already the next frame's) */
+      int cam = (int16_t)hm_rd16(g_ram, HM_CAM_X), hs = g_ppu->hScroll[0] & 0x3ff;
+      int c = (cam & ~0x3ff) | hs;
+      if (c - cam > 512) c -= 1024;
+      else if (cam - c > 512) c += 1024;
+      /* what may be seen: the map between its limits, and wherever an event
+       * takes the camera past them */
+      int lo = imin(cl, c), hi = imax(cr, c) + 256, w = 256 + 2 * b;
+      int v = hi - lo >= w ? iclamp(c - b, lo, hi - w) : lo - (w - (hi - lo)) / 2;
+      l = b - imax(0, lo - v);
+      r = b - imax(0, v + w - hi);
+      shift = v + b - c;
+      bg2 = ws_bg2_follows();
     }
+  } else if (kind == START) {
+    l = r = imin(b, ws_start_width());
   }
-  if (g_cfg.widescreen && ws_start_screen()) {
-    l = r = mods_ws_budget();
-  }
-  /* leaving a start screen, the game changes the screen's number before it
-   * fades out: the margins stay as they were until the picture is dark (at
-   * most two seconds), so the old picture never flashes 4:3 */
-  static bool was_start;
-  static int hold;
-  bool start = g_cfg.widescreen && ws_start_screen();
+  /* leaving a screen for one of another kind, the game changes its number
+   * before it fades out: the view stays as it was until the picture is dark
+   * (at most two seconds), so the old picture never jumps or flashes 4:3 */
   bool dark = PPU_forcedBlank(g_ppu) || PPU_brightness(g_ppu) == 0;
-  if (!start && was_start && (l < s_ws_l || r < s_ws_r) && !dark && hold < 120) {
-    l = s_ws_l; r = s_ws_r; hold++;
+  if (s_ws.shape != g_cfg.widescreen) { s_ws.shape = g_cfg.widescreen; s_ws.seen = s_pic_key = -1; }
+  if (kind != s_ws.seen && s_ws.seen >= 0 && g_cfg.widescreen && !dark && s_ws.hold < 120) {
+    s_ws.hold++;
   } else {
-    hold = 0;
-    was_start = start;
+    s_ws.hold = 0; s_ws.seen = kind;
+    s_ws.l = l; s_ws.r = r; s_ws.shift = shift; s_ws.bg2 = bg2;
   }
-  s_ws_l = l; s_ws_r = r;
   /* the same for how the layers are drawn (mods_ws_mirror, _clamp,
    * _bg1_camera): they follow the screen being seen, not the number the game
    * already changed (Start on the road: the title's number, the road still
@@ -1262,10 +1308,26 @@ static void ws_frame(void)
   int key = g_ram[HM_MAP_ID] | (hm_diary_loaded(g_ram) ? 0x100 : 0);
   if (key != s_pic_key && s_pic_key >= 0 && !dark && pic_hold < 120) pic_hold++;
   else { s_pic_key = key; pic_hold = 0; }
-  g_hm_oam_right = (uint16_t)(0x0100 + r);
-  g_hm_oam_left = (uint16_t)(0xFFF0 - l);
+  /* the pieces to keep: those in the view, and a few pixels more, for the
+   * camera moves until they are drawn (none for a 4:3 picture: the game's
+   * own limits). The view always holds the 256. */
+  int slack = s_ws.l || s_ws.r ? 16 : 0;
+  g_hm_oam_right = (uint16_t)(0x0100 + s_ws.r + s_ws.shift + slack);
+  g_hm_oam_left = (uint16_t)(0xFFF0 - s_ws.l + s_ws.shift - slack);
 }
-void mods_ws_margins(int *left, int *right) { *left = s_ws_l; *right = s_ws_r; }
+void mods_ws_margins(int *left, int *right) { *left = s_ws.l; *right = s_ws.r; }
+int mods_ws_shift(bool *bg2) { if (bg2) *bg2 = s_ws.bg2; return s_ws.shift; }
+/* The map being seen, for the columns video memory has not got: a word a
+ * tile at $7E:2000, HM_MAP_WIDTH screens of 32 tiles wide (1, 2 or 4; the
+ * others are one screen, with nothing beside them), as DrawTileChange
+ * ($81:A83A) reads it. */
+const uint8_t *mods_ws_map(int *cols, int *rows)
+{
+  int w = g_ram[HM_MAP_WIDTH];
+  if ((!s_ws.l && !s_ws.r) || (s_pic_key & 0xFF) >= HM_MAP_FIRST_PICTURE || (w != 2 && w != 4)) return NULL;
+  *cols = 32 * w; *rows = 32 * w;
+  return &g_ram[0x2000];
+}
 /* the intro's road ($3C) is one screen wide: past it, the map's memory
  * holds other rows, a few pixels off; its margins are the picture itself,
  * reflected at the edges (the grass, the fences and the bushes carry on) */
@@ -1282,8 +1344,8 @@ unsigned mods_ws_mirror(void)
  * past the panorama. Only the drawing: the game's scroll is put back. */
 bool mods_ws_bg1_camera(int *lo, int *hi)
 {
-  if ((s_pic_key & 0xFF) != 0x5B || !s_ws_l) return false;
-  *lo = s_ws_l; *hi = 512 - 256 - s_ws_r;
+  if ((s_pic_key & 0xFF) != 0x5B || !s_ws.l) return false;
+  *lo = s_ws.l; *hi = 512 - 256 - s_ws.r;
   return true;
 }
 unsigned mods_ws_clamp(void)
@@ -1389,6 +1451,7 @@ void mods_state_loaded(bool kept, bool bag, bool counts, bool fed)
   suitors_state_loaded(kept);
   bag_state_loaded(bag, counts);
   if (!fed) s_feed.hand = 0;                 /* a state from before: none fed by hand */
+  s_ws.seen = s_pic_key = -1;                /* another screen at once, not after a fade */
   s_feed.prev = s_feed.swallow = false;
 }
 
