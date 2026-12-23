@@ -14,6 +14,7 @@ enum LauncherAction {
   LA_SWITCH_ROM,   /* g_cfg.rom changed while a game was going: start it */
   LA_SAVE_STATE,   /* launcher_slot() */
   LA_LOAD_STATE,
+  LA_UPDATED,      /* a new version is in place: end, and start it (update_restart) */
 };
 
 void launcher_open(bool in_game);

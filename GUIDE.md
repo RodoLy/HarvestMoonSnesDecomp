@@ -386,6 +386,7 @@ whose count included it (56.14 % → 56.10 %).
 | `native/mods.c` | the recompilation's improvements: cheats, fast text, long days, OPTIONS on the title, widescreen, endless game |
 | `native/pause.c` | the Harvest Moon 64-style pause menu |
 | `native/ui.c`, `native/i18n.c`, `native/config.c` | drawing the menus, the Spanish / English / Italian text, `config.ini` and `keybinds.ini` |
+| `native/update.c`, `native/net.c` | the new version: asking GitHub, downloading it and putting it in place; what's new |
 
 ---
 
@@ -2029,6 +2030,18 @@ With every routine rewritten, the game runs without the recompiled code
   in MapEvent_PlayerHouse for the endless game, `g_hm_year_suffix` in DrawSaveFileLine
   for "4th", "5th"...) whose defaults are the ROM's, so the checker sees no
   difference.
+- **The new version.** `update.c` asks GitHub once at the start (a thread:
+  no network, no wait). *Update* downloads the system's package into
+  `HarvestMoon-update.tmp`, beside the program, checks its size and
+  SHA-256 against GitHub's answer, unpacks it with the system's `tar`, and
+  changes each file: the old one is moved to that folder, the new one takes
+  its name, the program last (Windows lets a running program be renamed,
+  not overwritten). If one cannot be changed, all go back. Files that are
+  not in the package are never touched. Then the program ends, starts the
+  new one with the same arguments, and that one deletes the folder. On
+  Android the system's installer does the change (`Updater.java`). No check
+  is made when RecompLauncher starts the game (`RECOMPLAUNCHER`), and a
+  program built in its source folder opens the release's page instead.
 - **The clean point.** At the start of every GameLoop frame (`main` is
   about to call `hm_GameLoop`) no routine is half done, only the WRAM, the
   registers and the chips: save states are made there (`hw.c`,

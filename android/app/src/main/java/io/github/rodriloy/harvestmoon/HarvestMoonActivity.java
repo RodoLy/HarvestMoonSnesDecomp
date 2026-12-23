@@ -119,6 +119,14 @@ public class HarvestMoonActivity extends SDLActivity {
         if (s != null) s.frame(pixels);
     }
 
+    /* ── a new version (native/net.c), on a thread of the game's ── */
+    public static byte[] updateText(String url, int most) { return Updater.text(url, most); }
+    public static boolean updateDownload(String url, String path) { return Updater.download(url, path); }
+    public static boolean updateInstall() {
+        HarvestMoonActivity a = sSelf;
+        return a != null && Updater.install(a);
+    }
+
     /* ── the game's side ── */
     static native void nativeSecondTouch(int action, int x, int y);
     static native void nativeSecondShown(boolean on);

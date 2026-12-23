@@ -64,6 +64,11 @@ abajo dice qué botones de tu control eligen y regresan.
 > desde tu navegador o explorador. Las descargas las compila GitHub con
 > este código público (pestaña **Actions**) y cada versión trae su SHA-256.
 
+**Versiones nuevas**: el launcher avisa cuando hay una, y *Actualizar* la
+descarga, la pone en su lugar y la vuelve a abrir (en Android, con el
+instalador de Android). Tus diarios, estados guardados, mods y opciones se
+quedan.
+
 **En Android** los controles se dibujan en la pantalla con el aspecto de
 los menús del juego (se ocultan cuando usas un mando o los botones del
 equipo). En un equipo de dos pantallas como la **AYN Thor**, el menú de

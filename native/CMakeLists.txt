@@ -106,7 +106,7 @@ if(ANDROID)
   target_link_libraries(HarvestMoonNative PRIVATE log android)
 endif()
 if(WIN32)
-  target_link_libraries(HarvestMoonNative PRIVATE winhttp)
+  target_link_libraries(HarvestMoonNative PRIVATE winhttp)      # net.c
   set_target_properties(HarvestMoonNative PROPERTIES WIN32_EXECUTABLE ON)
   # file names in UTF-8 (a ROM in a folder with accents opens): MSVC merges
   # the .manifest itself, MinGW takes it as a resource; both put the

@@ -64,6 +64,10 @@ line at its bottom names your pad's buttons for choosing and going back.
 > or file manager. The downloads are built by GitHub from this public
 > source (the **Actions** tab) and each release lists their SHA-256.
 
+**New versions**: the launcher says when there is one, and *Update*
+downloads it, puts it in place and opens it again (on Android, through
+Android's installer). Your diaries, save states, mods and options stay.
+
 **On Android** the controls are drawn on the screen in the look of the
 game's menus (they hide when you use a gamepad or the device's buttons).
 On a two-screen device like the **AYN Thor**, the pause menu stays live on

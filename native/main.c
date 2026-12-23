@@ -48,6 +48,7 @@
 #include "second.h"
 #include "touch.h"
 #include "ui.h"
+#include "update.h"
 #include "wife.h"
 #include "goddess.h"
 #include "suitors.h"
@@ -1086,8 +1087,10 @@ static void set_fast(bool on)
 }
 
 /* ── Quitting ──────────────────────────────────────────────────────────── */
+static char **s_new_version;     /* set: a new version is in place (update.c); the arguments it starts with */
 static void quit_now(void)
 {
+  update_quit();
   sram_save();
   achievements_shutdown();
   if (s_log_path[0] && s_t0) {
@@ -1107,6 +1110,7 @@ static void quit_now(void)
   if (s_video) { pclose(s_video); s_video = NULL; }
   if (s_audio) SDL_DestroyAudioStream(s_audio);
   SDL_Quit();
+  if (s_new_version) update_restart(s_new_version);
   exit(0);
 }
 
@@ -2044,7 +2048,8 @@ int main(int argc, char **argv)
     }
     if (ok && (no_launcher || !g_cfg.show_launcher) && use_rom(g_cfg.rom)) break;
     int r = run_menu(MENU_LAUNCHER, false);
-    if (r == LA_QUIT) quit_now();
+    if (r == LA_UPDATED) s_new_version = argv;
+    if (r == LA_QUIT || r == LA_UPDATED) quit_now();
     if (g_cfg.rom[0] && launcher_rom_ok(g_cfg.rom, NULL, 0) && use_rom(g_cfg.rom)) break;
     host_toast(T("That ROM could not be opened."));
     no_launcher = false;
