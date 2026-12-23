@@ -2,7 +2,14 @@
 
 *Español abajo.*
 
-## Unreleased
+## 1.6.0
+
+### In short
+
+- **The game updates itself**: *Update* in the launcher downloads the new version and opens it.
+- **Ultrawide screens**: 21:9 and up to 32:9, with *Widescreen* in Options.
+- **The view stops at the map's edges** in widescreen: no more black at the side.
+- **The launcher in tabs**: Improvements and Options, by theme.
 
 ### The game updates itself
 
@@ -139,7 +146,14 @@ cheats. Built on your own computer with `build.bat`.
 
 # Cambios
 
-## Sin publicar
+## 1.6.0
+
+### En breve
+
+- **El juego se actualiza solo**: *Actualizar* en el launcher descarga la versión nueva y la abre.
+- **Pantallas ultra anchas**: 21:9 y hasta 32:9, con *Pantalla ancha* en Opciones.
+- **La vista se detiene en los bordes del mapa** en pantalla ancha: ya no se pone negro un lado.
+- **El launcher en pestañas**: Mejoras y Opciones, por tema.
 
 ### El juego se actualiza solo
 
