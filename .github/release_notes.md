@@ -23,15 +23,23 @@
 
 Prefer not to run a downloaded program? Build it yourself from the source with `build.bat` (Windows: no warning then, it is made on your PC), `build_mac.command` or `build_android.bat`. / ¿Prefieres no abrir un programa descargado? Compílalo tú con `build.bat` (en Windows así no sale el aviso, porque se hace en tu PC), `build_mac.command` o `build_android.bat`.
 
-### New in 1.5.2
+### New in 1.6.0
 
-- **The men's pictures in the pause menu**: on the male suitors' Hearts page, each one now shows his head and shoulders, as the girls do, instead of his body from the chin down.
+- **The game updates itself**: from this version on, *Update* in the launcher downloads the new version, puts it in place and opens it again (on Android, through Android's installer). Your diaries, save states, mods and options stay. This one is the last to put in by hand.
+- **Ultrawide screens** ([#8](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/8)): Widescreen fills 21:9 screens, up to 32:9, and long phones, with nothing stretched or cut. Choose the shape in Options: your screen's, 16:10, 16:9, 21:9 or 32:9. It changes at once, also while playing.
+- **The view stops at the map's edges**, on 16:9 and 16:10 too: no more black at the side near an edge.
+- **The launcher, tidied up**: Improvements in four tabs by theme (General, Farm, Love and family, Cheats) and Options in two, and the explanations show whole.
+- **The ending's credits in widescreen** no longer show a piece of the next page of names at the side.
 
-### Novedades de la 1.5.2
+### Novedades de la 1.6.0
 
-- **Las fotos de los hombres en el menú de pausa**: en la página de corazones de los pretendientes, cada uno muestra ahora su cabeza con los hombros, como las chicas, en vez del cuerpo desde la barbilla.
+- **El juego se actualiza solo**: desde esta versión, *Actualizar* en el launcher descarga la versión nueva, la pone en su lugar y la vuelve a abrir (en Android, con el instalador de Android). Tus diarios, estados guardados, mods y opciones se quedan. Esta es la última que se pone a mano.
+- **Pantallas ultra anchas** ([#8](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/8)): Pantalla ancha llena las pantallas de 21:9, hasta 32:9, y los teléfonos alargados, sin estirar ni recortar nada. Elige la forma en Opciones: la de tu pantalla, 16:10, 16:9, 21:9 o 32:9. Cambia al momento, también jugando.
+- **La vista se detiene en los bordes del mapa**, también en 16:9 y 16:10: ya no se pone negro el lado cerca de un borde.
+- **El launcher, más ordenado**: Mejoras en cuatro pestañas por tema (General, Granja, Amor y familia, Trucos) y Opciones en dos, y las explicaciones se leen completas.
+- **Los créditos del final en pantalla ancha** ya no enseñan a un lado un pedazo de la página siguiente de nombres.
 
-Everything from 1.5.1 and before is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.5.1 y anteriores sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
+Everything from 1.5.2 and before is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.5.2 y anteriores sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
 
 ### What's in it / Qué trae
 - The whole game in C, with the console's picture and sound. / Todo el juego en C, con la imagen y el sonido de la consola.
