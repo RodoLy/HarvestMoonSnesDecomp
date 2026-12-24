@@ -2,7 +2,15 @@
 
 *Español abajo.*
 
-## Unreleased
+## 1.7.0
+
+### In short
+
+- **Camera zoom**: from 50% to 200%, with the - and + keys or Ctrl and the mouse's wheel.
+- **Indoor zoom**: houses and shops can have one of their own.
+- **Dialogue size**, apart from the zoom.
+- **What each version brought**: this window now goes back through all of them.
+- **Reset everything**, in Options > General.
 
 ### Camera zoom and the size of the texts
 
@@ -174,7 +182,15 @@ cheats. Built on your own computer with `build.bat`.
 
 # Cambios
 
-## Sin publicar
+## 1.7.0
+
+### En breve
+
+- **Zoom de la cámara**: de 50% a 200%, con las teclas - y + o Ctrl y la rueda del ratón.
+- **Zoom en interiores**: las casas y las tiendas pueden tener el suyo.
+- **Tamaño de los diálogos**, aparte del zoom.
+- **Novedades de cada versión**: esta ventana ahora recorre todas las anteriores.
+- **Restaurar todo**, en Opciones > General.
 
 ### Zoom de la cámara y tamaño de los textos
 
