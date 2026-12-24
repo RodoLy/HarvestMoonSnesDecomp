@@ -3,8 +3,7 @@
  *
  * Before the game starts it is the program's first screen, on a farm on a
  * sunny day; in the game it opens over the last picture
- * (Escape, the pad's L3 or Guide button, or OPTIONS on the title screen)
- * with the game standing still. Its pages:
+ * (Escape, or the pad's L3 or Guide button) with the game standing still. Its pages:
  *   Change ROM    (by itself the first time, when no ROM is found) the
  *                 ROMs found next to the program (and in roms/), or any
  *                 other picked with the system's file window; each is
@@ -12,7 +11,7 @@
  *                 remembered. In the game another one starts it again.
  *   Options       two tabs: the screen (window, full screen, widescreen,
  *                 the picture, vsync, sprites) and the rest (volume, fast
- *                 forward, language, this menu at start, OPTIONS on the title).
+ *                 forward, language, this menu at start).
  *   Controls      the keys and the gamepad's buttons for each SNES button,
  *                 the gamepads connected (and which one plays).
  *   Improvements  the recompilation's quality-of-life features, by theme
@@ -44,12 +43,12 @@ enum { P_MAIN, P_GAMES, P_OPTIONS, P_CONTROLS, P_MODS, P_PACKS, P_STATES, NPAGES
 enum { K_ACTION, K_TOGGLE, K_CHOICE, K_SLIDER, K_KEY, K_PAD };
 enum {
   A_PLAY = 1, A_GAMES, A_OPTIONS, A_CONTROLS, A_MODS, A_STATES, A_RESET, A_QUIT, A_BROWSE,
-  A_DEFAULT_OPTIONS, A_DEFAULT_KEYS, A_DEFAULT_PAD, A_DEFAULT_ALL, A_HOTKEYS, A_PADHELP, A_PACKS, A_PACKDIR, A_PACKHELP,
+  A_DEFAULT_OPTIONS, A_DEFAULT_KEYS, A_DEFAULT_PAD, A_DEFAULT_ALL, A_NEWS, A_HOTKEYS, A_PADHELP, A_PACKS, A_PACKDIR, A_PACKHELP,
   A_GAME = 100, A_SLOT = 200,
 };
 enum {
   V_FULLSCREEN = 1, V_SCALE, V_PICTURE, V_VSYNC, V_WIDESCREEN, V_SPRITES, V_VOLUME, V_FF, V_LANG,
-  V_SHOWLAUNCHER, V_FASTTEXT, V_DAYLEN, V_PAUSE, V_TITLEOPT, V_ENDLESS, V_MONEY, V_STAMINA,
+  V_SHOWLAUNCHER, V_FASTTEXT, V_DAYLEN, V_PAUSE, V_ENDLESS, V_MONEY, V_STAMINA,
   V_CLOCK, V_STOCK, V_BAGS, V_WEATHER, V_PADSEL, V_CROPS, V_SEEDS, V_MOUSE, V_BAG, V_TOUCH, V_SECOND, V_WIFE, V_CLOTHES, V_FILTER, V_GODDESS, V_SUITORS, V_HANDFEED, V_ZOOM, V_ZOOMIN, V_TEXTSIZE,
   V_PACK = 1000,          /* + the mod's place (modpack.c) */
 };
@@ -99,9 +98,9 @@ static struct {
   char update_ver[32], update_url[256];
   struct Hit banner_hits[2];
   bool updating;                   /* the window of an update over everything: how it goes, or why it did not */
-  bool whatsnew;
-  char whatsnew_ver[16], whatsnew_text[2048];
-  struct Hit whatsnew_ok;
+  bool news;                       /* the window with what a version brought: after an update, or from Options */
+  int news_i, news_top;            /* the version, and the first line in view */
+  struct Hit news_hits[5];         /* NEWS_* */
 } L;
 
 /* ── The ROMs ────────────────────────────────────────────────────────── */
@@ -234,7 +233,6 @@ static int get_value(int id)
   case V_FASTTEXT: return c->fast_text;
   case V_DAYLEN: return c->day_length;
   case V_PAUSE: return c->pause_menu;
-  case V_TITLEOPT: return c->title_options;
   case V_ENDLESS: return c->endless;
   case V_CROPS: return c->walk_crops;
   case V_SEEDS: return c->single_seed;
@@ -279,7 +277,6 @@ static void set_value(int id, int v)
   case V_FASTTEXT: c->fast_text = v; break;
   case V_DAYLEN: c->day_length = v; break;
   case V_PAUSE: c->pause_menu = v; break;
-  case V_TITLEOPT: c->title_options = v; break;
   case V_ENDLESS: c->endless = v; break;
   case V_CROPS: c->walk_crops = v; break;
   case V_SEEDS: c->single_seed = v; break;
@@ -495,7 +492,8 @@ static void build(void)
       choice(V_LANG, "Language", "The language of these menus and of the pause menu (the game's own text is the ROM's).",
              3, "English", "Español", "Italiano");
       toggle(V_SHOWLAUNCHER, "Show this menu at start", "Off: the game starts at once with the chosen ROM (this menu is still on Escape).");
-      toggle(V_TITLEOPT, "OPTIONS on the title screen", "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens this options menu.");
+      if (news_versions())
+        add(K_ACTION, A_NEWS, T("What each version brought"), T("What was added, changed and fixed in each version, from the first one. < > goes from one version to another; up and down, through its text."));
       add(K_ACTION, A_DEFAULT_OPTIONS, T("Default options"), T("Put the options of both tabs back as they first were (the language stays)."));
       add(K_ACTION, A_DEFAULT_ALL, T("Reset everything"), T("Options, improvements, cheats, keys and gamepad buttons, all as they first were. Your language, ROMs, mods, diaries and save states stay. It asks first."));
     }
@@ -614,6 +612,7 @@ static const char *kSlotLabels[11] = { "", "1", "2", "3", "4", "5", "6", "7", "8
 
 /* ── Acting ──────────────────────────────────────────────────────────── */
 static int act_result;
+static void news_open(int i);
 static void go(int page)
 {
   L.page = page;
@@ -724,12 +723,13 @@ static void activate(Item *it, int dir)
     Config *c = &g_cfg;
     c->fullscreen = d.fullscreen; c->scale = d.scale; c->exact_pixels = d.exact_pixels; c->smooth = d.smooth; c->filter = d.filter; c->vsync = d.vsync;
     c->widescreen = d.widescreen; c->zoom = d.zoom; c->zoom_indoors = d.zoom_indoors; c->text_size = d.text_size; c->sprite_limits = d.sprite_limits; c->volume = d.volume; c->ff_speed = d.ff_speed;
-    c->show_launcher = d.show_launcher; c->title_options = d.title_options;
+    c->show_launcher = d.show_launcher;
     host_apply_video(); host_apply_sound(); config_save();
     host_toast(T("Options back to their defaults."));
     return;
   }
   case A_DEFAULT_ALL: confirm(A_DEFAULT_ALL, 0); return;
+  case A_NEWS: news_open(0); return;
   case A_DEFAULT_KEYS: config_default_keys(&g_cfg); config_save(); host_toast(T("Keys back to their defaults.")); return;
   case A_DEFAULT_PAD: config_default_pad(&g_cfg); config_save(); host_toast(T("Buttons back to their defaults.")); return;
   }
@@ -743,7 +743,80 @@ static void move_sel(int d)
   *s = (*s + n + d) % n;
 }
 
-static void whatsnew_fit(char *text, size_t cap, int w, int max_lines);
+/* ── What a version brought (update.c), cut in the window's lines ─────── */
+enum { NEWS_NEWER, NEWS_OLDER, NEWS_UP, NEWS_DOWN, NEWS_OK };
+enum { NEWS_W = 228, NEWS_COLUMN = NEWS_W - 28, NEWS_ROWS = 13 };
+typedef struct { int from, len, indent; bool part; } NewsLine;
+static char *s_news;
+static NewsLine *s_news_line;
+static int s_news_n, s_news_room;
+
+static void news_line(int from, int len, int indent, bool part)
+{
+  if (s_news_n == s_news_room) {
+    int room = s_news_room ? s_news_room * 2 : 128;
+    NewsLine *more = realloc(s_news_line, (size_t)room * sizeof *more);
+    if (!more) return;
+    s_news_line = more; s_news_room = room;
+  }
+  s_news_line[s_news_n++] = (NewsLine){ from, len, indent, part };
+}
+static void news_open(int i)
+{
+  free(s_news);
+  s_news = news_text(i, !strcmp(g_cfg.language, "es"));
+  s_news_n = 0;
+  L.news = s_news != NULL; L.news_i = i; L.news_top = 0;
+  if (!L.news) return;
+  for (const char *p = s_news; *p; ) {
+    bool part = *p == NEWS_PART;
+    int indent = 0, hang = 0;                    /* an item's next lines go under its words, not its dash */
+    if (part) { p++; if (s_news_n) news_line(0, 0, 0, false); }
+    else {
+      if (!strncmp(p, "  - ", 4)) { p += 2; indent = 7; }
+      if (!strncmp(p, "- ", 2)) hang = ui_text_w(UI_SMALL, "- ");
+    }
+    const char *from = p, *space = NULL;
+    int w = indent;
+    while (*p && *p != '\n') {
+      const char *q = p;
+      ui_utf8_next(&q);
+      char one[8] = { 0 }; memcpy(one, p, (size_t)(q - p));
+      w += ui_text_w(UI_SMALL, one);
+      if (w > NEWS_COLUMN && p > from) {         /* cut at the last space, or here in a word that long */
+        const char *cut = space ? space : p;
+        news_line((int)(from - s_news), (int)(cut - from), indent, part);
+        from = p = space ? space + 1 : p;
+        space = NULL; indent += hang; hang = 0; w = indent;
+        continue;
+      }
+      if (*p == ' ') space = p;
+      p = q;
+    }
+    news_line((int)(from - s_news), (int)(p - from), indent, part);
+    if (*p) p++;
+  }
+}
+static void news_scroll(int d)
+{
+  int last = s_news_n - NEWS_ROWS;
+  L.news_top += d;
+  if (L.news_top > last) L.news_top = last;
+  if (L.news_top < 0) L.news_top = 0;
+}
+static void news_update(const UiInput *in)
+{
+  int k = -1;
+  for (int i = 0; i < 5 && in->click; i++)
+    if (in->mouse_x >= L.news_hits[i].x && in->mouse_x < L.news_hits[i].x + L.news_hits[i].w &&
+        in->mouse_y >= L.news_hits[i].y && in->mouse_y < L.news_hits[i].y + L.news_hits[i].h) k = i;
+  if (in->accept || in->back || in->rclick || k == NEWS_OK) { L.news = false; whatsnew_dismiss(); return; }
+  if ((k == NEWS_NEWER || (in->pressed & (B_LEFT | B_L))) && L.news_i > 0) news_open(L.news_i - 1);
+  else if ((k == NEWS_OLDER || (in->pressed & (B_RIGHT | B_R))) && L.news_i < news_versions() - 1) news_open(L.news_i + 1);
+  else if (k == NEWS_UP || k == NEWS_DOWN) news_scroll(k == NEWS_UP ? 1 - NEWS_ROWS : NEWS_ROWS - 1);
+  else if (in->wheel) news_scroll(in->wheel > 0 ? -3 : 3);
+  else if (in->pressed & (B_UP | B_DOWN)) news_scroll(in->pressed & B_UP ? -2 : 2);
+}
 
 void launcher_open(bool in_game)
 {
@@ -753,10 +826,9 @@ void launcher_open(bool in_game)
   L.wait = 0; L.confirm = 0;
   L.banner_focus = false;
   update_check_start();   /* launcher_update() polls update_available() each frame until it lands */
-  if (!L.whatsnew) {
-    L.whatsnew = whatsnew_pending(L.whatsnew_ver, sizeof L.whatsnew_ver, L.whatsnew_text, sizeof L.whatsnew_text);
-    if (L.whatsnew) whatsnew_fit(L.whatsnew_text, sizeof L.whatsnew_text, 228 - 20, 13);
-  }
+  L.news = false;
+  int fresh = whatsnew_pending();
+  if (fresh >= 0) news_open(fresh);
   if (!in_game && (!g_cfg.rom[0] || !launcher_rom_ok(g_cfg.rom, NULL, 0))) {
     /* no ROM yet: one of the ones found, if any */
     scan_games();
@@ -881,12 +953,7 @@ int launcher_update(const UiInput *in)
   }
   if (L.wait) { capture(in); return LA_NONE; }
   if (L.updating) return updating_update(in);
-  if (L.whatsnew) {
-    bool on = in->mouse_x >= L.whatsnew_ok.x && in->mouse_x < L.whatsnew_ok.x + L.whatsnew_ok.w &&
-              in->mouse_y >= L.whatsnew_ok.y && in->mouse_y < L.whatsnew_ok.y + L.whatsnew_ok.h;
-    if (in->accept || in->back || in->rclick || (in->click && on)) { L.whatsnew = false; whatsnew_dismiss(); }
-    return LA_NONE;
-  }
+  if (L.news) { news_update(in); return LA_NONE; }
   if (L.confirm) {
     int yes = -1;
     if (in->pressed & (B_LEFT | B_RIGHT | B_UP | B_DOWN)) L.confirm_sel ^= 1;
@@ -1284,79 +1351,52 @@ static void draw_updating(void)
   }
 }
 
-/* same "longest run of whole words" rule ui_text_wrap() draws by, but
- * counting instead of drawing, word by word through the public ui_text_w()
- * rather than ui.c's own glyph table: how many lines `t` would take at
- * pixel width `w`. */
-static int wrap_count(const char *t, int w)
+/* what a version brought: its lines, the versions on either side of it at
+ * the bottom, and a bar when there is more than fits */
+static void draw_news(void)
 {
-  int lines = 0;
-  while (*t) {
-    const char *p = t;
-    int width = 0;
-    while (*p && *p != '\n') {
-      const char *q = p;
-      while (*q && *q != ' ' && *q != '\n') q++;
-      size_t wl = (size_t)(q - p);
-      char word[128]; if (wl >= sizeof word) wl = sizeof word - 1;
-      memcpy(word, p, wl); word[wl] = 0;
-      int piece = ui_text_w(UI_SMALL, word) + (p != t ? ui_text_w(UI_SMALL, " ") : 0);
-      if (width + piece > w && p != t) break;
-      width += piece;
-      p = (*q == ' ') ? q + 1 : q;   /* always takes at least the first word, however wide */
-    }
-    lines++;
-    t = p;
-    while (*t == '\n') t++;
-  }
-  return lines;
-}
-
-/* whatsnew_pending() hands back every bullet CHANGELOG.md lists for this
- * version; a release with more than a handful doesn't fit the fixed box
- * (there's no scrolling here). Trim it at a whole bullet -- never mid-
- * sentence the way the plain max-lines cap in ui_text_wrap() would -- and
- * say so, rather than silently dropping the rest of the list. */
-static void whatsnew_fit(char *text, size_t cap, int w, int max_lines)
-{
-  if (wrap_count(text, w) <= max_lines) return;
-  const char *more = T("...and more -- see CHANGELOG.md.");
-  int budget = max_lines - wrap_count(more, w);
-  if (budget < 1) budget = 1;
-  size_t keep = 0, n = strlen(text);
-  while (keep < n) {
-    size_t next = keep;
-    do { next++; } while (next < n && !(text[next - 1] == '\n' && text[next] == '-' && text[next + 1] == ' '));
-    if (next >= n) next = n;
-    char saved = text[next]; text[next] = 0;
-    int lines = wrap_count(text, w);
-    text[next] = saved;
-    if (lines > budget) break;
-    keep = next;
-  }
-  if (keep == 0) keep = n;   /* even the first bullet alone is too long: show it anyway */
-  if (keep < n) {
-    while (keep > 0 && text[keep - 1] == '\n') keep--;
-    size_t room = cap - 1 - keep;
-    snprintf(text + keep, room + 1, "\n%s", more);
-  }
-}
-
-static void draw_whatsnew(void)
-{
-  int x = s_ox + 14, y = 20, w = 228, h = 184;
+  int x = s_ox + 14, y = 20, w = NEWS_W, h = 184, top = y + 24, tall = NEWS_ROWS * 10;
   ui_dim(0, 0, g_ui_w, g_ui_h, 1);
   ui_frame(x, y, w, h, C_PAPER);
-  char title[40]; snprintf(title, sizeof title, T("What's new in v%s"), L.whatsnew_ver);
-  ui_text_c(UI_BODY, x + w / 2, y + 16, title, C_INK);
-  ui_text_wrap(UI_SMALL, x + 10, y + 32, w - 20, 10, 13, L.whatsnew_text, C_INK);
+  char t[256]; snprintf(t, sizeof t, T("What's new in v%s"), news_version(L.news_i));
+  ui_text_c(UI_BODY, x + w / 2, y + 16, t, C_INK);
+  for (int k = 0; k < NEWS_ROWS && L.news_top + k < s_news_n; k++) {
+    const NewsLine *l = &s_news_line[L.news_top + k];
+    snprintf(t, sizeof t, "%.*s", l->len, s_news + l->from);
+    ui_text(UI_SMALL, x + 10 + l->indent, top + 8 + k * 10, t, l->part ? C_GREEN_DARK : C_INK);
+  }
+  if (s_news_n > NEWS_ROWS) {
+    int bx = x + w - 11, by = top + 6, bh = tall - 12, size = bh * NEWS_ROWS / s_news_n;
+    if (size < 8) size = 8;
+    ui_rect(bx, by, 3, bh, C_PAPER_DARK);
+    ui_rect(bx, by + (bh - size) * L.news_top / (s_news_n - NEWS_ROWS), 3, size, C_WOOD);
+    if (L.news_top) for (int j = 0; j < 3; j++) ui_hline(bx + 1 - j, by - 5 + j, 1 + 2 * j, C_WOOD_DARK);
+    if (L.news_top + NEWS_ROWS < s_news_n) for (int j = 0; j < 3; j++) ui_hline(bx + 1 - j, by + bh + 4 - j, 1 + 2 * j, C_WOOD_DARK);
+  }
+  L.news_hits[NEWS_UP] = (struct Hit){ x, top, w, tall / 2, 0 };
+  L.news_hits[NEWS_DOWN] = (struct Hit){ x, top + tall / 2, w, tall / 2, 0 };
   const char *ok = T("OK");
   int bw = ui_text_w(UI_BODY, ok) + 34;         /* wide enough for the hand and a translated label ("Aceptar", not just "OK") */
   int ox = x + w / 2 - bw / 2, oy = y + h - 20;
   ui_rect(ox, oy, bw, 14, C_SELECT);
   ui_hand(ox + 7 + (int)((L.frame / 10) & 1), oy + 4);
   ui_text_c(UI_BODY, ox + bw / 2 + 5, oy + 11, ok, C_INK);
-  L.whatsnew_ok = (struct Hit){ ox, oy, bw, 14, 0 };
+  L.news_hits[NEWS_OK] = (struct Hit){ ox, oy, bw, 14, 0 };
+  for (int k = NEWS_NEWER; k <= NEWS_OLDER; k++) {
+    int i = k == NEWS_NEWER ? L.news_i - 1 : L.news_i + 1, side = ox - x - 4;
+    L.news_hits[k] = (struct Hit){ 0 };
+    if (i < 0 || i >= news_versions()) continue;
+    snprintf(t, sizeof t, "v%s", news_version(i));
+    if (k == NEWS_NEWER) {
+      for (int j = 0; j < 4; j++) ui_vline(x + 13 - j, oy + 4 + j, 7 - 2 * j, C_WOOD_DARK);
+      ui_text(UI_SMALL, x + 18, oy + 10, t, C_INK_SOFT);
+      L.news_hits[k] = (struct Hit){ x, oy - 2, side, 20, 0 };
+    } else {
+      for (int j = 0; j < 4; j++) ui_vline(x + w - 14 + j, oy + 4 + j, 7 - 2 * j, C_WOOD_DARK);
+      ui_text_r(UI_SMALL, x + w - 18, oy + 10, t, C_INK_SOFT);
+      L.news_hits[k] = (struct Hit){ x + w - side, oy - 2, side, 20, 0 };
+    }
+  }
 }
 
 void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t frame)
@@ -1426,5 +1466,5 @@ void launcher_draw(uint32_t *dst, int w, int h, const uint32_t *game, uint32_t f
   if (L.wait) draw_wait();
   if (L.confirm) draw_confirm();
   if (L.updating) draw_updating();
-  if (L.whatsnew) draw_whatsnew();
+  if (L.news) draw_news();
 }

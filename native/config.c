@@ -67,7 +67,7 @@ void config_defaults(Config *c)
   /* every improvement starts off: the game as the console runs it, and the
    * player turns on what they like (Improvements, Options) */
   c->widescreen = WIDE_OFF; c->zoom = c->text_size = 100; c->zoom_indoors = 0;
-  c->pause_menu = false; c->title_options = false; c->endless = false; c->walk_crops = false; c->single_seed = false; c->mouse = false; c->crop_bag = false; c->hand_feed = false;
+  c->pause_menu = false; c->endless = false; c->walk_crops = false; c->single_seed = false; c->mouse = false; c->crop_bag = false; c->hand_feed = false;
   c->wife_help = false; c->wife_clothes = false;
   c->day_length = 0;
   c->touch = 0;                      /* TOUCH_AUTO: shown when the screen is touched */
@@ -188,7 +188,6 @@ void config_load(void)
         if (!strcmp(k, "fasttext")) c->fast_text = yes(v);
         else if (!strcmp(k, "daylength")) { c->day_length = atoi(v); if (c->day_length < 0 || c->day_length > 4) c->day_length = 0; }
         else if (!strcmp(k, "pausemenu")) c->pause_menu = yes(v);
-        else if (!strcmp(k, "titleoptions")) c->title_options = yes(v);
         else if (!strcmp(k, "endless")) c->endless = yes(v);
         else if (!strcmp(k, "walkthroughcrops")) c->walk_crops = yes(v);
         else if (!strcmp(k, "oneseedatatime")) c->single_seed = yes(v);
@@ -243,8 +242,8 @@ void config_save(void)
     fprintf(f, "\n[Video]\nFullscreen = %d\nScale = %d\nVSync = %d\nSpriteLimits = %d\n# Widescreen: 0 off, 1 the screen's shape, 2 16:10, 3 16:9, 4 21:9, 5 32:9\nWidescreen = %d\n# Zoom: how large the map is, 50 to 200 (percent); ZoomIndoors: the same in houses, shops, barns and caves (0: as Zoom); DialogueSize: the text boxes, 50 to 150\nZoom = %d\nZoomIndoors = %d\nDialogueSize = %d\nExactPixels = %d\nSmoothPixels = %d\n# Filter: 0 none, 1 scanlines, 2 CRT, 3 green\nFilter = %d\n\n",
             c->fullscreen, c->scale, c->vsync, c->sprite_limits, c->widescreen, c->zoom, c->zoom_indoors, c->text_size, c->exact_pixels, c->smooth, c->filter);
     fprintf(f, "[Sound]\nVolume = %d\n\n", c->volume);
-    fprintf(f, "[Improvements]\nFastText = %d\nDayLength = %d\nPauseMenu = %d\nTitleOptions = %d\nEndless = %d\nWalkThroughCrops = %d\nOneSeedAtATime = %d\nMouseControls = %d\nCropBag = %d\nHandFeeding = %d\nWifeHelps = %d\nWifeOldClothes = %d\nHarvestGoddess = %d\nMaleSuitors = %d\n\n",
-            c->fast_text, c->day_length, c->pause_menu, c->title_options, c->endless, c->walk_crops, c->single_seed, c->mouse, c->crop_bag, c->hand_feed, c->wife_help, c->wife_clothes, c->goddess, c->male_suitors);
+    fprintf(f, "[Improvements]\nFastText = %d\nDayLength = %d\nPauseMenu = %d\nEndless = %d\nWalkThroughCrops = %d\nOneSeedAtATime = %d\nMouseControls = %d\nCropBag = %d\nHandFeeding = %d\nWifeHelps = %d\nWifeOldClothes = %d\nHarvestGoddess = %d\nMaleSuitors = %d\n\n",
+            c->fast_text, c->day_length, c->pause_menu, c->endless, c->walk_crops, c->single_seed, c->mouse, c->crop_bag, c->hand_feed, c->wife_help, c->wife_clothes, c->goddess, c->male_suitors);
     fprintf(f, "[Cheats]\nMoney = %d\nStamina = %d\nFreezeClock = %d\nStock = %d\nBags = %d\nWeather = %d\n\n",
             c->money, c->stamina, c->freeze_clock, c->stock, c->bags, c->weather);
     fprintf(f, "[Touch]\n# Controls: 0 shown when the screen is touched, 1 always, 2 never\nControls = %d\nSecondScreen = %d\n\n",

@@ -110,197 +110,6 @@ static void qol_frame(uint8_t *ram)
   }
 }
 
-/* ── OPTIONS on the title screen (hm_title.c) ─────────────────────────
- * The title's words are pictures on BG1 (map $6000 rows 16-21, from column
- * 8); the line under the cursor is lit by its own fill colour (CGRAM $7D
- * CONTINUE, $7F START, $29 HOW TO PLAY), which the game sets in its CGRAM
- * copy. A fourth line, OPTIONS, is made of the letters of the three words,
- * read out of VRAM (no game graphics are kept here), and drawn as a host
- * object of the picture chip; the copyright moves down a row to make room.
- * The cursor gets a fourth stop by setting $098D so that the game's own
- * move lands where it should (and plays its own sound). */
-#define BG1_MAP     0x6000u
-#define BG1_TILES   0x2000u
-#define MAP(r, c)   (BG1_MAP + (r) * 32u + (c))
-#define CG_CONTINUE 0x7D
-#define CG_START    0x7F
-#define CG_HOWTO    0x29
-#define CG_OUTLINE  0x79
-enum { OW = 96, OH = 16 };
-enum { CLS_NONE, CLS_OUTLINE, CLS_FILL };
-
-static struct {
-  bool option_selected;
-  uint16_t prev, swallow;
-  bool glyphs_ok, glyphs_tried, shown;
-  uint8_t cls[OH][OW];
-  int width;
-  uint16_t pink;
-  uint16_t pixels[OW * OH];
-  PpuExtraObject obj;
-} s_title;
-
-static uint16_t vram(uint32_t w) { return g_ppu->vram[w & 0x7fff]; }
-static int tile_px(unsigned tile, int x, int y)
-{
-  uint32_t base = BG1_TILES + tile * 16u;
-  uint16_t p01 = vram(base + y), p23 = vram(base + 8 + y);
-  int b = 7 - x;
-  return ((p01 >> b) & 1) | ((p01 >> (8 + b)) & 1) << 1 | ((p23 >> b) & 1) << 2 | ((p23 >> (8 + b)) & 1) << 3;
-}
-static bool title_on_screen(void)
-{
-  return (vram(MAP(16, 8)) & 0x3ff) == 0x101 && (vram(MAP(18, 8)) & 0x3ff) == 0x2ec &&
-         (vram(MAP(20, 8)) & 0x3ff) == 0x10e;
-}
-static bool title_menu_active(void)
-{
-  return g_ram[HM_INPUT_STATE] == 4 && g_ram[HM_INTRO_STAGE] == 5 && title_on_screen();
-}
-static void word_image(int r, uint8_t out[16][96])
-{
-  for (int c = 0; c < 12; c++)
-    for (int h = 0; h < 2; h++) {
-      uint16_t e = vram(MAP(r + h, 8 + c));
-      unsigned t = e & 0x3ff;
-      bool hf = e & 0x4000, vf = e & 0x8000;
-      for (int y = 0; y < 8; y++)
-        for (int x = 0; x < 8; x++)
-          out[h * 8 + y][c * 8 + x] = (uint8_t)tile_px(t, hf ? 7 - x : x, vf ? 7 - y : y);
-    }
-}
-static int runs(uint8_t img[16][96], int out[][2], int max)
-{
-  int n = 0;
-  for (int x = 0; x < 96 && n < max;) {
-    bool any = false;
-    for (int y = 0; y < 16; y++) if (img[y][x]) any = true;
-    if (!any) { x++; continue; }
-    int x0 = x;
-    for (;;) {
-      bool col = false;
-      if (x < 96) for (int y = 0; y < 16; y++) if (img[y][x]) col = true;
-      if (!col) break;
-      x++;
-    }
-    out[n][0] = x0; out[n][1] = x; n++;
-  }
-  return n;
-}
-/* OPTIONS from O, N, T, I (CONTINUE), S (START) and P (HOW TO PLAY); if
- * the letters are not the measured shapes (another ROM), nothing is drawn */
-static void build_glyphs(void)
-{
-  static uint8_t cont[16][96], start[16][96], howto[16][96];
-  int rc[12][2], rs[12][2], rh[12][2];
-  s_title.glyphs_tried = true;
-  word_image(16, cont); word_image(18, start); word_image(20, howto);
-  int nc = runs(cont, rc, 12), ns = runs(start, rs, 12), nh = runs(howto, rh, 12);
-  if (nc < 5 || ns < 1 || nh < 5) return;
-  struct { uint8_t (*img)[96]; int x0, x1; int outline; } L[7] = {
-    { cont, rc[1][0], rc[1][1], 9 }, { howto, rh[4][0], rh[4][1], 7 }, { cont, rc[3][0], rc[3][1], 9 },
-    { cont, rc[4][0], rc[4][1], 9 }, { cont, rc[1][0], rc[1][1], 9 }, { cont, rc[2][0], rc[2][1], 9 },
-    { start, rs[0][0], rs[0][1], 9 },
-  };
-  static const int widths[7] = { 12, 12, 12, 6, 12, 14, 12 };
-  memset(s_title.cls, 0, sizeof s_title.cls);
-  int x = 1;
-  for (int i = 0; i < 7; i++) {
-    int w = L[i].x1 - L[i].x0;
-    if (w < widths[i] - 1 || w > widths[i] + 1) return;
-    for (int y = 0; y < 16; y++)
-      for (int j = 0; j < w && x + j < OW; j++) {
-        int ci = L[i].img[y][L[i].x0 + j];
-        if (ci) s_title.cls[y][x + j] = ci == L[i].outline ? CLS_OUTLINE : CLS_FILL;
-      }
-    x += w + 1;
-  }
-  s_title.width = x;
-  s_title.glyphs_ok = true;
-}
-static void move_copyright(void)
-{
-  uint16_t blank = vram(MAP(22, 0));
-  bool row23_blank = true;
-  for (int c = 0; c < 32; c++) if (vram(MAP(23, c)) != blank) row23_blank = false;
-  if (row23_blank) return;
-  for (int r = 25; r >= 23; r--)
-    for (int c = 0; c < 32; c++) g_ppu->vram[MAP(r + 1, c)] = vram(MAP(r, c));
-  for (int c = 0; c < 32; c++) g_ppu->vram[MAP(23, c)] = blank;
-}
-
-static void title_hide(void)
-{
-  if (s_title.shown) PpuSetExtraObjects(g_ppu, NULL, 0);
-  s_title.shown = false;
-}
-uint16_t mods_pad(uint16_t pad, bool *open_launcher)
-{
-  *open_launcher = false;
-  uint16_t in = pad;
-  uint16_t pressed = in & (uint16_t)~s_title.prev;
-  s_title.prev = in;
-  /* a button taken stays hidden from the game until it is let go */
-  s_title.swallow &= in;
-  pad &= (uint16_t)~s_title.swallow;
-  if (!g_cfg.title_options || !s_title.glyphs_ok || !title_menu_active()) {
-    if (!g_ppu || !title_on_screen()) s_title.option_selected = false;
-    return pad;
-  }
-  uint8_t *cursor = &g_ram[HM_TITLE_CURSOR];
-  if (s_title.option_selected) {
-    if (pressed & (B_A | B_START)) {
-      s_title.swallow |= in & (B_A | B_START);
-      pad &= (uint16_t)~s_title.swallow;
-      *open_launcher = true;
-    } else if (pressed & B_UP) {
-      *cursor = 0;                     /* the game's Up: 0 -> 2 (HOW TO PLAY) */
-      s_title.option_selected = false;
-    } else if (pressed & B_DOWN) {
-      *cursor = 2;                     /* the game's Down: 2 -> 0 (CONTINUE) */
-      s_title.option_selected = false;
-    }
-  } else {
-    if ((pressed & B_DOWN) && *cursor == 2) { *cursor = 1; s_title.option_selected = true; }
-    else if ((pressed & B_UP) && *cursor == 0) s_title.option_selected = true;
-  }
-  return pad;
-}
-static void title_frame(void)
-{
-  if (!g_cfg.title_options || !title_on_screen()) {
-    title_hide();
-    s_title.glyphs_tried = s_title.glyphs_ok = false;
-    s_title.option_selected = false;
-    return;
-  }
-  if (!s_title.glyphs_tried) build_glyphs();
-  if (!s_title.glyphs_ok) { title_hide(); return; }
-  move_copyright();
-  uint8_t cursor = g_ram[HM_TITLE_CURSOR];
-  static const int fills[3] = { CG_CONTINUE, CG_START, CG_HOWTO };
-  uint16_t sel_fill = g_ppu->cgram[fills[cursor % 3]];
-  uint16_t plain = g_ppu->cgram[fills[(cursor + 1) % 3]];
-  if (sel_fill != plain) s_title.pink = sel_fill;
-  uint16_t fill = plain;
-  if (s_title.option_selected && title_menu_active()) {
-    fill = s_title.pink ? s_title.pink : sel_fill;
-    hm_wr16(g_ram, HM_CGRAM_SHADOW + CG_HOWTO * 2, plain);   /* HOW TO PLAY unlit */
-    g_ppu->cgram[CG_HOWTO] = plain;
-  }
-  uint16_t outline = g_ppu->cgram[CG_OUTLINE];
-  for (int y = 0; y < OH; y++)
-    for (int x = 0; x < OW; x++) {
-      uint8_t k = s_title.cls[y][x];
-      s_title.pixels[y * OW + x] = k == CLS_OUTLINE ? (uint16_t)(0x8000 | outline)
-                                 : k == CLS_FILL ? (uint16_t)(0x8000 | fill) : 0;
-    }
-  s_title.obj = (PpuExtraObject){ .x = 64, .y = 22 * 8, .width = OW, .height = OH, .stride = OW,
-                                  .priority = 3, .math = 0, .oamSlot = 0, .order = 1, .pixels = s_title.pixels };
-  PpuSetExtraObjects(g_ppu, &s_title.obj, 1);
-  s_title.shown = true;
-}
-
 /* ── Walking through the crops ──────────────────────────────────────────
  * The collision (src/collision.c, g_hm_crops_passable) lets the player
  * through the crop tiles of the farm (maps 0-3, types 1E..6F). Here the
@@ -329,6 +138,7 @@ static struct {
   PpuExtraObject obj[SWAYS];
 } s_crops = { -1, -1 };
 
+static uint16_t vram(uint32_t w) { return g_ppu->vram[w & 0x7fff]; }
 static bool crop_type(uint8_t t) { return t >= 0x1E && t <= 0x6F; }
 static uint8_t farm_type(int tx, int ty)
 {
@@ -1567,9 +1377,6 @@ void mods_reset(void)
   memset(&s_cheat, 0, sizeof s_cheat);
   memset(&s_qol, 0, sizeof s_qol);
   memset(&s_end, 0, sizeof s_end);
-  s_title.option_selected = false; s_title.glyphs_tried = s_title.glyphs_ok = false;
-  s_title.prev = s_title.swallow = 0;
-  title_hide();
   g_hm_no_ending = 0;
   memset(s_sway, 0, sizeof s_sway);
   s_crops.last_tx = s_crops.last_ty = -1;
@@ -1588,5 +1395,5 @@ void mods_frame(uint8_t *ram)
   goddess_frame();
   goddess_married_tick(ram);
   suitors_frame();
-  if (g_ppu) { title_frame(); ws_frame(); crops_frame(); }
+  if (g_ppu) { ws_frame(); crops_frame(); }
 }

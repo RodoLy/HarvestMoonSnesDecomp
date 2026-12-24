@@ -1,17 +1,11 @@
 /* mods.h — the recompilation's improvements, for the native build:
- * cheats, fast text, longer days, OPTIONS on the title screen, widescreen
- * and the endless game. Which are on is g_cfg (config.h). */
+ * cheats, fast text, longer days, widescreen and the endless game. Which are on is g_cfg (config.h). */
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
 
 /* At every frame's end, before it is drawn. */
 void mods_frame(uint8_t *ram);
-/* The pads the game will read next frame (the title's OPTIONS entry moves
- * its cursor through them); true in *open_launcher when A was pressed on
- * OPTIONS. */
-uint16_t mods_pad(uint16_t pad, bool *open_launcher);
-
 /* Widescreen: the width of the picture (256, or the screen's shape while it is on) and the
  * margins to draw this frame (0 on screens that are not a map). */
 int mods_field_width(void);

@@ -212,17 +212,6 @@
       "defaults": { "General/Language": "en" }
     },
     {
-      "id": "title_options",
-      "label": "OPTIONS on the title screen",
-      "help": "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens the program's options menu.",
-      "group": "General",
-      "choices": [
-        { "label": "Off", "set": { "Improvements/TitleOptions": "0" } },
-        { "label": "On", "set": { "Improvements/TitleOptions": "1" } }
-      ],
-      "defaults": { "Improvements/TitleOptions": "0" }
-    },
-    {
       "id": "mouse",
       "label": "Mouse controls",
       "help": "Left click next to you uses the tool there, left click farther walks there, right click talks or picks up. The keyboard and the pad still work.",
