@@ -1143,6 +1143,7 @@ void hm_PrepareOAMData(uint8_t *ram, HmRegs *r)
   HM_ROM_ENTRY(ram, r, 0x8583E0);
   set_piece_bank(ram, r, hm_dp_r16(ram, r, HM_OBJ_SPRITE));
   push16(ram, r, 0x8401); hm_ClearOAMCopyAgain(ram, r); pull16(ram, r);
+  for (int i = 0; i < 128; i++) g_hm_oam_y[i] = 0x4000;      /* none yet: nowhere */
   push16(ram, r, 0x8404); hm_GetOBJOrderToDraw(ram, r); pull16(ram, r);
 
   ordered(ram, r, 0);
@@ -1217,11 +1218,12 @@ void hm_PrepareOAMData(uint8_t *ram, HmRegs *r)
           hm_dp_w16(ram, r, OAM_HIGH_BITS, high);
         }
         uint16_t fyv = hm_dp_r16(ram, r, SCREEN_Y);
-        bool on_screen = (fx < g_hm_oam_right || fx >= g_hm_oam_left) && (fyv < 0x00F0 || fyv >= 0xFFF0);
+        bool on_screen = (fx < g_hm_oam_right || fx >= g_hm_oam_left) && (fyv < g_hm_oam_bottom || fyv >= g_hm_oam_top)
+                         && (at < 0x0200 || g_hm_oam_right <= 0x0100);   /* a wider view: OAM still holds 128 */
         if (on_screen) {
           r->x = at;
           hm_bus_wr8(ram, (WRAM_LONG(HM_OAM_COPY) + at) & 0xFFFFFF, (uint8_t)fx);
-          if (at < 0x0200) g_hm_oam_x[at / 4] = (int16_t)fx;
+          if (at < 0x0200) { g_hm_oam_x[at / 4] = (int16_t)fx; g_hm_oam_y[at / 4] = (int16_t)fyv; }
           hm_bus_wr8(ram, (WRAM_LONG(HM_OAM_COPY) + OAM_Y_BYTE + at) & 0xFFFFFF, (uint8_t)fyv);
           hm_bus_wr16(ram, (WRAM_LONG(HM_OAM_COPY_HIGH) + word) & 0xFFFFFF, hm_dp_r16(ram, r, OAM_HIGH_BITS));
           uint8_t b = hm_bus_rd8(ram, hm_dp_long(ram, r, PIECE_LIST, PIECE_ATTR));

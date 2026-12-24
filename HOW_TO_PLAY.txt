@@ -31,7 +31,9 @@ Everything starts OFF: the game is the console's. Turn on what you like
 in the launcher (Esc). Improvements has four tabs: General (fast text, longer
 days, the Harvest Moon 64-style pause menu, the crop bag...), Farm, Love and
 family, and Cheats. Options has two: Screen (full screen, widescreen,
-filters...) and General (volume, language...).
+camera zoom, indoor zoom, dialogue size, filters...) and General (volume,
+language... and Reset everything, which puts it all back as it first was;
+your diaries stay).
 
 NEW VERSIONS: when there is one, the launcher says so. Update downloads it,
 puts it in place of this one and opens it again; your diaries, save states,
@@ -43,7 +45,8 @@ one: mods/MODS.md.
 
 Keys: arrows, X = A, Z = B, S = X, A = Y, C = L, V = R, Enter = Start,
 Right Shift = Select. Esc launcher, M pause menu, Tab fast forward,
-F11 full screen, F1-F10 load a state, Shift+F1-F10 save one.
+F11 full screen, - and + camera zoom (or Ctrl and the mouse's wheel),
+F1-F10 load a state, Shift+F1-F10 save one.
 A gamepad works too. Everything can be changed in Controls.
 
 The source, and scripts to build it yourself:
@@ -84,7 +87,9 @@ Todo viene APAGADO: el juego es el de la consola. Activa lo que quieras
 en el launcher (Esc). Mejoras tiene cuatro pestañas: General (texto rapido,
 dias mas largos, menu de pausa estilo Harvest Moon 64, mochila de
 cosechas...), Granja, Amor y familia, y Trucos. Opciones tiene dos: Pantalla
-(pantalla completa, pantalla ancha, filtros...) y General (volumen, idioma...).
+(pantalla completa, pantalla ancha, zoom de la camara, zoom en interiores,
+filtros...) y General (volumen, idioma... y Restaurar todo, que deja todo
+como al principio; tus diarios se quedan).
 El idioma se cambia en Options > General > Language.
 
 VERSIONES NUEVAS: cuando hay una, el launcher te avisa. Actualizar la
@@ -98,7 +103,8 @@ uno: mods/MODS.es.md.
 
 Teclas: flechas, X = A, Z = B, S = X, A = Y, C = L, V = R, Enter = Start,
 Shift derecho = Select. Esc launcher, M menu de pausa, Tab avance rapido,
-F11 pantalla completa, F1-F10 cargar un estado, Shift+F1-F10 guardarlo.
+F11 pantalla completa, - y + zoom de la camara (o Ctrl y la rueda del
+raton), F1-F10 cargar un estado, Shift+F1-F10 guardarlo.
 Tambien funciona un mando. Todo se puede cambiar en Controles.
 
 El codigo, y los scripts para compilarlo tu:

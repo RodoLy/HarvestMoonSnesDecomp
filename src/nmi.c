@@ -118,8 +118,8 @@ void hm_COP_Interrupt(uint8_t *ram, HmRegs *r)
 
 uint32_t g_hm_next;
 void (*g_hm_frame_hook)(uint8_t *ram);
-uint16_t g_hm_oam_right = 0x0100, g_hm_oam_left = 0xFFF0;
-int16_t g_hm_oam_x[128];
+uint16_t g_hm_oam_right = 0x0100, g_hm_oam_left = 0xFFF0, g_hm_oam_bottom = 0x00F0, g_hm_oam_top = 0xFFF0;
+int16_t g_hm_oam_x[128], g_hm_oam_y[128];
 int g_hm_no_ending;
 int g_hm_crops_passable;
 int g_hm_single_seed;

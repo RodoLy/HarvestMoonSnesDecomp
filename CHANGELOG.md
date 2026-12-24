@@ -2,6 +2,25 @@
 
 *Español abajo.*
 
+## Unreleased
+
+### Camera zoom and the size of the texts
+
+- **Camera zoom** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): see more of the map on every side (down to 50%, twice as far each way) or see it larger (up to 200%). People, animals and tools keep their proportions, and the view stops at the map's edges. It works with every *Widescreen* shape, ultrawide included.
+- **Indoor zoom**: houses, shops, the barn, the coop and the caves can have a zoom of their own. It starts *As outside*, so with *Camera zoom* alone everything goes together.
+- **Dialogue size**, apart from the camera: the text boxes stay as they are at any zoom, or take the size you choose (50% to 150%; more than 100% needs a wide picture). Under 100%, the pause menu gets smaller with them.
+- **While you play**: the **-** and **+** keys, or **Ctrl and the mouse's wheel**; inside a building with a zoom of its own, they change that one. All three are in Options > Screen, in the launcher and in the game (Esc), change at once, and are in RecompLauncher too.
+- **Everything starts at 100%**, which is the game's own picture. Small rooms are centred, and the title, the diaries and the ending keep the original's size.
+
+### Reset everything
+
+- **Reset everything** (Options > General): options, improvements, cheats, keys and gamepad buttons, all as they first were, in the launcher and in the game (Esc). Your language, ROMs, mods, diaries and save states stay, and it asks first. *Default options*, just above it, is still only for the options.
+
+### Fixed
+
+- **Loading a save state in widescreen**: a person far to one side could show on the other side for an instant.
+- **Some characters of the launcher and the pause menu**: the 5 looked like a 9 (50% read as 90%), the 7 like a 1, the Z like a 2, the j had no dot, and the × of *Window size* was broken. They are clear now.
+
 ## 1.6.0
 
 ### In short
@@ -145,6 +164,25 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## Sin publicar
+
+### Zoom de la cámara y tamaño de los textos
+
+- **Zoom de la cámara** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): ve más mapa por los cuatro lados (hasta 50%, el doble de lejos en cada sentido) o velo más grande (hasta 200%). Las personas, los animales y las herramientas guardan sus proporciones, y la vista se detiene en los bordes del mapa. Funciona con todas las formas de *Pantalla ancha*, también las ultra anchas.
+- **Zoom en interiores**: las casas, las tiendas, el establo, el gallinero y las cuevas pueden tener su propio zoom. Empieza en *Igual que afuera*, así que con solo el *Zoom de la cámara* cambia todo junto.
+- **Tamaño de los diálogos**, aparte de la cámara: los cuadros de texto se quedan igual con cualquier zoom, o del tamaño que elijas (de 50% a 150%; más de 100% necesita una imagen ancha). Con menos de 100%, el menú de pausa se achica con ellos.
+- **Mientras juegas**: las teclas **-** y **+**, o **Ctrl y la rueda del ratón**; dentro de un lugar con su propio zoom, cambian ese. Las tres opciones están en Opciones > Pantalla, en el launcher y dentro del juego (Esc), cambian al momento, y también están en RecompLauncher.
+- **Todo empieza en 100%**, que es la imagen del juego tal cual. Los cuartos pequeños quedan centrados, y el título, los diarios y el final guardan el tamaño original.
+
+### Restaurar todo
+
+- **Restaurar todo** (Opciones > General): opciones, mejoras, trucos, teclas y botones del mando, todo como al principio, en el launcher y dentro del juego (Esc). Tu idioma, tus ROMs, los mods, los diarios y los estados guardados se quedan, y pregunta antes. *Opciones originales*, justo arriba, sigue siendo solo para las opciones.
+
+### Arreglos
+
+- **Al cargar un estado guardado en pantalla ancha**: una persona lejos, a un lado, podía salir un instante en el lado contrario.
+- **Algunas letras del launcher y del menú de pausa**: el 5 parecía un 9 (50% se leía como 90%), el 7 un 1, la Z un 2, la j no tenía punto, y la × de *Tamaño de la ventana* salía rota. Ya se leen bien.
 
 ## 1.6.0
 

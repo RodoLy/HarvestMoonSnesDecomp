@@ -11,6 +11,12 @@ void native_set_pads(uint16_t pad1, uint16_t pad2);
 /* once a frame, before anything reads the sprites the picture chip has */
 void native_oam_latch(void);
 void native_draw_frame(uint8_t *pixels, int field_w, int left, int right);
+/* the same picture in two layers, each to be shown at its own scale: the map
+ * through mods_view() (as large as it says, XRGB) and the text over it (256 x
+ * 224, ARGB: 0 where there is none; false: none at all). Then, once for
+ * either, the end of the frame: the vertical blank's own work. */
+bool native_draw_view(uint32_t *map, uint32_t *text);
+void native_frame_done(void);
 uint64_t native_apu_cycles(void);
 void native_apu_run_to(uint64_t target);
 uint32_t native_audio_samples(int16_t *out, int frames);

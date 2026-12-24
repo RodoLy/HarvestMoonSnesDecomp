@@ -7,6 +7,7 @@
  *     Add* routines), so a diary saved with a cheat on stays valid with it
  *     off;
  *   - with a feature off, nothing of it runs and the game is untouched. */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -404,6 +405,13 @@ static bool soil_like(uint16_t c, const uint16_t soil[2][256])
  * texture goes on) and the plant, leaning. The soil that is not under the
  * plant is left to the picture chip: it never moves. The player's sprite
  * stays in front of all of it. */
+/* the scroll the picture chip draws with (10 bits), as the game's own whole
+ * one beside it (which is already the next frame's) */
+static int drawn_scroll(uint32_t whole, uint16_t scroll)
+{
+  int cam = (int16_t)hm_rd16(g_ram, whole), c = (cam & ~0x3ff) | (scroll & 0x3ff);
+  return c - cam > 512 ? c - 1024 : cam - c > 512 ? c + 1024 : c;
+}
 static bool sway_draw(int k, int *n)
 {
   const Sway *s = &s_sway[k];
@@ -448,10 +456,10 @@ static bool sway_draw(int k, int *n)
       if (X >= 0 && X < SWAY_W) back[y * SWAY_W + X] = plant[y * 16 + x];
     }
   }
-  /* where the picture chip draws the tile: its BG1 scroll (10 bits), and the
-   * wide view's own camera; from -384 to 639, more than the widest view */
-  int sx = ((s->tx * 16 - (int)g_ppu->hScroll[0] - mods_ws_shift(NULL)) % 1024 + 1024 + 384) % 1024 - 384;
-  int sy = ((s->ty * 16 - (int)g_ppu->vScroll[0]) % 1024 + 1024 + 512) % 1024 - 512;
+  /* where the picture chip draws the tile: the camera it draws with, and the
+   * wide view's own */
+  int sx = s->tx * 16 - drawn_scroll(HM_CAM_X, g_ppu->hScroll[0]) - mods_ws_shift(NULL);
+  int sy = s->ty * 16 - drawn_scroll(HM_CAM_Y, g_ppu->vScroll[0]);
   uint8_t prio = (uint8_t)((e[0] & 0x2000) ? 3 : 2), math = (uint8_t)(g_ppu->cgadsub & 0x01);
   PpuExtraObject o = { .x = sx - SWAY_M, .y = sy, .width = SWAY_W, .height = 16, .stride = SWAY_W,
                        .priority = prio, .math = math, .oamSlot = slot_last(), .order = (uint32_t)(1 + k),
@@ -541,11 +549,14 @@ static bool mouse_controls_player(void)
 {
   return g_ram[HM_MAP_ID] < HM_MAP_FIRST_PICTURE && g_ram[HM_INPUT_STATE] == 1 && hm_diary_loaded(g_ram);
 }
+/* the picture the pointer is on: its width, and the game's screen line of its first row */
+static int picture_width(void) { return mods_view()->on ? mods_view()->w : mods_field_width(); }
+static int picture_top(void) { return mods_view()->on ? mods_view()->y0 : 0; }
 /* the world tile under the pointer */
 static bool mouse_tile(int *tx, int *ty)
 {
   if (s_mouse.fx < 0) return false;
-  int gx = s_mouse.fx - (mods_field_width() - 256) / 2, gy = s_mouse.fy;
+  int gx = s_mouse.fx - (picture_width() - 256) / 2, gy = s_mouse.fy + picture_top();
   int wx = hm_rd16(g_ram, HM_CAM_X) + mods_ws_shift(NULL) + gx, wy = hm_rd16(g_ram, HM_CAM_Y) + gy;
   if (wx < 0 || wy < 0) return false;
   *tx = wx >> 4; *ty = wy >> 4;
@@ -1161,23 +1172,23 @@ void mods_bag_icon(int x, int y, uint8_t it)
 }
 
 /* the square on the tile under the pointer */
-static bool mouse_hud(uint32_t *px, int w)
+static bool mouse_hud(uint32_t *px, int w, int h)
 {
   int tx, ty, ptx, pty;
   if (!g_cfg.mouse || !mouse_controls_player() || !mouse_tile(&tx, &ty)) return false;
   if (!px) return true;
   player_tile(&ptx, &pty);
   bool reach = ((tx == ptx && ty == pty) || next_to(tx, ty, ptx, pty)) && mouse_tool_fits(tx, ty);
-  int x = tx * 16 - hm_rd16(g_ram, HM_CAM_X) - mods_ws_shift(NULL) + (w - 256) / 2, y = ty * 16 - hm_rd16(g_ram, HM_CAM_Y);
-  ui_target(px, w, 224);
+  int x = tx * 16 - hm_rd16(g_ram, HM_CAM_X) - mods_ws_shift(NULL) + (w - 256) / 2, y = ty * 16 - hm_rd16(g_ram, HM_CAM_Y) - picture_top();
+  ui_target(px, w, h);
   uint32_t c = reach ? C_CREAM : UI_RGB(0x8A6236);
   ui_hline(x, y, 16, c); ui_hline(x, y + 15, 16, c);
   ui_vline(x, y, 16, c); ui_vline(x + 15, y, 16, c);
   return true;
 }
-bool mods_hud(uint32_t *px, int w)
+bool mods_hud(uint32_t *px, int w, int h)
 {
-  return mouse_hud(px, w);    /* the seeds and the bag show in the pause menu, not over the game */
+  return mouse_hud(px, w, h);    /* the seeds and the bag show in the pause menu, not over the game */
 }
 
 /* ── Widescreen (hm_widescreen.c) ───────────────────────────────────────
@@ -1205,14 +1216,28 @@ bool mods_hud(uint32_t *px, int w)
  * Screens that are not a map ($22 >= $57: menus, the ending...) stay 4:3,
  * except the start screens (ws_start_screen), and so do the credits
  * (ws_credits). Nothing the game computes
- * (camera, collisions, the people, the random numbers) sees any of this. */
+ * (camera, collisions, the people, the random numbers) sees any of this.
+ *
+ * The camera's zoom (Options > Camera zoom) is the same view, larger or
+ * smaller than the screen, up and down too: farther away, more rows come from
+ * the map above and below the 224 (PpuRunViewLine), and the pieces keep their
+ * whole Y (g_hm_oam_y); nearer, the view goes with the player where the
+ * game's camera has already stopped at the map's edge. The text is then a
+ * layer of its own (native_draw_view), with its own size. Only on maps: the
+ * title, the menus and the credits stay as they are. Indoors the zoom can be
+ * another one (mods_zoom). */
 static struct {
   int l, r;        /* the margins' columns drawn this frame */
   int shift;       /* the drawing's camera, to the right of the game's */
   bool bg2;        /* BG2 moves with it */
   int seen, hold;  /* the kind of screen being seen; frames it was kept for */
-  int shape;       /* the option as it was: a change shows at once */
+  unsigned shape;  /* the options as they were: a change shows at once */
+  int follow[2];   /* nearer than 100%: how far the view goes from the game's camera to the player (across, down) */
+  int player[2];   /* the player's place in the frame before, the one being drawn */
+  int map;         /* the map that was for */
+  ModsView view;
 } s_ws;
+static float s_view_w, s_view_h;     /* the host's: how much of the map the window shows */
 static int s_pic_key = -1;   /* the screen being seen: its number | 0x100 with a diary loaded */
 /* The screens from power-on to choosing the diary, also wide: the Natsume
  * logo ($5D), the title ($5C), the diary list ($5E), the names ($5F) and
@@ -1244,6 +1269,28 @@ int mods_field_width(void) { return g_cfg.widescreen ? 256 + 2 * mods_ws_budget(
 static int imin(int a, int b) { return a < b ? a : b; }
 static int imax(int a, int b) { return a > b ? a : b; }
 static int iclamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+void mods_view_size(float w, float h) { s_view_w = w; s_view_h = h; }
+const ModsView *mods_view(void) { return &s_ws.view; }
+int mods_screen_bottom(void) { return s_ws.view.on ? imax(224, s_ws.view.y0 + s_ws.view.h) : 224; }
+/* Under a roof: the houses, the shops, the church, the barn, the coop, the
+ * tool shed and the caves ($15-$2B, the maps the game itself keeps from
+ * turning dark at night, CustomiseSpritePalette, but for the snowy summit and
+ * the weddings, $2C-$30), and the tool shed's scenes ($3C-$3E; before a diary
+ * is loaded, $3C is the intro's road). By the screen being seen: on the way
+ * out the zoom changes with the picture dark, not with the map's number. */
+static bool seen_indoors(void)
+{
+  int key = s_pic_key >= 0 ? s_pic_key : g_ram[HM_MAP_ID] | (hm_diary_loaded(g_ram) ? 0x100 : 0), m = key & 0xFF;
+  return (m >= 0x15 && m <= 0x2B) || (key >= 0x13C && key <= 0x13E);
+}
+bool mods_zoom_is_indoors(void) { return g_cfg.zoom_indoors && seen_indoors(); }
+int mods_zoom(void) { return mods_zoom_is_indoors() ? g_cfg.zoom_indoors : g_cfg.zoom; }
+static bool layers_wanted(void)
+{
+  static int always = -1;                          /* tests: in layers at 100% too, to compare the two ways */
+  if (always < 0) always = getenv("HM_TEST_LAYERS") != NULL;
+  return always || mods_zoom() != 100 || g_cfg.text_size != 100;
+}
 /* BG2 goes with the camera (MoveSecondBackground, $80:9F61) */
 static bool ws_bg2_follows(void)
 {
@@ -1262,21 +1309,63 @@ static int ws_start_width(void)
 /* the ending's credits: maps whose picture is pages of text side by side,
  * one to be seen at a time */
 static bool ws_credits(void) { return g_ram[HM_MAP_ID] >= 0x4B && g_ram[HM_MAP_ID] <= 0x56; }
+/* Nearer than 100%, one axis: the game's camera stops at the map's edge while
+ * the player goes on to it, and a small view has to go along: how far the
+ * player is from where the camera keeps them (128). In a scene that takes the
+ * camera elsewhere, 0: the view stays with the camera. */
+static int view_follow(int c, int lo, int hi, int player, int screen)
+{
+  int want = player - 128;
+  if (player < c || player >= c + screen) return 0;
+  return c == lo && want < lo ? want - lo : c == hi && want > hi ? want - hi : 0;
+}
+static void view_frame(ModsView *v, int c, int *l, int *r, int *shift, bool dark)
+{
+  int cl = hm_rd16(g_ram, HM_CAM_MIN_X), cr = hm_rd16(g_ram, HM_CAM_MAX_X);
+  int ct = hm_rd16(g_ram, HM_CAM_MIN_Y), cb = hm_rd16(g_ram, HM_CAM_MAX_Y);
+  int cy = drawn_scroll(HM_CAM_Y, g_ppu->vScroll[0]);
+  /* what the window shows, in even pixels; the picture is at least the 256 */
+  int iw = 2 * (int)ceilf(s_view_w / 2), ih = 2 * (int)ceilf(s_view_h / 2);
+  iw = iclamp(iw, 64, VIEW_W_MAX); ih = iclamp(ih, 56, VIEW_H_MAX);
+  int w = imax(iw, 256), b = (w - 256) / 2;
+  int want[2] = { iw < 256 ? view_follow(c, cl, cr, s_ws.player[0], 256) : 0, ih < 224 ? view_follow(cy, ct, cb, s_ws.player[1], 224) : 0 };
+  bool cut = dark || s_ws.map != g_ram[HM_MAP_ID];       /* another place: there at once */
+  for (int i = 0; i < 2; i++) {
+    int d = want[i] - s_ws.follow[i], step = cut ? 1024 : imax(4, (d < 0 ? -d : d) / 8);
+    s_ws.follow[i] += iclamp(d, -step, step);
+  }
+  s_ws.map = g_ram[HM_MAP_ID];
+  /* across: as in ws_frame, with the window's own width */
+  int lo = imin(cl, c), hi = imax(cr, c) + 256, at = c + s_ws.follow[0] + 128 - iw / 2;
+  at = hi - lo >= iw ? iclamp(at, lo, hi - iw) : lo - (iw - (hi - lo)) / 2;
+  at -= (w - iw) / 2;
+  *l = b - iclamp(lo - at, 0, b); *r = b - iclamp(at + w - hi, 0, b);
+  *shift = at + b - c;
+  /* down: the player stays at the same height of the window (128 of 224) */
+  lo = imin(ct, cy); hi = imax(cb, cy) + 224; at = cy + s_ws.follow[1] + 128 - ih * 128 / 224;
+  at = hi - lo >= ih ? iclamp(at, lo, hi - ih) : lo - (ih - (hi - lo)) / 2;
+  *v = (ModsView){ .on = true, .w = w, .h = ih, .l = *l, .r = *r, .top = imax(0, lo - at), .bottom = imin(ih, hi - at), .y0 = at - cy };
+  /* the background behind the mountains goes at half the camera's speed;
+   * its picture ends at 512 pixels: no more of it, or the sky would come
+   * again under the trees */
+  if (g_ram[HM_MAP_ID] >= 0x31) {
+    v->bg2_y = (at >> 1) - (cy >> 1) - (at - cy);
+    v->bg2_y -= imax(0, (g_ppu->vScroll[1] & 0x1FF) + v->y0 + v->bg2_y + ih - 512);
+  }
+}
 static void ws_frame(void)
 {
   enum { NOT_WIDE, ON_MAP, START };
   int b = mods_ws_budget(), l = 0, r = 0, shift = 0;
-  bool bg2 = false;
-  int kind = !g_cfg.widescreen || ws_credits() ? NOT_WIDE : ws_start_screen() ? START : g_ram[HM_MAP_ID] < HM_MAP_FIRST_PICTURE ? ON_MAP : NOT_WIDE;
+  bool bg2 = false, layers = layers_wanted() && s_view_w > 0;
+  bool dark = PPU_forcedBlank(g_ppu) || PPU_brightness(g_ppu) == 0;
+  ModsView view = { 0 };
+  int kind = ws_credits() ? NOT_WIDE : g_cfg.widescreen && ws_start_screen() ? START
+           : (g_cfg.widescreen || (layers && !ws_start_screen())) && g_ram[HM_MAP_ID] < HM_MAP_FIRST_PICTURE ? ON_MAP : NOT_WIDE;
   if (kind == ON_MAP) {
     int cl = hm_rd16(g_ram, HM_CAM_MIN_X), cr = hm_rd16(g_ram, HM_CAM_MAX_X);
     if (cr >= cl) {
-      /* the camera the picture chip draws with: its 10-bit scroll, next to
-       * the game's own (which is already the next frame's) */
-      int cam = (int16_t)hm_rd16(g_ram, HM_CAM_X), hs = g_ppu->hScroll[0] & 0x3ff;
-      int c = (cam & ~0x3ff) | hs;
-      if (c - cam > 512) c -= 1024;
-      else if (cam - c > 512) c += 1024;
+      int c = drawn_scroll(HM_CAM_X, g_ppu->hScroll[0]);
       /* what may be seen: the map between its limits, and wherever an event
        * takes the camera past them */
       int lo = imin(cl, c), hi = imax(cr, c) + 256, w = 256 + 2 * b;
@@ -1285,6 +1374,7 @@ static void ws_frame(void)
       r = b - imax(0, v + w - hi);
       shift = v + b - c;
       bg2 = ws_bg2_follows();
+      if (layers) view_frame(&view, c, &l, &r, &shift, dark);
     }
   } else if (kind == START) {
     l = r = imin(b, ws_start_width());
@@ -1292,13 +1382,13 @@ static void ws_frame(void)
   /* leaving a screen for one of another kind, the game changes its number
    * before it fades out: the view stays as it was until the picture is dark
    * (at most two seconds), so the old picture never jumps or flashes 4:3 */
-  bool dark = PPU_forcedBlank(g_ppu) || PPU_brightness(g_ppu) == 0;
-  if (s_ws.shape != g_cfg.widescreen) { s_ws.shape = g_cfg.widescreen; s_ws.seen = s_pic_key = -1; }
-  if (kind != s_ws.seen && s_ws.seen >= 0 && g_cfg.widescreen && !dark && s_ws.hold < 120) {
+  unsigned shape = (unsigned)g_cfg.widescreen | (unsigned)g_cfg.zoom << 4 | (unsigned)g_cfg.text_size << 12 | (unsigned)g_cfg.zoom_indoors << 20;
+  if (s_ws.shape != shape) { s_ws.shape = shape; s_ws.seen = s_pic_key = -1; }
+  if (kind != s_ws.seen && s_ws.seen >= 0 && (g_cfg.widescreen || layers) && !dark && s_ws.hold < 120) {
     s_ws.hold++;
   } else {
     s_ws.hold = 0; s_ws.seen = kind;
-    s_ws.l = l; s_ws.r = r; s_ws.shift = shift; s_ws.bg2 = bg2;
+    s_ws.l = l; s_ws.r = r; s_ws.shift = shift; s_ws.bg2 = bg2; s_ws.view = view;
   }
   /* the same for how the layers are drawn (mods_ws_mirror, _clamp,
    * _bg1_camera): they follow the screen being seen, not the number the game
@@ -1311,9 +1401,21 @@ static void ws_frame(void)
   /* the pieces to keep: those in the view, and a few pixels more, for the
    * camera moves until they are drawn (none for a 4:3 picture: the game's
    * own limits). The view always holds the 256. */
-  int slack = s_ws.l || s_ws.r ? 16 : 0;
-  g_hm_oam_right = (uint16_t)(0x0100 + s_ws.r + s_ws.shift + slack);
-  g_hm_oam_left = (uint16_t)(0xFFF0 - s_ws.l + s_ws.shift - slack);
+  int slack = s_ws.l || s_ws.r || s_ws.view.on ? 16 : 0;
+  g_hm_oam_right = (uint16_t)imax(0x0100, 0x0100 + s_ws.r + s_ws.shift + slack);
+  g_hm_oam_left = (uint16_t)imin(-0x10, -0x10 - s_ws.l + s_ws.shift - slack);
+  g_hm_oam_bottom = 0x00F0; g_hm_oam_top = 0xFFF0;
+  if (s_ws.view.on) {
+    g_hm_oam_bottom = (uint16_t)imax(0x00F0, s_ws.view.y0 + s_ws.view.bottom + slack);
+    g_hm_oam_top = (uint16_t)imin(-0x10, s_ws.view.y0 + s_ws.view.top - 0x10 - slack);
+  }
+  s_ws.player[0] = hm_rd16(g_ram, HM_PLAYER_X); s_ws.player[1] = hm_rd16(g_ram, HM_PLAYER_Y);
+}
+void mods_view_again(void)
+{
+  int player[2] = { s_ws.player[0], s_ws.player[1] };
+  ws_frame();
+  s_ws.player[0] = player[0]; s_ws.player[1] = player[1];
 }
 void mods_ws_margins(int *left, int *right) { *left = s_ws.l; *right = s_ws.r; }
 int mods_ws_shift(bool *bg2) { if (bg2) *bg2 = s_ws.bg2; return s_ws.shift; }
@@ -1324,7 +1426,7 @@ int mods_ws_shift(bool *bg2) { if (bg2) *bg2 = s_ws.bg2; return s_ws.shift; }
 const uint8_t *mods_ws_map(int *cols, int *rows)
 {
   int w = g_ram[HM_MAP_WIDTH];
-  if ((!s_ws.l && !s_ws.r) || (s_pic_key & 0xFF) >= HM_MAP_FIRST_PICTURE || (w != 2 && w != 4)) return NULL;
+  if ((!s_ws.l && !s_ws.r && !s_ws.view.on) || (s_pic_key & 0xFF) >= HM_MAP_FIRST_PICTURE || (w != 2 && w != 4)) return NULL;
   *cols = 32 * w; *rows = 32 * w;
   return &g_ram[0x2000];
 }
@@ -1472,7 +1574,8 @@ void mods_reset(void)
   memset(s_sway, 0, sizeof s_sway);
   s_crops.last_tx = s_crops.last_ty = -1;
   if (g_ppu) crops_hide();
-  g_hm_oam_right = 0x0100; g_hm_oam_left = 0xFFF0;
+  g_hm_oam_right = 0x0100; g_hm_oam_left = 0xFFF0; g_hm_oam_bottom = 0x00F0; g_hm_oam_top = 0xFFF0;
+  memset(&s_ws.view, 0, sizeof s_ws.view);
 }
 
 void mods_frame(uint8_t *ram)

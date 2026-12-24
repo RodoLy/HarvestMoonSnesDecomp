@@ -254,24 +254,26 @@ void native_set_pads(uint16_t pad1, uint16_t pad2) { s_pad[0] = pad1; s_pad[1] =
  * started from $420C, lines 1-224 (the visible ones) into `pixels`
  * (field_w x 224, 32-bit BGRX). field_w is 256, or wider for widescreen:
  * then the 256 are in the middle and `left` / `right` columns of the
- * margins are drawn (the rest of them black). Then the vertical blank's
- * own work. */
-/* The sprites' whole X (g_hm_oam_x, PrepareOAMData), as they were when the
+ * margins are drawn (the rest of them black). */
+/* The sprites' whole X and Y (g_hm_oam_x, PrepareOAMData), as they were when the
  * picture chip's own list was sent: the game prepares the next frame's list
  * before this one is drawn, and sends it right after (the NMI). */
-static int16_t s_oam_x[128], s_oam_x_next[128];
+static int16_t s_oam_x[128], s_oam_x_next[128], s_oam_y[128], s_oam_y_next[128];
 static uint32_t s_oam_sent;
 void native_oam_latch(void)
 {
-  if (g_ppu->oamWriteCount != s_oam_sent) memcpy(s_oam_x, s_oam_x_next, sizeof s_oam_x);
+  if (g_ppu->oamWriteCount != s_oam_sent) { memcpy(s_oam_x, s_oam_x_next, sizeof s_oam_x); memcpy(s_oam_y, s_oam_y_next, sizeof s_oam_y); }
   s_oam_sent = g_ppu->oamWriteCount;
   memcpy(s_oam_x_next, g_hm_oam_x, sizeof s_oam_x_next);
+  memcpy(s_oam_y_next, g_hm_oam_y, sizeof s_oam_y_next);
   PpuSetWideOam(g_ppu, s_oam_x, 0);
+  PpuSetTallOam(g_ppu, s_oam_y);
 }
 /* The map's columns past video memory's ring: 120 pixels beyond each side of
  * the game's 256 (the ring's 128, less the tile being replaced) come from it,
- * the rest from the map in WRAM. shift: the drawing's camera. */
-static void wide_map(int shift)
+ * the rest from the map in WRAM. shift: the drawing's camera. tall: rows past
+ * the 224 too (the ring has 120 pixels more above and below them as well). */
+static void wide_map(int shift, bool tall)
 {
   int cols, rows;
   const uint8_t *map = mods_ws_map(&cols, &rows);
@@ -280,7 +282,11 @@ static void wide_map(int shift)
   if (c - cam > 512) c -= 1024;
   else if (cam - c > 512) c += 1024;
   WsShadowMap m = { .entries = map, .cols = cols, .rows = rows, .stride = cols, .world_x = c + shift,
-                    .ring_x0 = -120 - shift, .ring_x1 = 256 + 120 - 8 - shift };
+                    .ring_x0 = -120 - shift, .ring_x1 = 256 + 120 - 8 - shift, .ring_y0 = 0, .ring_y1 = 1024 };
+  if (tall) {
+    int y = g_ppu->vScroll[0] & 0x3ff;
+    m.ring_y0 = y - 120; m.ring_y1 = y + 224 + 120 - 8;
+  }
   WsShadowSetMap(0, &m);
 }
 void native_draw_frame(uint8_t *pixels, int field_w, int left, int right)
@@ -298,7 +304,7 @@ void native_draw_frame(uint8_t *pixels, int field_w, int left, int right)
       for (int x = 0; x < budget - left; x++) row[x] = 0;
       for (int x = budget + 256 + right; x < field_w; x++) row[x] = 0;
     }
-    wide_map(mods_ws_shift(NULL));
+    wide_map(mods_ws_shift(NULL), false);
     if (left || right) PpuSetWidescreenLayerClamp(g_ppu, mods_ws_clamp());   /* kept in the 256: BG3 (the text, the clock), more on some screens */
     PpuSetWidescreenLayerMirror(g_ppu, (left || right) ? mods_ws_mirror() : 0);   /* margins reflected from the picture */
   } else {
@@ -334,6 +340,95 @@ void native_draw_frame(uint8_t *pixels, int field_w, int left, int right)
   }
   if (keep >= 0) g_ppu->hScroll[0] = (uint16_t)keep;
   if (shift) { g_ppu->hScroll[0] = scroll[0]; g_ppu->hScroll[1] = scroll[1]; }
+}
+/* anything of BG3 on the screen? (Between talks the game shows its lower
+ * half, which is empty.) */
+static bool text_anywhere(void)
+{
+  const Ppu *p = g_ppu;
+  const uint16_t *v = p->vram;
+  int map = PPU_bgTilemapAdr(p, 2), tiles = PPU_bgTileAdr(p, 2), last = -1;
+  int wide = PPU_bgTilemapWider(p, 2) ? 63 : 31, high = PPU_bgTilemapHigher(p, 2) ? 63 : 31;
+  int x0 = p->hScroll[2] >> 3, y0 = (p->vScroll[2] + 1) >> 3;
+  for (int i = 0; i < 33 * 29; i++) {
+    int x = (x0 + i % 33) & wide, y = (y0 + i / 33) & high;
+    int at = map + (y & 31) * 32 + (x & 31) + (x & 32 ? 0x400 : 0) + (y & 32 ? (wide == 63 ? 0x800 : 0x400) : 0);
+    int t = v[at & 0x7FFF] & 0x3FF;
+    if (t == last) continue;
+    last = t;
+    uint16_t ink = 0;
+    for (int j = 0; j < 8; j++) ink |= v[(tiles + t * 8 + j) & 0x7FFF];
+    if (ink) return true;
+  }
+  return false;
+}
+/* The layers. The map: every line of the view, from the same registers (the
+ * game has no raster effects: $420C stays 0), with BG1, the sprites and BG2
+ * moved as the view asks, and without BG3. The text: BG3 alone. */
+bool native_draw_view(uint32_t *map, uint32_t *text)
+{
+  const ModsView *v = mods_view();
+  Ppu *p = g_ppu;
+  int b = (v->w - 256) / 2;
+  size_t pitch = (size_t)v->w * 4;
+  bool bg2 = false;
+  int shift = mods_ws_shift(&bg2);
+  uint16_t h0 = p->hScroll[0], h1 = p->hScroll[1], v1 = p->vScroll[1];
+  uint8_t screen[2] = { p->screenEnabled[0], p->screenEnabled[1] };
+  enum { BG3 = 1 << 2 };
+
+  dma_startDma(g_snes->dma, g_snesrecomp_last_hdmaen, true);
+  PpuBeginDrawing(p, (uint8_t *)map, pitch, g_native_ppu_flags | 1u);
+  PpuSetExtraSpace(p, (uint16_t)b);
+  PpuSetExtraSideSpace(p, v->l, v->r, 0);
+  PpuSetWidescreenLayerClamp(p, 0);
+  PpuSetWidescreenLayerMirror(p, 0);
+  wide_map(shift, true);
+  PpuSetWideOam(p, s_oam_x, shift);
+  p->hScroll[0] = (uint16_t)((h0 + shift) & 0x3FF);
+  if (bg2) {
+    p->hScroll[1] = (uint16_t)((h1 + shift) & 0x3FF);
+    p->vScroll[1] = (uint16_t)((v1 + v->bg2_y) & 0x3FF);
+  } else {
+    p->vScroll[1] = (uint16_t)((v1 - v->y0 - (v->h - 224) / 2) & 0x3FF);   /* a still picture: in the middle */
+  }
+  p->screenEnabled[0] = screen[0] & ~BG3; p->screenEnabled[1] = screen[1] & ~BG3;
+  PpuBeginView(p);
+  for (int y = 0; y < v->h; y++) {
+    uint32_t *row = map + (size_t)y * v->w;
+    if (y < v->top || y >= v->bottom) { memset(row, 0, pitch); continue; }
+    for (int x = 0; x < b - v->l; x++) row[x] = 0;
+    for (int x = b + 256 + v->r; x < v->w; x++) row[x] = 0;
+    PpuRunViewLine(p, v->y0 + y + 1, (uint8_t *)row);
+  }
+  WsShadowSetMap(0, NULL);
+  p->hScroll[0] = h0; p->hScroll[1] = h1; p->vScroll[1] = v1;
+
+  bool any = false;
+  if (PPU_forcedBlank(p) || !(screen[0] & BG3) || !text_anywhere()) {
+    p->screenEnabled[0] = screen[0]; p->screenEnabled[1] = screen[1];
+    PpuSetWideOam(p, s_oam_x, 0);
+    return false;
+  }
+  PpuBeginDrawing(p, (uint8_t *)text, 256 * 4, g_native_ppu_flags | 1u);
+  PpuSetExtraSpace(p, 0);
+  p->screenEnabled[0] = screen[0] & BG3; p->screenEnabled[1] = 0;
+  for (int y = 0; y < 224; y++) {
+    uint32_t *row = text + 256 * y;
+    ppu_runLine(p, y + 1);
+    for (int x = 0; x < 256; x++) {
+      bool ink = (p->bgBuffers[0].data[kPpuExtraLeftRight + x] & 0xFF) != 0;
+      row[x] = ink ? 0xFF000000u | row[x] : 0;
+      any |= ink;
+    }
+  }
+  p->screenEnabled[0] = screen[0]; p->screenEnabled[1] = screen[1];
+  PpuSetWideOam(p, s_oam_x, 0);
+  return any;
+}
+/* the vertical blank's own work */
+void native_frame_done(void)
+{
   g_snes->vPos = 225;
   ppu_checkOverscan(g_ppu);
   ppu_handleVblank(g_ppu);
@@ -371,7 +466,9 @@ static void machine_saveload(MemSli *m)
  * love, a scene of theirs going on...), then the crop bag's (what is in
  * it: without it a state loaded from before an egg went into the bag
  * gave the egg on the ground and in the bag), then how many of each the
- * bag's places hold, then the cows fed by hand today. A part comes after the ones
+ * bag's places hold, then the cows fed by hand today, then the sprites'
+ * whole places (without them a person far from the original's view showed on
+ * the other side of it for two frames). A part comes after the ones
  * before it, so a state saved before one was kept is the first parts
  * alone (the machine alone, or without the bag) and still loads: the mods
  * are told which parts it carried (mods_state_loaded). */
@@ -379,7 +476,25 @@ static void mods_part(MemSli *m) { mods_saveload(&m->sli); }
 static void bag_part(MemSli *m) { mods_bag_saveload(&m->sli); }
 static void bag_counts_part(MemSli *m) { mods_bag_counts_saveload(&m->sli); }   /* how many of each */
 static void feed_part(MemSli *m) { mods_feed_saveload(&m->sli); }   /* the cows fed by hand */
-static void (*const kParts[])(MemSli *) = { machine_saveload, mods_part, bag_part, bag_counts_part, feed_part };
+static void oam_part(MemSli *m)
+{
+  SL(m, g_hm_oam_x); SL(m, g_hm_oam_y);
+  SL(m, s_oam_x); SL(m, s_oam_x_next); SL(m, s_oam_y); SL(m, s_oam_y_next);
+}
+/* a state from before that part: their places as the console reads them */
+static void oam_from_the_chip(void)
+{
+  PpuSetWideOam(g_ppu, NULL, 0); PpuSetTallOam(g_ppu, NULL);
+  for (int i = 0; i < 128; i++) {
+    int y = PpuOamY(g_ppu, i);
+    g_hm_oam_x[i] = (int16_t)PpuOamX(g_ppu, i);
+    g_hm_oam_y[i] = (int16_t)(y >= 224 || y <= -16 ? kPpuOamNowhere : y);   /* 240: a slot not in use */
+  }
+  memcpy(s_oam_x, g_hm_oam_x, sizeof s_oam_x); memcpy(s_oam_x_next, g_hm_oam_x, sizeof s_oam_x);
+  memcpy(s_oam_y, g_hm_oam_y, sizeof s_oam_y); memcpy(s_oam_y_next, g_hm_oam_y, sizeof s_oam_y);
+  PpuSetWideOam(g_ppu, s_oam_x, 0); PpuSetTallOam(g_ppu, s_oam_y);
+}
+static void (*const kParts[])(MemSli *) = { machine_saveload, mods_part, bag_part, bag_counts_part, feed_part, oam_part };
 enum { PARTS = sizeof kParts / sizeof kParts[0] };
 static size_t part_size(void (*part)(MemSli *))
 {
@@ -418,6 +533,8 @@ bool native_state_load(const uint8_t *buf, size_t size)
   for (int n = 0; n < parts; n++) kParts[n](&m);
   if (m.err) return false;
   mods_state_loaded(parts >= 2, parts >= 3, parts >= 4, parts >= 5);
+  if (parts < 6) oam_from_the_chip();
+  s_oam_sent = g_ppu->oamWriteCount;
   return true;
 }
 

@@ -17,6 +17,11 @@ extern const ButtonInfo kButtons[NBUTTONS];
 
 enum { WEATHER_STOCK, WEATHER_SUNNY, WEATHER_RAIN, WEATHER_NO_STORMS };
 
+/* the camera's zoom and the dialogues' size (Options), percent: what the menu
+ * and the keys go through */
+enum { ZOOMS = 11, TEXT_SIZES = 9 };
+extern const int kZooms[ZOOMS], kTextSizes[TEXT_SIZES];
+
 /* the picture's shape (Options > Widescreen); the numbers are config.ini's */
 enum { WIDE_OFF, WIDE_SCREEN /* the screen's own */, WIDE_16_10, WIDE_16_9, WIDE_21_9, WIDE_32_9, WIDE_COUNT };
 typedef struct {
@@ -27,6 +32,9 @@ typedef struct {
   /* video and sound */
   bool fullscreen, vsync, sprite_limits, exact_pixels, smooth;
   int widescreen;                    /* WIDE_...: the picture's shape */
+  int zoom;                          /* the camera's, on the maps: percent (100: the console's), ZOOM_MIN to ZOOM_MAX (mods.h) */
+  int zoom_indoors;                  /* the same inside houses, shops, barns and caves; 0: as `zoom` */
+  int text_size;                     /* the dialogues', on the maps: percent, TEXT_MIN to TEXT_MAX */
   int scale;                         /* window: 1..6 times the picture */
   int filter;                        /* the picture's look: 0 plain, 1 scanlines, 2 CRT, 3 green (smooth pixels: `smooth`) */
   int volume;                        /* 0..100 */

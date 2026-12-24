@@ -36,6 +36,7 @@
 #include <string.h>
 
 #include "ppu.h"
+#include "mods.h"
 #include "hm_decomp.h"
 #include "hm_ram.h"
 #include "hm_vars.h"
@@ -784,9 +785,9 @@ static void release_player(void)
  * stone path from below the screen, about a pixel a frame, stops 16
  * pixels in front, and talks; then walks back the way they came. Walking: two frames each way, the back
  * ones (front + 2) going up, the front ones going down. */
-enum { MESSENGER_STOP = 16, MESSENGER_STEP = 8, MESSENGER_WAIT = 180, SCREEN_H = 224, OFF_SCREEN = 40 };
+enum { MESSENGER_STOP = 16, MESSENGER_STEP = 8, MESSENGER_WAIT = 180, OFF_SCREEN = 40 };
 /* a little below what the screen shows: where the messenger comes from and goes back to */
-static int below_the_screen(void) { return hm_rd16(g_ram, HM_CAMERA_Y) + SCREEN_H + OFF_SCREEN; }
+static int below_the_screen(void) { return hm_rd16(g_ram, HM_CAMERA_Y) + mods_screen_bottom() + OFF_SCREEN; }
 static struct { int x, y, to_y, frames, sprite; const char *words; bool going, gone, next_morning; } M;
 static void messenger_show(bool up)
 {
@@ -2030,10 +2031,10 @@ static void wedding_suit(void)
   for (int k = 1; k < n; k++) if (dy[k] > dy[body]) body = k;
   int sx = slot16(at, SLOT_X) - hm_rd16(g_ram, HM_CAMERA_X), sy = slot16(at, SLOT_Y) - hm_rd16(g_ram, HM_CAMERA_Y);
   for (int i = 0; i < 128; i++) {
-    uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
-    int x = PpuOamX(g_ppu, i), y = pos >> 8;
+    uint16_t attr = g_ppu->oam[2 * i + 1];
+    int x = PpuOamX(g_ppu, i), y = PpuOamY(g_ppu, i);
     if (((attr >> 9) & 7) != TOWNSFOLK_PALETTE) continue;
-    if (abs(x - (sx - 8)) > 2 || abs((int8_t)(uint8_t)(y - (sy + dy[body]))) > 2) continue;
+    if (abs(x - (sx - 8)) > 2 || abs(y - (sy + dy[body])) > 2) continue;
     g_ppu->oam[2 * i + 1] = (uint16_t)((attr & ~(7u << 9)) | SUIT_PALETTE << 9);
     if (kChin[who][0]) chin_kept(attr, kChin[who]);
   }

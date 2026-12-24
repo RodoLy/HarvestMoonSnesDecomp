@@ -91,8 +91,9 @@ marcos de madera del juego; en el juego se abre con **Esc** (o L3 / Guía) y
 el juego queda en pausa. En inglés, español e italiano.
 
 - **Opciones**: pantalla completa, tamaño de ventana, píxeles nítidos o
-  exactos, vsync, pantalla ancha, sprites sin parpadeo, volumen, velocidad
-  del avance rápido, idioma.
+  exactos, vsync, pantalla ancha, zoom de la cámara (y uno propio para los
+  interiores), tamaño de los diálogos, sprites sin parpadeo, volumen,
+  velocidad del avance rápido, idioma.
 - **Controles**: **los mandos se configuran solos** (Xbox, PlayStation,
   Switch Pro, 8BitDo… por USB o Bluetooth): conectas uno y juegas. Igual
   puedes cambiar cada botón y cada tecla.
@@ -113,6 +114,21 @@ su tamaño, en el centro.
 | Original (4:3) | Pantalla ancha |
 |---|---|
 | ![4:3](docs/screenshots/widescreen_off.png) | ![16:9](docs/screenshots/widescreen.png) |
+
+### Zoom de la cámara
+
+Ve más mapa por los cuatro lados, o velo más grande, de 50% a 200%: con las
+teclas **-** y **+**, con **Ctrl y la rueda del ratón** o en Opciones. Los
+cuadros de texto y los menús tienen su propio tamaño, así que se leen igual
+con cualquier zoom.
+
+El zoom es el mismo en todas partes, a menos que les pongas uno propio a las
+casas, las tiendas, el establo y las cuevas con **Zoom en interiores**: por
+ejemplo, toda la granja afuera y un cuarto que llene la pantalla adentro.
+
+| 100% | 50% |
+|---|---|
+| ![100%](docs/screenshots/zoom_100.png) | ![50%](docs/screenshots/zoom_50.png) |
 
 ### Menú de pausa estilo Harvest Moon 64 *(M o R3)*
 

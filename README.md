@@ -89,7 +89,8 @@ wooden frames; in the game it opens with **Esc** (or L3 / Guide), with the
 game paused. In English, Spanish and Italian.
 
 - **Options**: full screen, window size, sharp or exact pixels, vsync,
-  widescreen, sprites without flicker, volume, fast-forward speed, language.
+  widescreen, camera zoom (and one of its own indoors), dialogue size,
+  sprites without flicker, volume, fast-forward speed, language.
 - **Controls**: **gamepads are mapped automatically** (Xbox, PlayStation,
   Switch Pro, 8BitDo… USB or Bluetooth): plug one in and play. Every
   button and key can still be changed.
@@ -109,6 +110,21 @@ stops at the map's edges, and small rooms keep their size, in the middle.
 | Original (4:3) | Widescreen |
 |---|---|
 | ![4:3](docs/screenshots/widescreen_off.png) | ![16:9](docs/screenshots/widescreen.png) |
+
+### Camera zoom
+
+See more of the map on every side, or see it larger, from 50% to 200%: with
+the **-** and **+** keys, **Ctrl and the mouse's wheel**, or in Options. The
+text boxes and the menus have their own size, so they read the same at any
+zoom.
+
+The zoom is the same everywhere, unless you give houses, shops, barns and
+caves one of their own with **Indoor zoom**: the whole farm outside and a
+room that fills the screen inside, for example.
+
+| 100% | 50% |
+|---|---|
+| ![100%](docs/screenshots/zoom_100.png) | ![50%](docs/screenshots/zoom_50.png) |
 
 ### Harvest Moon 64-style pause menu *(M or R3)*
 

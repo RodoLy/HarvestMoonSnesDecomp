@@ -1078,11 +1078,12 @@ static bool PpuViewportAllows(Ppu *ppu, uint layer, int screen_x,
 static void PpuDrawBackground_4bpp(Ppu *ppu, PpuPixelPrioBufs *dstbuf,
                                    uint y, bool sub, uint layer,
                                    PpuZbufType zhi, PpuZbufType zlo) {
+  const bool whole_viewport = !ppu->widescreenLineEnhancer;  /* asked once, not for each pixel */
 #define VIEWPORT_ALLOWED(i) \
-  PpuViewportAllows(ppu, layer, \
+  (whole_viewport || PpuViewportAllows(ppu, layer, \
       (int)(dstz + (i) - dstbuf->data - kPpuExtraLeftRight), \
       (int)(dstz + (i) - dstbuf->data - kPpuExtraLeftRight) + \
-          ws_bias[windex])
+          ws_bias[windex]))
 #define DO_PIXEL(i) do { \
   pixel = (bits >> i) & 1 | (bits >> (7 + i)) & 2 | (bits >> (14 + i)) & 4 | (bits >> (21 + i)) & 8; \
   if (VIEWPORT_ALLOWED(i) && (bits & (0x01010101 << i)) && z > dstz[i]) dstz[i] = z + pixel; } while (0)
@@ -2425,6 +2426,9 @@ static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
   uint32 hud_world_left = kPpuExtraLeftRight - ppu->extraLeftCur;
   uint32 hud_world_right = kPpuExtraLeftRight + 256 + ppu->extraRightCur;
 
+  /* a taller view (many more pixels): its colours, made once a picture, for
+   * the pixels that are only the main screen's */
+  const bool view = ppu->viewLineOn && !any_hud_full_width && !compose_full_budget && !ppu->extraObjectCount;
   uint32 windex = 0;
   do {
     uint32 left = cwin.edges[windex] + kPpuExtraLeftRight, right = cwin.edges[windex + 1] + kPpuExtraLeftRight;
@@ -2432,9 +2436,15 @@ static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
     uint32 clip_color_mask = (cw_clip_math & 1) ? 0x1f : 0;
     uint32 math_enabled_cur = PPU_mathEnabled(ppu) & ((cw_clip_math & 0x100) ? -1 : 0);
     uint32 fixed_color = ppu->fixedColor;
+    const bool view_colors = view && clip_color_mask;
     if (math_enabled_cur == 0 || fixed_color == 0 && !PPU_halfColor(ppu) && !rendered_subscreen) {
       // Math is disabled (or has no effect), so can avoid the per-pixel maths check
       uint32 i = left;
+      if (view_colors) {
+        const uint16 *src = ppu->bgBuffers[0].data;
+        for (; i < right; i++) *dst++ = ppu->viewColors[src[i] & 0xff];
+        continue;
+      }
       do {
         uint16 pixel = ppu->bgBuffers[0].data[i];
         bool outside_world = i < hud_world_left || i >= hud_world_right;
@@ -2459,8 +2469,13 @@ static NOINLINE void PpuDrawWholeLine(Ppu *ppu, uint y) {
       math_enabled_cur |= PPU_addSubscreen(ppu) << 8 | PPU_subtractColor(ppu) << 9;
       // Need to check for each pixel whether to use math or not based on the main screen layer.
       uint32 i = left;
+      const bool nothing_added = view_colors && fixed_color == 0 && PPU_addSubscreen(ppu);
       do {
         uint16 pixel = ppu->bgBuffers[0].data[i];
+        if (nothing_added && !(ppu->bgBuffers[1].data[i] & 0xff)) {   /* nothing of the subscreen there */
+          dst[0] = ppu->viewColors[pixel & 0xff];
+          continue;
+        }
         uint8 main_layer = (pixel >> 8) & 0xf;
         bool outside_world = i < hud_world_left || i >= hud_world_right;
         const bool keep_hud =
@@ -2703,6 +2718,53 @@ int PpuOamX(const Ppu *ppu, int slot) {
   return x >= 256 ? x - 512 : x;
 }
 
+void PpuSetTallOam(Ppu *ppu, const int16_t *y) { ppu->wsOamY = y; }
+
+/* A sprite's screen Y: the game's own 16-bit one (as near it as OAM's 8 bits
+ * say, when something moved it since), else those bits (from 240 on, above
+ * the screen). */
+int PpuOamY(const Ppu *ppu, int slot) {
+  int y = ppu->oam[2 * slot] >> 8;
+  if (ppu->wsOamY) {
+    int whole = ppu->wsOamY[slot];
+    return whole == kPpuOamNowhere ? whole : whole + (int8_t)(uint8_t)(y - whole);
+  }
+  return y >= 240 ? y - 256 : y;
+}
+
+/* The sprite's own row on this line; not one of its rows: 255 or more, or
+ * less than 0. */
+static int PpuSpriteRow(const Ppu *ppu, uint8_t index, int line) {
+  if (ppu->viewLineOn)
+    return line - PpuOamY(ppu, index >> 1);
+  return (uint8_t)(line - (ppu->oam[index] >> 8));
+}
+
+void PpuBeginView(Ppu *ppu) {
+  const int light = PPU_brightness(ppu);
+  uint8_t level[32];
+  for (int i = 0; i < 32; i++) level[i] = (uint8_t)(((i << 3) | (i >> 2)) * light / 15);   /* as brightnessMult */
+  for (int i = 0; i < 256; i++) {
+    unsigned c = ppu->cgram[i];
+    ppu->viewColors[i] = (uint32_t)level[c & 31] << 16 | (uint32_t)level[c >> 5 & 31] << 8 | level[c >> 10 & 31];
+  }
+}
+void PpuRunViewLine(Ppu *ppu, int y, uint8_t *row) {
+  enum { kLine = 112 }; /* the line the renderer is told: any of the 224 */
+  uint8_t *buffer = ppu->renderBuffer;
+  uint16 scroll[4];
+  memcpy(scroll, ppu->vScroll, sizeof(scroll));
+  for (int i = 0; i < 4; i++)
+    ppu->vScroll[i] = (uint16)((ppu->vScroll[i] + y - kLine) & 0x3ff);
+  ppu->renderBuffer = row - (size_t)(kLine - 1) * ppu->renderPitch;
+  ppu->viewLine = y;
+  ppu->viewLineOn = true;
+  ppu_runLine(ppu, kLine);
+  ppu->viewLineOn = false;
+  ppu->renderBuffer = buffer;
+  memcpy(ppu->vScroll, scroll, sizeof(scroll));
+}
+
 static int PpuDecodeOamX(Ppu *ppu, uint8_t index) {
   int x = ppu->oam[index] & 0xff;
   x |= ((ppu->highOam[index >> 3] >> (index & 7)) & 1) << 8;
@@ -2847,6 +2909,8 @@ bool PpuComposeExtraObjects(const PpuExtraObject *objects,size_t count,
 }
 
 static bool ppu_evaluateSprites(Ppu* ppu, int line) {
+  if (ppu->viewLineOn)
+    line = ppu->viewLine - 1;
   if(ppu->extraObjectCount) {
     memset(ppu->objectColors,0,sizeof(ppu->objectColors));
     memset(ppu->objectOrder,0xff,sizeof(ppu->objectOrder));
@@ -2867,10 +2931,10 @@ static bool ppu_evaluateSprites(Ppu* ppu, int line) {
   // sprites backward. This is observable when the 34-sliver limit is reached.
   for(int i = 0; i < 128; i++) {
     uint8_t y = ppu->oam[index] >> 8;
-    uint8_t row = line - y;
+    int row = PpuSpriteRow(ppu, index, line);
     int spriteSize = spriteSizes[PPU_objSize(ppu)][(ppu->highOam[index >> 3] >> ((index & 7) + 1)) & 1];
     int spriteHeight = PPU_objInterlace(ppu) ? spriteSize / 2 : spriteSize;
-    if(row < spriteHeight) {
+    if(row >= 0 && row < spriteHeight) {
       int x = PpuDecodeOamX(ppu, index);
       const int left_extra =
           PpuWidescreenHudOamSlot(ppu, index, y) &&
@@ -2897,7 +2961,7 @@ static bool ppu_evaluateSprites(Ppu* ppu, int line) {
 
   for(int i = spritesFound; i > 0; i--) {
     index = foundSprites[i - 1];
-    uint8_t row = line - (ppu->oam[index] >> 8);
+    int row = PpuSpriteRow(ppu, index, line);
     int spriteSize = spriteSizes[PPU_objSize(ppu)][(ppu->highOam[index >> 3] >> ((index & 7) + 1)) & 1];
     int x = PpuDecodeOamX(ppu, index);
     const uint8_t sprite_y = ppu->oam[index] >> 8;
