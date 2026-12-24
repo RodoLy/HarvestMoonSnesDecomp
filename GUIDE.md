@@ -383,7 +383,7 @@ whose count included it (56.14 % → 56.10 %).
 | `native/main.c` | the native build: the window, the pads, the sound, the order of the routines |
 | `native/hw.c` | the native build: the console's chips around the C (memory map, registers, save states) |
 | `native/launcher.c` | the launcher: the ROM (by itself the first time, then Change ROM), options, controls and gamepads, improvements, states |
-| `native/mods.c` | the recompilation's improvements: cheats, fast text, long days, OPTIONS on the title, widescreen, endless game |
+| `native/mods.c` | the recompilation's improvements: cheats, fast text, long days, widescreen, the camera's zoom, endless game |
 | `native/pause.c` | the Harvest Moon 64-style pause menu |
 | `native/ui.c`, `native/i18n.c`, `native/config.c` | drawing the menus, the Spanish / English / Italian text, `config.ini` and `keybinds.ini` |
 | `native/update.c`, `native/net.c` | the new version: asking GitHub, downloading it and putting it in place; what's new |

@@ -98,6 +98,8 @@ el juego queda en pausa. En inglés, español e italiano.
   Switch Pro, 8BitDo… por USB o Bluetooth): conectas uno y juegas. Igual
   puedes cambiar cada botón y cada tecla.
 - **Estados guardados**: 10 espacios (F1–F10 cargar, Shift+F1–F10 guardar).
+- **Novedades de cada versión**, desde la primera: en Opciones > General, y
+  sola después de actualizar.
 
 | Launcher | Opciones | Controles | Mando |
 |---|---|---|---|
@@ -190,16 +192,16 @@ a mediodía, conversa contigo, puede tener **hijos** y camina contigo en
   ropa de antes de la boda.
 - **Caminar entre cultivos** (se mecen al pasar) y **una semilla a la vez**.
 - **Controles con ratón**: clic para usar una herramienta, caminar o hablar.
-- **Juego sin fin**, **texto rápido**, **días más largos**, **OPTIONS en la
-  pantalla de título**, **avance rápido** (Tab) y **trucos**.
+- **Juego sin fin**, **texto rápido**, **días más largos**, **avance
+  rápido** (Tab) y **trucos**.
 
 | Mochila de cosechas | Tu esposa ofrece ayudarte | Su ropa de soltera |
 |---|---|---|
 | ![Mochila de cosechas](docs/screenshots/crop_bag.png) | ![Tu esposa te ayuda](docs/screenshots/wife_help.png) | ![Su ropa de soltera](docs/screenshots/wife_clothes.png) |
 
-| Mejoras | Trucos | OPTIONS en el título |
-|---|---|---|
-| ![Mejoras](docs/screenshots/improvements.png) | ![Trucos](docs/screenshots/cheats.png) | ![OPTIONS](docs/screenshots/title_options.png) |
+| Mejoras | Trucos |
+|---|---|
+| ![Mejoras](docs/screenshots/improvements.png) | ![Trucos](docs/screenshots/cheats.png) |
 
 *(Las capturas muestran los menús en inglés; el idioma se cambia en Options → Language.)*
 

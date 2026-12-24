@@ -35,10 +35,17 @@ bool update_cancelling(void);            /* asked to, but still waiting for the 
 void update_quit(void);                  /* before the program ends: stops it, but never with the files half changed */
 void update_restart(char **argv);        /* the last thing of all: starts the new version */
 
-/* True once per run, the first time this version plays, if CHANGELOG.md
- * (next to the program) lists it and it is newer than config.ini's
- * LastSeenVersion. Fills `ver` ("1.0.0") and `text` (the section's own
- * lines, in the launcher's language, wrapped by the caller). Call
- * whatsnew_dismiss() once shown so it does not show again this version. */
-bool whatsnew_pending(char *ver, size_t vlen, char *text, size_t tlen);
+/* What each version brought, from CHANGELOG.md: its versions, the newest
+ * first (0 if the file is not there), and what one says, in lines (free()
+ * it): NEWS_PART starts a part's name, "- " and "  - " an item, and any
+ * other is a paragraph. */
+#define NEWS_PART '\x01'
+int news_versions(void);
+const char *news_version(int i);         /* "1.0.0" */
+char *news_text(int i, bool spanish);
+
+/* The place among them of this version, the first time it opens after an
+ * update (config.ini's LastSeenVersion is another), or -1. Call
+ * whatsnew_dismiss() once read, so that it does not show again. */
+int whatsnew_pending(void);
 void whatsnew_dismiss(void);

@@ -95,6 +95,8 @@ game paused. In English, Spanish and Italian.
   Switch Pro, 8BitDo… USB or Bluetooth): plug one in and play. Every
   button and key can still be changed.
 - **Save states**: 10 slots (F1–F10 load, Shift+F1–F10 save).
+- **What each version brought**, from the first one: in Options > General,
+  and by itself after an update.
 
 | Launcher | Options | Controls | Gamepad |
 |---|---|---|---|
@@ -183,16 +185,16 @@ in the pause menu ([details](CHANGELOG.md)).
   before the wedding.
 - **Walk through crops** (they sway as you pass) and **one seed at a time**.
 - **Mouse controls**: click to use a tool, walk or talk.
-- **Endless game**, **fast text**, **longer days**, **OPTIONS on the title
-  screen**, **fast forward** (Tab) and **cheats**.
+- **Endless game**, **fast text**, **longer days**, **fast forward** (Tab)
+  and **cheats**.
 
 | Crop bag | Your wife offers to help | Her old clothes |
 |---|---|---|
 | ![Crop bag](docs/screenshots/crop_bag.png) | ![Your wife helps](docs/screenshots/wife_help.png) | ![Her old clothes](docs/screenshots/wife_clothes.png) |
 
-| Improvements | Cheats | OPTIONS on the title |
-|---|---|---|
-| ![Improvements](docs/screenshots/improvements.png) | ![Cheats](docs/screenshots/cheats.png) | ![OPTIONS](docs/screenshots/title_options.png) |
+| Improvements | Cheats |
+|---|---|
+| ![Improvements](docs/screenshots/improvements.png) | ![Cheats](docs/screenshots/cheats.png) |
 
 ### Mods from the community
 

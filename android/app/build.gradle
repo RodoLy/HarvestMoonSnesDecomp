@@ -10,6 +10,14 @@ def sdlDir = (project.findProperty('sdlDir') ?: System.getenv('HM_SDL3_SOURCE_DI
 if (!sdlDir || !file("${sdlDir}/android-project/app/src/main/java/org/libsdl/app/SDLActivity.java").exists())
     throw new GradleException("SDL3's source folder is needed: set HM_SDL3_SOURCE_DIR (or -PsdlDir=...)")
 
+// what each version brought, for the launcher (native/update.c)
+def newsDir = layout.buildDirectory.dir('news').get().asFile
+def copyNews = tasks.register('copyNews', Copy) {
+    from '../../CHANGELOG.md'
+    into newsDir
+}
+tasks.named('preBuild') { dependsOn copyNews }
+
 android {
     namespace = "io.github.rodriloy.harvestmoon"
     compileSdk 35
@@ -32,6 +40,7 @@ android {
     sourceSets {
         main {
             java.srcDirs += ["${sdlDir}/android-project/app/src/main/java"]
+            assets.srcDirs += [newsDir]
         }
     }
 

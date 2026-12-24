@@ -12,9 +12,18 @@
 - **While you play**: the **-** and **+** keys, or **Ctrl and the mouse's wheel**; inside a building with a zoom of its own, they change that one. All three are in Options > Screen, in the launcher and in the game (Esc), change at once, and are in RecompLauncher too.
 - **Everything starts at 100%**, which is the game's own picture. Small rooms are centred, and the title, the diaries and the ending keep the original's size.
 
+### What each version brought
+
+- **Every version's news in one window**: the one that opens after an update has the versions before it at the bottom (**< >**, or a click), as far back as the first one. Up and down, or the mouse's wheel, go through the text, which is all there now instead of only its start.
+- **Any time**: Options > General > *What each version brought*, in the launcher and in the game (Esc). On Android too, where that window did not open until now.
+
 ### Reset everything
 
 - **Reset everything** (Options > General): options, improvements, cheats, keys and gamepad buttons, all as they first were, in the launcher and in the game (Esc). Your language, ROMs, mods, diaries and save states stay, and it asks first. *Default options*, just above it, is still only for the options.
+
+### Removed
+
+- **OPTIONS on the title screen**: the title has the game's own three entries again. The options are still a key away, there and anywhere in the game (Esc, or L3 / Guide).
 
 ### Fixed
 
@@ -98,9 +107,9 @@
 
 ### Bokujou Monogatari (Japan)
 
-- **Bokujou Monogatari (Japan)** plays too: the launcher recognises the Japanese cartridge and the game runs on its data, its text and its font (the kana name screen, its dialogues, the diary 「1年目春の月 3日」, the dates). As with the European one, each table is looked up where the Japanese ROM has it (`src/romver_japan.inc`, made by `tools/rom_align.c`, which now also takes by hand the stretches no anchor finds: `--same`).
+- **Bokujou Monogatari (Japan)** plays too: the launcher recognises the Japanese cartridge and the game runs on its data, its text and its font (the kana name screen, its dialogues, the diary, the dates). As with the European one, each table is looked up where the Japanese ROM has it (`src/romver_japan.inc`, made by `tools/rom_align.c`, which now also takes by hand the stretches no anchor finds: `--same`).
 - What the Japanese version does its own way is in the C too: its RAM (the date's names are shorter, so most variables sit 32 bytes lower; what its data names is translated), the date's and the girl's names, the diary's line, its letters two tiles wide and the diary screens. With the USA and European ROMs nothing changes. Details: [docs/versiones/MAP.md](docs/versiones/MAP.md).
-- The improvements speak Japanese with the Japanese ROM: the male suitors, the Goddess and your wife's help have their texts in Japanese (`native/japanese.c`: kana, and the kanji the game's font has), drawn with the game's own letters, 16 pixels wide, and broken into lines the Japanese way (13 letters a line, no line starting with 、。 or a small kana, a sentence that does not fit going down whole). With the USA and European ROMs they stay in English, as before.
+- The improvements speak Japanese with the Japanese ROM: the male suitors, the Goddess and your wife's help have their texts in Japanese (`native/japanese.c`: kana, and the kanji the game's font has), drawn with the game's own letters, 16 pixels wide, and broken into lines the Japanese way (13 letters a line, no line starting with a comma, a full stop or a small kana, a sentence that does not fit going down whole). With the USA and European ROMs they stay in English, as before.
 - **Change ROM** in the launcher's menu, at the start and in the game (Esc): the ROMs next to the program (and in `roms/`), or any other file. Each one keeps its own diaries and save states. In the game it asks first, keeps the diaries of the one being played and starts the other from its first screen. Until now the ROM was chosen only the first time.
 
 ### Harvest Moon (Europe)
@@ -175,9 +184,18 @@ cheats. Built on your own computer with `build.bat`.
 - **Mientras juegas**: las teclas **-** y **+**, o **Ctrl y la rueda del ratón**; dentro de un lugar con su propio zoom, cambian ese. Las tres opciones están en Opciones > Pantalla, en el launcher y dentro del juego (Esc), cambian al momento, y también están en RecompLauncher.
 - **Todo empieza en 100%**, que es la imagen del juego tal cual. Los cuartos pequeños quedan centrados, y el título, los diarios y el final guardan el tamaño original.
 
+### Novedades de cada versión
+
+- **Las novedades de todas las versiones en una ventana**: la que se abre después de actualizar tiene abajo las versiones anteriores (**< >**, o un clic), hasta la primera. Con arriba y abajo, o la rueda del ratón, recorres el texto, que ahora está completo y no solo el principio.
+- **Cuando quieras**: Opciones > General > *Novedades de cada versión*, en el launcher y dentro del juego (Esc). También en Android, donde esa ventana no se abría hasta ahora.
+
 ### Restaurar todo
 
 - **Restaurar todo** (Opciones > General): opciones, mejoras, trucos, teclas y botones del mando, todo como al principio, en el launcher y dentro del juego (Esc). Tu idioma, tus ROMs, los mods, los diarios y los estados guardados se quedan, y pregunta antes. *Opciones originales*, justo arriba, sigue siendo solo para las opciones.
+
+### Se quitó
+
+- **OPTIONS en la pantalla de título**: el título vuelve a tener las tres opciones del juego. Las opciones siguen a una tecla, ahí y en cualquier momento del juego (Esc, o L3 / Guía).
 
 ### Arreglos
 
@@ -261,9 +279,9 @@ cheats. Built on your own computer with `build.bat`.
 
 ### Bokujou Monogatari (Japón)
 
-- **Bokujou Monogatari (Japón)** también se juega: el launcher reconoce el cartucho japonés y el juego corre sobre sus datos, su texto y su fuente (la pantalla de nombres en kana, sus diálogos, el diario 「1年目春の月 3日」, las fechas). Como con la europea, cada tabla se busca donde la tiene la ROM japonesa (`src/romver_japan.inc`, hecha con `tools/rom_align.c`, que ahora también acepta a mano los tramos que ningún ancla encuentra: `--same`).
+- **Bokujou Monogatari (Japón)** también se juega: el launcher reconoce el cartucho japonés y el juego corre sobre sus datos, su texto y su fuente (la pantalla de nombres en kana, sus diálogos, el diario, las fechas). Como con la europea, cada tabla se busca donde la tiene la ROM japonesa (`src/romver_japan.inc`, hecha con `tools/rom_align.c`, que ahora también acepta a mano los tramos que ningún ancla encuentra: `--same`).
 - Lo que la japonesa hace a su manera también está en el C: su RAM (los nombres de la fecha son más cortos, así que casi todas las variables quedan 32 bytes más abajo; lo que nombran sus datos se traduce), los nombres de la fecha y de la chica, el renglón del diario, sus letras de dos tiles de ancho y las pantallas del diario. Con las ROM de EE. UU. y Europa no cambia nada. Detalles: [docs/versiones/MAPA.es.md](docs/versiones/MAPA.es.md).
-- Las mejoras hablan japonés con la ROM japonesa: los pretendientes hombres, la Diosa y la ayuda de tu esposa tienen sus textos en japonés (`native/japanese.c`: kana, y los kanji que trae la fuente del juego), dibujados con las letras del propio juego, de 16 píxeles, y cortados en renglones a la japonesa (13 letras por renglón, ninguno empieza con 、。 ni con un kana pequeño, y una frase que no cabe baja entera). Con las ROM de EE. UU. y Europa siguen en inglés, como antes.
+- Las mejoras hablan japonés con la ROM japonesa: los pretendientes hombres, la Diosa y la ayuda de tu esposa tienen sus textos en japonés (`native/japanese.c`: kana, y los kanji que trae la fuente del juego), dibujados con las letras del propio juego, de 16 píxeles, y cortados en renglones a la japonesa (13 letras por renglón, ninguno empieza con una coma, un punto ni un kana pequeño, y una frase que no cabe baja entera). Con las ROM de EE. UU. y Europa siguen en inglés, como antes.
 - **Cambiar de ROM** en el menú del launcher, al inicio y en pleno juego (Esc): las ROM junto al programa (y en `roms/`), o cualquier otro archivo. Cada una tiene sus propios diarios y estados guardados. En pleno juego pregunta antes, guarda los diarios de la que se está jugando y empieza la otra desde su primera pantalla. Hasta ahora la ROM se elegía solo la primera vez.
 
 ### Harvest Moon (Europa)

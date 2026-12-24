@@ -42,8 +42,6 @@ static const Pair kEs[] = {
   { "4x (12 minutes)", "4× (12 minutos)" },
   { "Pause menu (Harvest Moon 64 style)", "Menú de pausa (estilo Harvest Moon 64)" },
   { "M key or right-stick click (R3): tools, the girls' hearts and your farm's status. The game is paused while it is open.", "Tecla M o clic del stick derecho (R3): herramientas, corazones de las chicas y estado de tu granja. El juego queda en pausa mientras está abierto." },
-  { "OPTIONS on the title screen", "OPTIONS en la pantalla de título" },
-  { "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens this options menu.", "Agrega una cuarta opción, OPTIONS, debajo de HOW TO PLAY, que abre este menú de opciones." },
   { "Endless game", "Juego infinito" },
   { "Walk through crops", "Caminar entre cultivos" },
   { "One seed at a time", "Semillas de una en una" },
@@ -458,7 +456,8 @@ static const Pair kEs[] = {
   { "Ask again", "Pedir otra vez" },
   { "Hides this notice until the next time you open the program.", "Oculta este aviso hasta la próxima vez que abras el programa." },
   { "What's new in v%s", "Novedades de la v%s" },
-  { "...and more -- see CHANGELOG.md.", "...y más -- ver CHANGELOG.md." },
+  { "What each version brought", "Novedades de cada versión" },
+  { "What was added, changed and fixed in each version, from the first one. < > goes from one version to another; up and down, through its text.", "Lo que se agregó, cambió y arregló en cada versión, desde la primera. Con < > pasas de una versión a otra; con arriba y abajo recorres el texto." },
   { "OK", "Aceptar" },
 };
 static const Pair kIt[] = {
@@ -495,8 +494,6 @@ static const Pair kIt[] = {
   { "4x (12 minutes)", "4× (12 minuti)" },
   { "Pause menu (Harvest Moon 64 style)", "Menu di pausa (stile Harvest Moon 64)" },
   { "M key or right-stick click (R3): tools, the girls' hearts and your farm's status. The game is paused while it is open.", "Tasto M o clic dello stick destro (R3): attrezzi, cuori delle ragazze e stato della fattoria. Il gioco resta in pausa mentre è aperto." },
-  { "OPTIONS on the title screen", "OPTIONS nella schermata del titolo" },
-  { "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens this options menu.", "Aggiunge una quarta voce, OPTIONS, sotto HOW TO PLAY, che apre questo menu di opzioni." },
   { "Endless game", "Gioco infinito" },
   { "Walk through crops", "Camminare tra le colture" },
   { "One seed at a time", "Un seme alla volta" },
@@ -909,7 +906,8 @@ static const Pair kIt[] = {
   { "Ask again", "Chiedi di nuovo" },
   { "Hides this notice until the next time you open the program.", "Nasconde questo avviso fino alla prossima volta che apri il programma." },
   { "What's new in v%s", "Novità della v%s" },
-  { "...and more -- see CHANGELOG.md.", "...e altro -- vedi CHANGELOG.md." },
+  { "What each version brought", "Novità di ogni versione" },
+  { "What was added, changed and fixed in each version, from the first one. < > goes from one version to another; up and down, through its text.", "Che cosa è stato aggiunto, cambiato e corretto in ogni versione, dalla prima. Con < > passi da una versione all'altra; con su e giù scorri il testo." },
   { "OK", "OK" },
 };
 

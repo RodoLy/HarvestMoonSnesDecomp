@@ -544,97 +544,99 @@ void update_restart(char **argv)
 #endif
 }
 
-/* ── What's new ──────────────────────────────────────────────────────── */
-#ifdef SDL_PLATFORM_ANDROID
-/* no CHANGELOG.md beside the program there */
-bool whatsnew_pending(char *ver, size_t vlen, char *text, size_t tlen) { (void)ver; (void)vlen; (void)text; (void)tlen; return false; }
-void whatsnew_dismiss(void) {}
-#else
+/* ── What each version brought ───────────────────────────────────────── */
 
-/* CHANGELOG.md: "## 1.2.3" starts a version's own lines, in two languages
- * split by a line that is just "---"; the Spanish half repeats the same
- * "## 1.2.3" headers. Keeps only the bullets ("- ..."), the rest of the
- * file (the title line, the intro paragraph under a version) is prose for
- * a human reading the file, not for the few lines this shows in-game. */
-static bool section(const char *md, bool spanish, const char *ver, char *out, size_t n)
+/* CHANGELOG.md, read once: beside the program, or inside the app on Android
+ * (SDL looks there for a path on its own). "## 1.2.3" starts a version, the
+ * newest first, "### " a part of it. It has two halves, English and then
+ * Spanish with the same versions, split by a line that is just "---". */
+static char *s_news;
+static const char *s_news_es;                    /* its Spanish half, or NULL */
+static char s_news_ver[64][24];
+static int s_nnews = -1;                         /* not read yet */
+
+int news_versions(void)
 {
-  const char *half = spanish ? strstr(md, "\n---\n") : md;
-  if (spanish) { if (!half) return false; half += 5; } else if (!half) return false;
-  char needle[40]; snprintf(needle, sizeof needle, "\n## %s\n", ver);
-  const char *p = strstr(half, needle);
-  if (!p) return false;
-  p += strlen(needle);
-  const char *stop1 = strstr(p, "\n## "), *stop2 = strstr(p, "\n---");
-  const char *stop = stop1 && (!stop2 || stop1 < stop2) ? stop1 : stop2;
-  size_t len = stop ? (size_t)(stop - p) : strlen(p);
-  size_t o = 0;
-  const char *line = p, *end = p + len;
-  bool any = false;
-  while (line < end && o + 1 < n) {
-    const char *nl = memchr(line, '\n', (size_t)(end - line));
-    size_t ll = nl ? (size_t)(nl - line) : (size_t)(end - line);
-    if (ll >= 2 && line[0] == '-' && line[1] == ' ') {
-      const char *s = line + 2; size_t sl = ll - 2;
-      if (any && o + 1 < n) out[o++] = '\n';
-      if (o + 2 < n) { out[o++] = '-'; out[o++] = ' '; }
-      while (sl && o + 1 < n) {               /* "**bold**" -> bold; "[t](u)" -> t */
-        if (*s == '*') { s++; sl--; continue; }
-        if (*s == '[') {
-          const char *c = memchr(s, ']', sl);
-          if (c) { size_t tl = (size_t)(c - s - 1); for (size_t i = 0; i < tl && o + 1 < n; i++) out[o++] = s[1 + i];
-                    const char *rp = strchr(c, ')'); if (rp) { sl -= (size_t)(rp - s) + 1; s = rp + 1; continue; } }
-        }
-        /* the launcher's own font has no glyph for these two (only the
-         * markdown file's human readers needed them): swap in the plain
-         * ASCII a changelog writer would've used instead of '?' showing
-         * up mid-sentence in the "what's new" box */
-        if (sl >= 3 && (unsigned char)s[0] == 0xE2 && (unsigned char)s[1] == 0x86 && (unsigned char)s[2] == 0x92) {
-          if (o + 2 < n) { out[o++] = '-'; out[o++] = '>'; }
-          s += 3; sl -= 3; continue;
-        }
-        if (sl >= 3 && (unsigned char)s[0] == 0xE2 && (unsigned char)s[1] == 0x80 && (unsigned char)s[2] == 0x94) {
-          out[o++] = '-';
-          s += 3; sl -= 3; continue;
-        }
-        out[o++] = *s++; sl--;
-      }
-      any = true;
-    }
-    line = nl ? nl + 1 : end;
+  if (s_nnews >= 0) return s_nnews;
+  s_nnews = 0;
+#ifdef SDL_PLATFORM_ANDROID
+  const char *path = "CHANGELOG.md";
+#else
+  char path[1100]; snprintf(path, sizeof path, "%sCHANGELOG.md", config_dir());
+#endif
+  s_news = SDL_LoadFile(path, NULL);             /* with a 0 at its end */
+  if (!s_news) return 0;
+  char *o = s_news;                              /* CRLF (a copy made on Windows) reads as LF */
+  for (const char *p = s_news; *p; p++) if (*p != '\r') *o++ = *p;
+  *o = 0;
+  char *split = strstr(s_news, "\n---\n");
+  if (split) { *split = 0; s_news_es = split + 4; }
+  for (const char *p = s_news; (p = strstr(p, "\n## ")) != NULL && s_nnews < (int)SDL_arraysize(s_news_ver); ) {
+    p += 4;
+    size_t n = strcspn(p, "\n");
+    if (isdigit((unsigned char)*p) && n < sizeof s_news_ver[0]) { memcpy(s_news_ver[s_nnews], p, n); s_news_ver[s_nnews++][n] = 0; }
   }
-  out[o] = 0;
-  return any;
+  return s_nnews;
+}
+const char *news_version(int i) { return i >= 0 && i < news_versions() ? s_news_ver[i] : ""; }
+
+/* words without the file's marks: **bold**, `code`, [a link](its address);
+ * and in plain letters the two signs the launcher's font does not have.
+ * Never longer than they were. */
+static char *news_plain(char *o, const char *s, const char *end)
+{
+  while (s < end) {
+    const char *close, *to;
+    if (*s == '*' || *s == '`') s++;
+    else if (*s == '[' && (close = memchr(s, ']', (size_t)(end - s))) && close + 1 < end && close[1] == '(' &&
+             (to = memchr(close, ')', (size_t)(end - close)))) { o = news_plain(o, s + 1, close); s = to + 1; }
+    else if (end - s >= 3 && !memcmp(s, "\xE2\x86\x92", 3)) { *o++ = '-'; *o++ = '>'; s += 3; }
+    else if (end - s >= 3 && !memcmp(s, "\xE2\x80\x94", 3)) { *o++ = '-'; s += 3; }
+    else *o++ = *s++;
+  }
+  return o;
 }
 
-bool whatsnew_pending(char *ver, size_t vlen, char *text, size_t tlen)
+char *news_text(int i, bool spanish)
 {
-  static bool done;
-  if (done) return false;
-  if (!strcmp(g_cfg.last_seen_version, HM_NATIVE_VERSION)) return false;   /* nothing skipped */
-  char path[1100]; snprintf(path, sizeof path, "%sCHANGELOG.md", config_dir());
-  FILE *f = fopen(path, "rb");
-  if (!f) { done = true; return false; }   /* no file next to the program: say nothing, not wrongly */
-  /* all of it: the Spanish half comes after the English one, past the
-   * first 16 KB since 1.5.0 (a fixed buffer cut its notes short) */
-  long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
-  char *md = size > 0 && fseek(f, 0, SEEK_SET) == 0 ? malloc((size_t)size + 1) : NULL;
-  size_t got = md ? fread(md, 1, (size_t)size, f) : 0;
-  fclose(f);
-  if (!md) { done = true; return false; }
-  size_t o = 0;                            /* CRLF (a copy made on Windows) reads as LF */
-  for (size_t i = 0; i < got; i++) if (md[i] != '\r') md[o++] = md[i];
-  md[o] = 0;
-  bool spanish = !strcmp(g_cfg.language, "es");
-  bool ok = section(md, spanish, HM_NATIVE_VERSION, text, tlen);
-  free(md);
-  if (!ok) { done = true; return false; }
-  snprintf(ver, vlen, "%s", HM_NATIVE_VERSION);
-  return true;
+  char head[40]; snprintf(head, sizeof head, "\n## %s\n", news_version(i));
+  const char *p = NULL;
+  if (i < 0 || i >= news_versions()) return NULL;
+  if (spanish && s_news_es) p = strstr(s_news_es, head);
+  if (!p) p = strstr(s_news, head);
+  p += strlen(head);
+  const char *stop = strstr(p, "\n## ");
+  if (!stop) stop = p + strlen(p);
+  char *text = malloc((size_t)(stop - p) + 2), *o = text;
+  if (!text) return NULL;
+  bool prose = false;                            /* a paragraph, cut in lines in the file: one line here */
+  while (p < stop) {
+    const char *end = memchr(p, '\n', (size_t)(stop - p));
+    if (!end) end = stop;
+    bool part = !strncmp(p, "### ", 4), item = !strncmp(p, "- ", 2) || !strncmp(p, "  - ", 4);
+    if (end == p) prose = false;
+    else {
+      if (o > text) *o++ = prose && !part && !item ? ' ' : '\n';
+      if (part) { *o++ = NEWS_PART; p += 4; }
+      o = news_plain(o, p, end);
+      prose = !part && !item;
+    }
+    p = end < stop ? end + 1 : stop;
+  }
+  *o = 0;
+  return text;
+}
+
+int whatsnew_pending(void)
+{
+  if (!strcmp(g_cfg.last_seen_version, HM_NATIVE_VERSION)) return -1;   /* nothing skipped */
+  for (int i = 0; i < news_versions(); i++) if (!strcmp(s_news_ver[i], HM_NATIVE_VERSION)) return i;
+  return -1;
 }
 
 void whatsnew_dismiss(void)
 {
+  if (!strcmp(g_cfg.last_seen_version, HM_NATIVE_VERSION)) return;
   snprintf(g_cfg.last_seen_version, sizeof g_cfg.last_seen_version, "%s", HM_NATIVE_VERSION);
   config_save();
 }
-#endif

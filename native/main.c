@@ -1796,7 +1796,6 @@ static void end_of_frame(uint8_t *ram)
     }
   }
   if (s_nsteps) pad |= script_tick();
-  if (s_mods) { bool open = false; pad = mods_pad(pad, &open); if (open) s_want_launcher = true; }
   if (s_mods) pad = mods_mouse_pad(pad);
   if (s_mods) { bool key = s_bag_key || s_script_bag > 0; if (s_script_bag > 0) s_script_bag--; pad = mods_bag_pad(pad, key); }
   if (s_mods) pad = mods_feed_pad(pad);
@@ -2193,7 +2192,7 @@ int main(int argc, char **argv)
   if (s_headless && !cli_mods) {
     /* the tests: the game alone, as the console runs it */
     config_defaults(&g_cfg);
-    g_cfg.widescreen = cli_ws; g_cfg.pause_menu = g_cfg.title_options = g_cfg.endless = false;
+    g_cfg.widescreen = cli_ws; g_cfg.pause_menu = g_cfg.endless = false;
     s_mods = cli_ws;
   } else {
     config_load();
