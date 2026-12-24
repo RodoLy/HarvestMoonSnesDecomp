@@ -23,30 +23,34 @@
 
 Prefer not to run a downloaded program? Build it yourself from the source with `build.bat` (Windows: no warning then, it is made on your PC), `build_mac.command` or `build_android.bat`. / ¿Prefieres no abrir un programa descargado? Compílalo tú con `build.bat` (en Windows así no sale el aviso, porque se hace en tu PC), `build_mac.command` o `build_android.bat`.
 
-### New in 1.6.0
+### New in 1.7.0
 
-- **The game updates itself**: from this version on, *Update* in the launcher downloads the new version, puts it in place and opens it again (on Android, through Android's installer). Your diaries, save states, mods and options stay. This one is the last to put in by hand.
-- **Ultrawide screens** ([#8](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/8)): Widescreen fills 21:9 screens, up to 32:9, and long phones, with nothing stretched or cut. Choose the shape in Options: your screen's, 16:10, 16:9, 21:9 or 32:9. It changes at once, also while playing.
-- **The view stops at the map's edges**, on 16:9 and 16:10 too: no more black at the side near an edge.
-- **The launcher, tidied up**: Improvements in four tabs by theme (General, Farm, Love and family, Cheats) and Options in two, and the explanations show whole.
-- **The ending's credits in widescreen** no longer show a piece of the next page of names at the side.
+- **Camera zoom** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): see more of the map on every side, or see it larger, from 50% to 200%, with every *Widescreen* shape. While you play: the **-** and **+** keys, or **Ctrl and the mouse's wheel**; it is in Options > Screen too.
+- **Indoor zoom**: houses, shops, the barn, the coop and the caves can have a zoom of their own. It starts *As outside*, so *Camera zoom* alone changes everything.
+- **Dialogue size**, apart from the zoom: from 50% to 150%. Under 100%, the pause menu gets smaller with the text boxes.
+- **What each version brought** (Options > General): the news window goes back through every version, with the whole text. On Android too.
+- **Reset everything** (Options > General): options, improvements, cheats and controls as they first were. It asks first, and your diaries, save states, ROMs and mods stay.
+- **Fixed**: loading a save state in widescreen could show a person on the wrong side for an instant; and some characters of the menus were easy to mistake (5 for 9, 7 for 1).
+- **Removed**: OPTIONS on the title screen. The options are still on Esc (L3 / Guide), there too.
 
-### Novedades de la 1.6.0
+### Novedades de la 1.7.0
 
-- **El juego se actualiza solo**: desde esta versión, *Actualizar* en el launcher descarga la versión nueva, la pone en su lugar y la vuelve a abrir (en Android, con el instalador de Android). Tus diarios, estados guardados, mods y opciones se quedan. Esta es la última que se pone a mano.
-- **Pantallas ultra anchas** ([#8](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/8)): Pantalla ancha llena las pantallas de 21:9, hasta 32:9, y los teléfonos alargados, sin estirar ni recortar nada. Elige la forma en Opciones: la de tu pantalla, 16:10, 16:9, 21:9 o 32:9. Cambia al momento, también jugando.
-- **La vista se detiene en los bordes del mapa**, también en 16:9 y 16:10: ya no se pone negro el lado cerca de un borde.
-- **El launcher, más ordenado**: Mejoras en cuatro pestañas por tema (General, Granja, Amor y familia, Trucos) y Opciones en dos, y las explicaciones se leen completas.
-- **Los créditos del final en pantalla ancha** ya no enseñan a un lado un pedazo de la página siguiente de nombres.
+- **Zoom de la cámara** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): ve más mapa por los cuatro lados, o velo más grande, de 50% a 200%, con todas las formas de *Pantalla ancha*. Mientras juegas: las teclas **-** y **+**, o **Ctrl y la rueda del ratón**; también está en Opciones > Pantalla.
+- **Zoom en interiores**: las casas, las tiendas, el establo, el gallinero y las cuevas pueden tener su propio zoom. Empieza en *Igual que afuera*, así que con solo el *Zoom de la cámara* cambia todo.
+- **Tamaño de los diálogos**, aparte del zoom: de 50% a 150%. Con menos de 100%, el menú de pausa se achica junto con los cuadros de texto.
+- **Novedades de cada versión** (Opciones > General): la ventana de novedades recorre todas las versiones, con el texto completo. También en Android.
+- **Restaurar todo** (Opciones > General): opciones, mejoras, trucos y controles como al principio. Pregunta antes, y tus diarios, estados guardados, ROMs y mods se quedan.
+- **Arreglos**: al cargar un estado en pantalla ancha, una persona podía salir un instante en el lado contrario; y algunas letras de los menús se confundían (el 5 con un 9, el 7 con un 1).
+- **Se quitó** OPTIONS de la pantalla de título. Las opciones siguen en Esc (L3 / Guía), también ahí.
 
-Everything from 1.5.2 and before is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.5.2 y anteriores sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
+Everything from 1.6.0 and before is still here: see [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md). / Todo lo de la 1.6.0 y anteriores sigue aquí: ver [CHANGELOG.md](https://github.com/RodoLy/HarvestMoonSnesDecomp/blob/main/CHANGELOG.md).
 
 ### What's in it / Qué trae
 - The whole game in C, with the console's picture and sound. / Todo el juego en C, con la imagen y el sonido de la consola.
 - A launcher in the look of the game (English, Español, Italiano): options, controls (keyboard, gamepads, touch), save states. / Un launcher con el aspecto del juego: opciones, controles (teclado, gamepads, táctil), estados guardados.
 - **Everything starts off**: the game is exactly the console's until you turn on what you like. / **Todo viene apagado**: el juego es el de la consola hasta que activas lo que quieras.
-  - Picture / Imagen: scanlines, CRT, green, smooth pixels.
-  - Improvements / Mejoras: widescreen, Harvest Moon 64-style pause menu, crop bag, hand feeding, walk through crops, one seed at a time, mouse controls, male suitors, the Goddess of Spring, your wife helps on the farm, her old clothes some days, fast text, longer days, endless game, OPTIONS on the title screen.
+  - Picture / Imagen: camera zoom, dialogue size, scanlines, CRT, green, smooth pixels.
+  - Improvements / Mejoras: widescreen, Harvest Moon 64-style pause menu, crop bag, hand feeding, walk through crops, one seed at a time, mouse controls, male suitors, the Goddess of Spring, your wife helps on the farm, her old clothes some days, fast text, longer days, endless game.
   - Cheats / Trucos: money, stamina, stop the clock, lumber and fodder, seeds and feed, weather.
 - **Mods**: drop the community's IPS / BPS patches into `mods/` and turn them on in the launcher (see `mods/MODS.md`). / Pon los parches IPS / BPS de la comunidad en `mods/` y actívalos en el launcher (ver `mods/MODS.es.md`).
 - Android: touch controls in the game's style; on two-screen devices (AYN Thor) a live pause menu on the second screen. / Android: controles táctiles con el estilo del juego; en equipos de dos pantallas (AYN Thor), el menú de pausa en vivo en la segunda pantalla.
