@@ -72,6 +72,65 @@
       "defaults": { "Video/Widescreen": "0" }
     },
     {
+      "id": "zoom",
+      "label": "Camera zoom",
+      "help": "How near the map is seen. Less than 100%: more of it on every side; more than 100%: larger. Also with the - and + keys, or Ctrl and the mouse's wheel, while you play.",
+      "group": "Video",
+      "choices": [
+        { "label": "50%", "set": { "Video/Zoom": "50" } },
+        { "label": "60%", "set": { "Video/Zoom": "60" } },
+        { "label": "70%", "set": { "Video/Zoom": "70" } },
+        { "label": "80%", "set": { "Video/Zoom": "80" } },
+        { "label": "90%", "set": { "Video/Zoom": "90" } },
+        { "label": "100%", "set": { "Video/Zoom": "100" } },
+        { "label": "110%", "set": { "Video/Zoom": "110" } },
+        { "label": "125%", "set": { "Video/Zoom": "125" } },
+        { "label": "150%", "set": { "Video/Zoom": "150" } },
+        { "label": "175%", "set": { "Video/Zoom": "175" } },
+        { "label": "200%", "set": { "Video/Zoom": "200" } }
+      ],
+      "defaults": { "Video/Zoom": "100" }
+    },
+    {
+      "id": "zoom_indoors",
+      "label": "Indoor zoom",
+      "help": "The zoom inside houses, shops, the barn, the coop and the caves. As outside: Camera zoom is used everywhere. With one of its own, the - and + keys change this one while you are inside.",
+      "group": "Video",
+      "choices": [
+        { "label": "As outside", "set": { "Video/ZoomIndoors": "0" } },
+        { "label": "50%", "set": { "Video/ZoomIndoors": "50" } },
+        { "label": "60%", "set": { "Video/ZoomIndoors": "60" } },
+        { "label": "70%", "set": { "Video/ZoomIndoors": "70" } },
+        { "label": "80%", "set": { "Video/ZoomIndoors": "80" } },
+        { "label": "90%", "set": { "Video/ZoomIndoors": "90" } },
+        { "label": "100%", "set": { "Video/ZoomIndoors": "100" } },
+        { "label": "110%", "set": { "Video/ZoomIndoors": "110" } },
+        { "label": "125%", "set": { "Video/ZoomIndoors": "125" } },
+        { "label": "150%", "set": { "Video/ZoomIndoors": "150" } },
+        { "label": "175%", "set": { "Video/ZoomIndoors": "175" } },
+        { "label": "200%", "set": { "Video/ZoomIndoors": "200" } }
+      ],
+      "defaults": { "Video/ZoomIndoors": "0" }
+    },
+    {
+      "id": "dialogue_size",
+      "label": "Dialogue size",
+      "help": "The size of the text boxes, whatever the camera's zoom; under 100%, the pause menu's too. Larger than 100% needs a wide picture (Widescreen).",
+      "group": "Video",
+      "choices": [
+        { "label": "50%", "set": { "Video/DialogueSize": "50" } },
+        { "label": "60%", "set": { "Video/DialogueSize": "60" } },
+        { "label": "70%", "set": { "Video/DialogueSize": "70" } },
+        { "label": "80%", "set": { "Video/DialogueSize": "80" } },
+        { "label": "90%", "set": { "Video/DialogueSize": "90" } },
+        { "label": "100%", "set": { "Video/DialogueSize": "100" } },
+        { "label": "110%", "set": { "Video/DialogueSize": "110" } },
+        { "label": "125%", "set": { "Video/DialogueSize": "125" } },
+        { "label": "150%", "set": { "Video/DialogueSize": "150" } }
+      ],
+      "defaults": { "Video/DialogueSize": "100" }
+    },
+    {
       "id": "picture",
       "label": "Picture",
       "help": "Sharp: as large as the window allows, with no uneven pixels. Exact: whole multiples only, with a border. Smooth: the pixels' edges rounded, for a softer picture.",

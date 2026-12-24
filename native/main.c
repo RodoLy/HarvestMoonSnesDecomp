@@ -55,7 +55,15 @@
 
 enum { W = 256, W_MAX = 256 + 2 * WS_BUDGET, H = 224, SRAM_SIZE = 0x2000 };
 
+enum { MENU_LAUNCHER, MENU_PAUSE, MENU_WIFE, MENU_GODDESS, MENU_SUITOR };
 static uint8_t s_pixels[W_MAX * H * 4];   /* the game's picture, s_fw wide */
+static uint32_t s_map[VIEW_W_MAX * VIEW_H_MAX];   /* in layers (mods_view: the camera's zoom, the dialogues' size): the map */
+static uint32_t s_map_ui[VIEW_W_MAX * VIEW_H_MAX];   /* the same with the pointer's mark on it */
+static uint32_t s_text[W * H];            /* the game's text, over it */
+static uint32_t s_over[W * H];            /* a menu's, in its place */
+static uint32_t s_toast_px[W_MAX * H];    /* a message, over all */
+static bool s_layers, s_text_on, s_flat;  /* this frame is in layers; it has text; s_pixels has them together too (flatten) */
+static float s_map_z = 1, s_text_z = 1;   /* the scales of the map and the text, next to the picture's at 100% */
 static uint32_t s_ui[W_MAX * H];          /* a menu, or the picture with a message over it */
 static uint32_t s_bg[W_MAX * H];          /* the game's last picture behind the launcher */
 static int s_fw = W;                      /* the picture's width: 256, or wider for widescreen */
@@ -80,6 +88,8 @@ static SDL_Gamepad *s_gamepad;
 static uint64_t s_next_tick;
 static SDL_Texture *s_up; static int s_up_k, s_up_w;   /* the picture enlarged by a whole number */
 static SDL_FRect s_dst;                   /* where the picture went on the window */
+static SDL_FRect s_map_dst;               /* in layers: where the map's picture did (larger than the window's part, when it does not fit) */
+static SDL_FRect s_menu_dst; static int s_menu_w = W;   /* where the menu up went, and its width */
 static double s_hz = 60.0988;             /* frames a second: the console's, or a 60 Hz screen's */
 static bool s_screen60, s_vsync, s_cli_no_vsync, s_soft;
 static char s_log_path[1100];
@@ -225,9 +235,21 @@ static void script_load(const char *path)
   s_step = 0; s_phase = 1; s_count = s_nsteps ? s_steps[0].wait : 0;
 }
 static const uint8_t *s_script_menu_px;
+static void flatten(void);
 static void dump(const char *tag)
 {
   char path[1200];
+  flatten();
+  if (s_layers && getenv("HM_DUMP_LAYERS")) {      /* tests: the map's own picture, and the game's screen place of its first pixel */
+    const ModsView *v = mods_view();
+    snprintf(path, sizeof path, "%s%s%s.map.ppm", s_dump_dir, *s_dump_dir ? "/" : "", tag);
+    FILE *m = fopen(path, "wb");
+    if (m) {
+      fprintf(m, "P6\n# %d %d %d %d %d %d\n%d %d\n255\n", mods_ws_shift(NULL) - (v->w - 256) / 2, v->y0, v->l, v->r, v->top, v->bottom, v->w, v->h);
+      for (int i = 0; i < v->w * v->h; i++) { uint8_t c[3] = { (uint8_t)(s_map[i] >> 16), (uint8_t)(s_map[i] >> 8), (uint8_t)s_map[i] }; fwrite(c, 1, 3, m); }
+      fclose(m);
+    }
+  }
   const uint8_t *px = s_script_menu_px ? s_script_menu_px : s_pixels;   /* a menu up (--script-menus): its picture */
   snprintf(path, sizeof path, "%s%s%s.fb.bgrx", s_dump_dir, *s_dump_dir ? "/" : "", tag);
   FILE *f = fopen(path, "wb"); if (f) { fwrite(px, 1, (size_t)s_fw * H * 4, f); fclose(f); }
@@ -615,23 +637,50 @@ static void game_mouse(float mx, float my, int button, bool down)
   SDL_RenderCoordinatesFromWindow(s_renderer, mx, my, &rx, &ry);
   float cx = (rx - s_dst.x) * s_fw / s_dst.w, cy = (ry - s_dst.y) * H / s_dst.h;
   bool in = cx >= 0 && cy >= 0 && cx < s_fw && cy < H;
+  if (in && s_layers && s_map_dst.w > 0) {          /* on the map's own picture */
+    const ModsView *v = mods_view();
+    cx = (rx - s_map_dst.x) * v->w / s_map_dst.w; cy = (ry - s_map_dst.y) * v->h / s_map_dst.h;
+    in = cx >= 0 && cy >= 0 && cx < v->w && cy < v->h;
+  }
   mods_mouse(in ? (int)cx : -1, in ? (int)cy : -1, button, down);
+}
+/* the camera's zoom, one step nearer or farther (- and +, Ctrl and the wheel):
+ * indoors its own, if it has one */
+static void zoom_step(int dir)
+{
+  if (!s_mods) return;
+  bool indoors = mods_zoom_is_indoors();
+  int *zoom = indoors ? &g_cfg.zoom_indoors : &g_cfg.zoom, i = 0;
+  if (dir > 0) { while (i < ZOOMS - 1 && kZooms[i] <= *zoom) i++; }
+  else { i = ZOOMS - 1; while (i > 0 && kZooms[i] >= *zoom) i--; }
+  if (*zoom != kZooms[i]) { *zoom = kZooms[i]; host_apply_video(); config_save(); }
+  char t[64]; snprintf(t, sizeof t, "%s: %d%%", indoors ? T("Indoor zoom") : T("Camera zoom"), *zoom);
+  host_toast(t);
+}
+static bool key_bound(SDL_Scancode k)
+{
+  for (int i = 0; i < NBUTTONS; i++) if (g_cfg.keys[i] == k) return true;
+  return false;
 }
 static void poll_events(void)
 {
+  bool ctrl = (SDL_GetModState() & SDL_KMOD_CTRL) != 0;           /* then as each event came: it may be up again by the end of them */
+  static float wheel;                                             /* a touchpad moves it by parts of a step */
   SDL_Event ev;
   while (SDL_PollEvent(&ev)) {
     switch (ev.type) {
     case SDL_EVENT_QUIT: s_quit = true; break;
+    case SDL_EVENT_KEY_UP: ctrl = (ev.key.mod & SDL_KMOD_CTRL) != 0; break;
     case SDL_EVENT_KEY_DOWN: {
+      ctrl = (ev.key.mod & SDL_KMOD_CTRL) != 0;
       SDL_Keycode k = ev.key.key;
       if (ev.key.repeat) break;
       if (k == SDLK_ESCAPE || k == SDLK_AC_BACK) s_want_launcher = true;   /* Android: the back button */
       else if (k == SDLK_F11 || (k == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT))) toggle_fullscreen();
+      else if ((k == SDLK_MINUS || k == SDLK_KP_MINUS || k == SDLK_PLUS || k == SDLK_EQUALS || k == SDLK_KP_PLUS) && !key_bound(ev.key.scancode))
+        zoom_step(k == SDLK_MINUS || k == SDLK_KP_MINUS ? -1 : 1);
       else if (k == SDLK_M) {
-        bool bound = false;
-        for (int i = 0; i < NBUTTONS; i++) if (g_cfg.keys[i] == SDL_SCANCODE_M) bound = true;
-        if (!bound) s_want_pause = true;
+        if (!key_bound(SDL_SCANCODE_M)) s_want_pause = true;
       } else if (k >= SDLK_F1 && k <= SDLK_F10) {
         int slot = (int)(k - SDLK_F1) + 1;
         if (ev.key.mod & SDL_KMOD_SHIFT) s_save_slot = slot; else s_load_slot = slot;
@@ -653,6 +702,12 @@ static void poll_events(void)
       if (ev.button.which == SDL_TOUCH_MOUSEID) break;
       game_mouse(ev.button.x, ev.button.y, ev.button.button == SDL_BUTTON_LEFT ? 1 : ev.button.button == SDL_BUTTON_RIGHT ? 2 : 0,
                  ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+      break;
+    case SDL_EVENT_MOUSE_WHEEL:                                    /* with Ctrl, as in a browser */
+      if (!ctrl || wheel * ev.wheel.y < 0) wheel = 0;            /* the other way: from the start */
+      if (ctrl) wheel += ev.wheel.y;
+      for (; wheel >= 1; wheel -= 1) zoom_step(1);
+      for (; wheel <= -1; wheel += 1) zoom_step(-1);
       break;
     case SDL_EVENT_FINGER_DOWN: case SDL_EVENT_FINGER_MOTION: case SDL_EVENT_FINGER_UP: case SDL_EVENT_FINGER_CANCELED: {
       int ww = 0, wh = 0, ow = 0, oh = 0;
@@ -777,7 +832,7 @@ static void draw_filter(SDL_FRect dst)
     float rows = dst.h / H;                          /* screen pixels per console row */
     float depth = kind == 2 ? 0.42f : 0.5f;
     if (rows < 2.5f) depth *= (rows - 1.0f) / 1.5f;  /* small pictures: lighter lines, no moiré */
-    bool grille = kind == 2 && dst.w / s_tex_w >= 3.0f;
+    bool grille = kind == 2 && rows >= 3.0f;
     for (int y = 0; y < mh; y++) {
       float g = (y + 0.5f) * H / dst.h, f = g - SDL_floorf(g);
       float e = SDL_fabsf(f - 0.5f) * 2.0f;           /* 0 in a row's middle, 1 at its edge */
@@ -855,6 +910,35 @@ static bool present_smooth(const void *pixels, int w, SDL_FRect dst, int ow, int
   SDL_RenderPresent(s_renderer);
   return true;
 }
+/* the filter "Green": the picture's brightness in 4 shades, dithered */
+static const uint32_t *green(const uint32_t *src, int w, int h, bool see_through)
+{
+  static uint32_t *gb; static size_t gb_n;
+  size_t n = (size_t)w * h;
+  if (n > gb_n) { free(gb); gb = malloc(n * 4); gb_n = gb ? n : 0; }
+  if (!gb) return src;
+  static const uint32_t shade[4] = { 0x0F380F, 0x306230, 0x8BAC0F, 0x9BBC0F };
+  static const uint8_t bayer[4] = { 0, 8, 12, 4 };
+  for (int y = 0; y < h; y++)
+    for (int x = 0; x < w; x++) {
+      uint32_t c = src[(size_t)y * w + x];
+      int l = (int)(((c >> 16) & 255) * 30 + ((c >> 8) & 255) * 59 + (c & 255) * 11) / 100;
+      int v = (l * 3 + bayer[(x & 1) | (y & 1) << 1] * 3) / 255;
+      gb[(size_t)y * w + x] = see_through && !(c >> 24) ? 0 : 0xFF000000u | shade[v > 3 ? 3 : v];
+    }
+  return gb;
+}
+/* how many whole times the picture is enlarged first */
+static int whole_times(float scale) { int k = (int)scale; return k < 1 ? 1 : k > 8 ? 8 : k; }
+/* the picture, w wide, on a window of ow x oh: in the middle, as large as it
+ * fits (exact pixels: a whole number of times); its scale */
+static float picture_place(int w, int ow, int oh, SDL_FRect *dst)
+{
+  float scale = (float)ow / w < (float)oh / H ? (float)ow / w : (float)oh / H;
+  if (g_cfg.exact_pixels && !g_cfg.smooth && scale >= 1) scale = (float)whole_times(scale);
+  *dst = (SDL_FRect){ (float)(int)((ow - w * scale) / 2), (float)(int)((oh - H * scale) / 2), w * scale, H * scale };
+  return scale;
+}
 static void present(const void *pixels, int w)
 {
   if (w != s_tex_w) {
@@ -863,34 +947,14 @@ static void present(const void *pixels, int w)
     SDL_SetTextureScaleMode(s_texture, SDL_SCALEMODE_NEAREST);
     s_tex_w = w;
   }
-  if (g_cfg.filter == 3) {                          /* green: the picture's brightness in 4 shades, dithered */
-    static uint32_t *gb; static size_t gb_n;
-    size_t n = (size_t)w * H;
-    if (n > gb_n) { free(gb); gb = malloc(n * 4); gb_n = gb ? n : 0; }
-    if (gb) {
-      static const uint32_t shade[4] = { 0x0F380F, 0x306230, 0x8BAC0F, 0x9BBC0F };
-      static const uint8_t bayer[4] = { 0, 8, 12, 4 };
-      const uint32_t *src = pixels;
-      for (int y = 0; y < H; y++)
-        for (int x = 0; x < w; x++) {
-          uint32_t c = src[(size_t)y * w + x];
-          int l = (int)(((c >> 16) & 255) * 30 + ((c >> 8) & 255) * 59 + (c & 255) * 11) / 100;
-          int v = (l * 3 + bayer[(x & 1) | (y & 1) << 1] * 3) / 255;
-          gb[(size_t)y * w + x] = shade[v > 3 ? 3 : v];
-        }
-      pixels = gb;
-    }
-  }
+  if (g_cfg.filter == 3) pixels = green(pixels, w, H, false);
   SDL_UpdateTexture(s_texture, NULL, pixels, w * 4);
   int ow = w, oh = H;
   SDL_GetCurrentRenderOutputSize(s_renderer, &ow, &oh);
-  float scale = (float)ow / w < (float)oh / H ? (float)ow / w : (float)oh / H;
-  int k = (int)scale;
-  if (k < 1) k = 1;
-  if (k > 8) k = 8;
-  if (g_cfg.exact_pixels && !g_cfg.smooth && scale >= 1) scale = (float)k;
-  SDL_FRect dst = { (float)(int)((ow - w * scale) / 2), (float)(int)((oh - H * scale) / 2), w * scale, H * scale };
-  s_dst = dst;
+  SDL_FRect dst;
+  float scale = picture_place(w, ow, oh, &dst);
+  int k = whole_times(scale);
+  s_dst = s_menu_dst = dst; s_menu_w = w;
   if (g_cfg.smooth && present_smooth(pixels, w, dst, ow, oh)) return;
   SDL_SetRenderDrawColor(s_renderer, 0, 0, 0, 255);
   if (s_soft || (float)k == scale) {
@@ -922,12 +986,173 @@ static void present(const void *pixels, int w)
   test_shot();
   SDL_RenderPresent(s_renderer);
 }
+
+/* ── In layers: the camera's zoom and the dialogues' size ─────────────────
+ * On a map (mods_view) the picture is several, one over another, each at
+ * its own scale: the map, then the text (the game's, or a menu's in its
+ * place), then a message. Their places are in the pixels of the picture at
+ * 100% (s_fw x 224), on the same part of the window as that one. */
+typedef struct { const uint32_t *px; int w, h; SDL_FRect at; bool see_through; } Sheet;
+static Sheet sheet(const uint32_t *px, int w, int h, float z, float down, bool see_through)
+{
+  return (Sheet){ px, w, h, { (s_fw - w * z) / 2, (H - h * z) * down, w * z, h * z }, see_through };
+}
+static Sheet map_sheet(const uint32_t *px) { return sheet(px, mods_view()->w, mods_view()->h, s_map_z, 0.5f, false); }
+static Sheet text_sheet(const uint32_t *px) { return sheet(px, W, H, s_text_z, 1, true); }          /* at the bottom, in the middle */
+/* the scales for this window, and how much of the map it shows then */
+static void view_size(void)
+{
+  float scale = 1;
+  bool exact = !s_headless && g_cfg.exact_pixels && !g_cfg.smooth;
+  if (!s_headless) {
+    int ow = s_fw, oh = H; SDL_FRect d;
+    SDL_GetCurrentRenderOutputSize(s_renderer, &ow, &oh);
+    scale = picture_place(s_fw, ow, oh, &d);
+  }
+  float z = scale * mods_zoom() / 100, t = scale * g_cfg.text_size / 100, widest = scale * s_fw / W;   /* the text box fits */
+  if (exact) { z = SDL_max(1.0f, SDL_roundf(z)); t = SDL_max(1.0f, SDL_roundf(t)); widest = SDL_max(1.0f, SDL_floorf(widest)); }
+  s_map_z = z / scale; s_text_z = SDL_min(t, widest) / scale;
+  mods_view_size(s_fw / s_map_z, H / s_map_z);
+}
+static void draw_frame(void)
+{
+  s_layers = s_mods && mods_view()->on;
+  s_flat = !s_layers;
+  if (s_layers) { s_text_on = native_draw_view(s_map, s_text); return; }
+  int ml = 0, mr = 0;
+  if (s_mods) mods_ws_margins(&ml, &mr);
+  native_draw_frame(s_pixels, s_fw, ml, mr);
+}
+/* the sheets as one picture of s_fw x 224: behind the menus, and for the tests */
+static void sheets_picture(uint8_t *dst, const Sheet *sh, int n)
+{
+  static uint32_t row[W_MAX];
+  for (int y = 0; y < H; y++) {
+    memset(row, 0, sizeof row);
+    for (int i = 0; i < n; i++) {
+      const Sheet *s = &sh[i];
+      float per = s->w / s->at.w;                    /* its pixels in one of the picture's */
+      int k = per > 1.01f ? 2 : 1;                   /* smaller: the middle of 4 */
+      for (int x = 0; x < s_fw; x++) {
+        uint32_t c[4] = { 0 };
+        for (int j = 0; j < k * k; j++) {
+          int sx = (int)SDL_floorf((x + (j % k + 0.5f) / k - s->at.x) * per), sy = (int)SDL_floorf((y + (j / k + 0.5f) / k - s->at.y) * per);
+          if (sx < 0 || sy < 0 || sx >= s->w || sy >= s->h) continue;
+          uint32_t p = s->px[(size_t)sy * s->w + sx];
+          if (!s->see_through) p |= 0xFF000000u;
+          for (int b = 0; b < 4; b++) c[b] += p >> (8 * b) & 255;
+        }
+        uint32_t left = 255 - c[3] / (k * k), out = 0;
+        for (int b = 0; b < 4; b++) out |= (c[b] / (k * k) + (row[x] >> (8 * b) & 255) * left / 255) << (8 * b);
+        row[x] = out;
+      }
+    }
+    memcpy(dst + (size_t)y * s_fw * 4, row, (size_t)s_fw * 4);
+  }
+}
+static void flatten(void)
+{
+  if (s_flat) return;
+  Sheet sh[2] = { map_sheet(s_map), text_sheet(s_text) };
+  sheets_picture(s_pixels, sh, s_text_on ? 2 : 1);
+  s_flat = true;
+}
+/* the sheets on the window, each enlarged as present() does */
+static void present_sheets(const Sheet *sh, int n)
+{
+  static struct { SDL_Texture *tex, *up; int w, h, uw, uh; bool soft; } keep[4];
+  static uint32_t *b2, *b4; static size_t bn;        /* "Smooth": Scale2x, once or twice */
+  int ow = s_fw, oh = H;
+  SDL_GetCurrentRenderOutputSize(s_renderer, &ow, &oh);
+  float scale = picture_place(s_fw, ow, oh, &s_dst);
+  SDL_FRect at[4]; SDL_Texture *show[4];
+  SDL_SetRenderDrawColor(s_renderer, 0, 0, 0, 0);
+  for (int i = 0; i < n; i++) {
+    const uint32_t *px = sh[i].px;
+    int w = sh[i].w, h = sh[i].h;
+    at[i] = (SDL_FRect){ s_dst.x + SDL_floorf(sh[i].at.x * scale + 0.01f), s_dst.y + SDL_floorf(sh[i].at.y * scale + 0.01f), sh[i].at.w * scale, sh[i].at.h * scale };
+    float z = at[i].w / w;
+    if (g_cfg.filter == 3) px = green(px, w, h, sh[i].see_through);
+    size_t area = (size_t)w * h;
+    if (g_cfg.smooth && area > bn) {
+      free(b2); free(b4);
+      b2 = malloc(area * 4 * 4); b4 = malloc(area * 16 * 4);
+      bn = b2 && b4 ? area : 0;
+    }
+    bool smooth = g_cfg.smooth && bn >= area;
+    if (smooth) {
+      scale2x(px, w, h, b2); px = b2; w *= 2; h *= 2;
+      if (z > 2) { scale2x(px, w, h, b4); px = b4; w *= 2; h *= 2; }
+    }
+    if (!keep[i].tex || keep[i].w != w || keep[i].h != h || keep[i].soft != smooth) {
+      if (keep[i].tex) SDL_DestroyTexture(keep[i].tex);
+      keep[i].tex = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+      SDL_SetTextureScaleMode(keep[i].tex, smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+      keep[i].w = w; keep[i].h = h; keep[i].soft = smooth;
+    }
+    SDL_UpdateTexture(keep[i].tex, NULL, px, w * 4);
+    show[i] = keep[i].tex;
+    int k = whole_times(z);
+    if (!smooth && !s_soft && SDL_fabsf(z - k) > 0.001f) {       /* not a whole number of times: by one, then smoothly */
+      if (!keep[i].up || keep[i].uw != w * k || keep[i].uh != h * k) {
+        if (keep[i].up) SDL_DestroyTexture(keep[i].up);
+        keep[i].up = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, w * k, h * k);
+        if (keep[i].up) SDL_SetTextureScaleMode(keep[i].up, SDL_SCALEMODE_LINEAR);
+        keep[i].uw = w * k; keep[i].uh = h * k;
+      }
+      if (keep[i].up && SDL_SetRenderTarget(s_renderer, keep[i].up)) {
+        SDL_SetTextureBlendMode(keep[i].tex, SDL_BLENDMODE_NONE);
+        SDL_RenderClear(s_renderer);
+        SDL_RenderTexture(s_renderer, keep[i].tex, NULL, NULL);
+        SDL_SetRenderTarget(s_renderer, NULL);
+        show[i] = keep[i].up;
+      }
+    }
+  }
+  SDL_SetRenderDrawColor(s_renderer, 0, 0, 0, 255);
+  SDL_RenderClear(s_renderer);
+  SDL_Rect clip = { (int)s_dst.x, (int)s_dst.y, (int)SDL_ceilf(s_dst.w), (int)SDL_ceilf(s_dst.h) };
+  SDL_SetRenderClipRect(s_renderer, &clip);
+  for (int i = 0; i < n; i++) {
+    SDL_SetTextureBlendMode(show[i], sh[i].see_through ? SDL_BLENDMODE_BLEND_PREMULTIPLIED : SDL_BLENDMODE_NONE);
+    SDL_RenderTexture(s_renderer, show[i], NULL, &at[i]);
+  }
+  SDL_SetRenderClipRect(s_renderer, NULL);
+  s_map_dst = at[0];
+  if (n > 1) { s_menu_dst = at[1]; s_menu_w = sh[1].w; }
+  draw_filter(s_dst);
+  if (!s_in_menu) touch_draw(s_renderer, ow, oh, s_dst);
+  test_shot();
+  SDL_RenderPresent(s_renderer);
+}
+static int toast_sheet(Sheet *sh, int n)
+{
+  if (!toast_on()) return n;
+  memset(s_toast_px, 0, (size_t)s_fw * H * 4);
+  draw_toast(s_toast_px, s_fw);
+  sh[n] = sheet(s_toast_px, s_fw, H, 1, 0, true);
+  return n + 1;
+}
 static void present_game(void)
 {
-  bool hud = s_mods && mods_hud(NULL, s_fw);
+  if (s_layers) {
+    const ModsView *v = mods_view();
+    const uint32_t *map = s_map;
+    if (mods_hud(NULL, v->w, v->h)) {
+      memcpy(s_map_ui, s_map, (size_t)v->w * v->h * 4);
+      mods_hud(s_map_ui, v->w, v->h);
+      map = s_map_ui;
+    }
+    Sheet sh[3]; int n = 0;
+    sh[n++] = map_sheet(map);
+    if (s_text_on) sh[n++] = text_sheet(s_text);
+    present_sheets(sh, toast_sheet(sh, n));
+    return;
+  }
+  bool hud = s_mods && mods_hud(NULL, s_fw, H);
   if (hud || toast_on()) {
     memcpy(s_ui, s_pixels, (size_t)s_fw * H * 4);
-    if (hud) mods_hud(s_ui, s_fw);
+    if (hud) mods_hud(s_ui, s_fw, H);
   }
   if (toast_on()) {
     draw_toast(s_ui, s_fw);
@@ -937,6 +1162,32 @@ static void present_game(void)
   } else {
     present(s_pixels, s_fw);
   }
+}
+/* A menu over the game's picture (run_menu): the dialogs drawn by the host
+ * (the wife's, the Goddess's, the suitors') are text, at the text's size;
+ * the pause menu fills the picture, or, with a smaller text, is a panel of
+ * that size in the middle of it. Its sheets, 0 when it is all in s_ui. */
+static void dialog_draw(int kind, uint32_t *px, int w)
+{
+  if (kind == MENU_WIFE) wife_dialog_draw(px, w);
+  else if (kind == MENU_GODDESS) goddess_dialog_draw(px, w);
+  else suitors_dialog_draw(px, w);
+}
+static int menu_sheets(int kind, Sheet *sh)
+{
+  size_t all = (size_t)s_fw * H;
+  if (kind == MENU_PAUSE) {
+    if (s_text_z > 0.999f) { pause_draw(s_ui, s_fw); return 0; }
+    for (size_t i = 0; i < all; i++) s_ui[i] = s_bg[i] >> 1 & 0x7F7F7F;
+    pause_draw(s_over, W);
+    sh[0] = sheet(s_ui, s_fw, H, 1, 0, false); sh[1] = sheet(s_over, W, H, s_text_z, 0.5f, true);
+    return 2;
+  }
+  if (!s_layers) { memcpy(s_ui, s_bg, all * 4); dialog_draw(kind, s_ui, s_fw); return 0; }
+  memset(s_over, 0, sizeof s_over);
+  dialog_draw(kind, s_over, W);
+  sh[0] = map_sheet(s_map); sh[1] = text_sheet(s_over);
+  return 2;
 }
 
 /* ── Applying the settings ─────────────────────────────────────────────── */
@@ -1245,11 +1496,11 @@ static void menu_input(UiInput *in, uint16_t *prev, uint32_t *held_frames)
     default: break;
     }
   }
-  if (s_menu_mouse && mx >= 0 && s_dst.w > 0) {
+  if (s_menu_mouse && mx >= 0 && s_menu_dst.w > 0) {
     float rx = mx, ry = my;
     SDL_RenderCoordinatesFromWindow(s_renderer, mx, my, &rx, &ry);
-    float cx = (rx - s_dst.x) * s_fw / s_dst.w, cy = (ry - s_dst.y) * H / s_dst.h;
-    if (cx >= 0 && cy >= 0 && cx < s_fw && cy < H) { in->mouse_x = (int)cx; in->mouse_y = (int)cy; }
+    float cx = (rx - s_menu_dst.x) * s_menu_w / s_menu_dst.w, cy = (ry - s_menu_dst.y) * H / s_menu_dst.h;
+    if (cx >= 0 && cy >= 0 && cx < s_menu_w && cy < H) { in->mouse_x = (int)cx; in->mouse_y = (int)cy; }
   }
   /* the game's buttons, and the arrows whatever keys the game has */
   uint16_t held = read_pad();
@@ -1279,16 +1530,16 @@ static void menu_input(UiInput *in, uint16_t *prev, uint32_t *held_frames)
   if (pressed & B_B) in->back = true;
 }
 
-enum { MENU_LAUNCHER, MENU_PAUSE, MENU_WIFE, MENU_GODDESS, MENU_SUITOR };
 /* HM_UI_TEST=keys (u d l r A B L R X Y, one every 10 frames; @x,y the
  * pointer there, ! a left click there, ~ a right click) and
  * HM_UI_SHOT=dir: the menus' pictures, for checking them without a screen */
-static void ui_test(uint32_t *t, int kind)
+static void ui_test(uint32_t *t, int kind, const Sheet *sh, int n)
 {
   static const char *keys; static int pos, shot;
   if (!keys) { keys = getenv("HM_UI_TEST"); if (!keys) keys = ""; }
   const char *dir = getenv("HM_UI_SHOT");
   if (!dir || *t % 10 != 9) return;
+  if (n) { static uint8_t whole[W_MAX * H * 4]; sheets_picture(whole, sh, n); memcpy(s_ui, whole, sizeof whole); }
   char path[1200];
   snprintf(path, sizeof path, "%s/ui%03d.ppm", dir, shot++);
   FILE *f = fopen(path, "wb");
@@ -1321,7 +1572,8 @@ static int run_menu(int kind, bool in_game)
   else if (kind == MENU_GODDESS) goddess_dialog_open();
   else if (kind == MENU_SUITOR) suitors_dialog_open();
   else pause_open();
-  if (in_game) { memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw; }
+  if (in_game) { flatten(); memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw; }
+  int zoom = mods_zoom(), text_size = g_cfg.text_size;
   set_fast(false);
   s_menu_mouse = false;
   SDL_ShowCursor();
@@ -1329,25 +1581,14 @@ static int run_menu(int kind, bool in_game)
   s_in_menu = true;
   uint32_t t = 0;
   for (;;) {
+    Sheet sh[3]; int sheets = 0;
     UiInput in;
     menu_input(&in, &prev, &held_frames);
     if (s_quit) quit_now();
     if (in_game) second_frame();
-    if (kind == MENU_WIFE) {
-      bool done = wife_dialog_update(&in);
-      memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
-      wife_dialog_draw(s_ui, s_fw);
-      if (done) break;
-    } else if (kind == MENU_GODDESS) {
-      bool done = goddess_dialog_update(&in);
-      memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
-      goddess_dialog_draw(s_ui, s_fw);
-      if (done) break;
-    } else if (kind == MENU_SUITOR) {
-      bool done = suitors_dialog_update(&in);
-      memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
-      suitors_dialog_draw(s_ui, s_fw);
-      if (done) break;
+    if (kind == MENU_WIFE || kind == MENU_GODDESS || kind == MENU_SUITOR) {
+      if (kind == MENU_WIFE ? wife_dialog_update(&in) : kind == MENU_GODDESS ? goddess_dialog_update(&in) : suitors_dialog_update(&in)) break;
+      sheets = menu_sheets(kind, sh);
     } else if (kind == MENU_PAUSE) {
       if (in.back || in.key == SDL_SCANCODE_M) pause_action('B');
       else {
@@ -1361,16 +1602,21 @@ static int run_menu(int kind, bool in_game)
         if (in.pressed & B_LEFT) pause_action('l');
         if (in.pressed & B_RIGHT) pause_action('r');
         if (s_mods && (g_cfg.mouse || in.touch) && (in.mouse_moved || in.click || in.rclick || in.wheel))
-          pause_mouse(in.mouse_x < 0 ? -1 : in.mouse_x - (s_fw - 256) / 2, in.mouse_y, in.mouse_moved, in.click, in.rclick, in.wheel);
+          pause_mouse(in.mouse_x < 0 ? -1 : in.mouse_x - (s_menu_w - 256) / 2, in.mouse_y, in.mouse_moved, in.click, in.rclick, in.wheel);
       }
       if (!pause_is_open()) break;
-      pause_draw(s_ui, s_fw);
+      sheets = menu_sheets(kind, sh);
     } else {
       result = launcher_update(&in);
       if (s_quit) quit_now();
       if (result != LA_NONE) break;
       const uint32_t *bg = NULL;
       if (in_game) {
+        if (zoom != mods_zoom() || text_size != g_cfg.text_size || (s_layers && s_bg_w != s_fw)) {   /* seen at once, behind the menu */
+          zoom = mods_zoom(); text_size = g_cfg.text_size;
+          view_size(); mods_view_again(); draw_frame(); flatten();
+          memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw;
+        }
         if (s_bg_w != s_fw) {   /* widescreen turned on or off: the old picture, centred */
           static uint32_t tmp[W_MAX * H];
           memset(tmp, 0, sizeof tmp);
@@ -1384,9 +1630,10 @@ static int run_menu(int kind, bool in_game)
       }
       launcher_draw(s_ui, s_fw, H, bg, t);
     }
-    if (toast_on()) draw_toast(s_ui, s_fw);
-    ui_test(&t, kind);
-    present(s_ui, s_fw);
+    if (toast_on() && !sheets) draw_toast(s_ui, s_fw);
+    ui_test(&t, kind, sh, sheets);
+    if (sheets) present_sheets(sh, toast_sheet(sh, sheets));
+    else present(s_ui, s_fw);
     if (s_booted) run_sound();
     pace(false);
     t++;
@@ -1434,6 +1681,7 @@ static void script_menu(int kind)
   else if (kind == MENU_SUITOR) suitors_dialog_open();
   else if (kind == MENU_GODDESS) goddess_dialog_open();
   else pause_open();
+  flatten();
   memcpy(s_bg, s_pixels, (size_t)s_fw * H * 4); s_bg_w = s_fw;
   s_in_menu = true;
   s_script_menu_px = (const uint8_t *)s_ui;
@@ -1469,12 +1717,10 @@ static void script_menu(int kind)
       }
       done = !pause_is_open();
     }
-    memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
-    if (!done) {
-      if (kind == MENU_WIFE) wife_dialog_draw(s_ui, s_fw);
-      else if (kind == MENU_SUITOR) suitors_dialog_draw(s_ui, s_fw);
-      else if (kind == MENU_GODDESS) goddess_dialog_draw(s_ui, s_fw);
-      else pause_draw(s_ui, s_fw);
+    if (done) memcpy(s_ui, s_bg, (size_t)s_fw * H * 4);
+    else {
+      Sheet sh[3]; int n = menu_sheets(kind, sh);
+      if (n) { static uint8_t whole[W_MAX * H * 4]; sheets_picture(whole, sh, n); memcpy(s_ui, whole, sizeof whole); }
     }
     video_frame((const uint8_t *)s_ui);
     s_frame++;
@@ -1489,11 +1735,10 @@ static void script_menu(int kind)
 static void end_of_frame(uint8_t *ram)
 {
   native_oam_latch();
-  if (s_mods) mods_frame(ram);
-  int ml = 0, mr = 0;
-  if (s_mods) mods_ws_margins(&ml, &mr);
-  native_draw_frame(s_pixels, s_fw, ml, mr);
-  if (s_headless) video_frame(s_pixels);
+  if (s_mods) { view_size(); mods_frame(ram); }
+  draw_frame();
+  native_frame_done();
+  if (s_headless && getenv("HM_VIDEO")) { flatten(); video_frame(s_pixels); }
   s_frame++;
   achievements_frame(ram);
   run_sound();
@@ -2006,7 +2251,7 @@ int main(int argc, char **argv)
     s_screen60 = hz >= 58.5f && hz <= 61.5f;
     if (s_screen60) { s_hz = hz; s_period_ns = (uint64_t)(1e9 / hz); }
     const char *rname = SDL_GetRendererName(s_renderer);
-    s_soft = rname && !strcmp(rname, "software");
+    s_soft = rname && !strcmp(rname, "software") && !getenv("HM_TEST_NOT_SOFT");   /* tests: the other way too, without a screen */
     snprintf(s_log_path, sizeof s_log_path, "%sHarvestMoonNative.log", config_dir());
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, 32000 };
     s_audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);

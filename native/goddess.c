@@ -431,8 +431,8 @@ static void bride_lift(void)
   int sx = slot16(bride, SLOT_X) - hm_rd16(g_ram, HM_CAM_X), sy = slot16(bride, SLOT_Y) - hm_rd16(g_ram, HM_CAM_Y);
   for (int i = 0; i < 128; i++) {
     uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
-    int x = PpuOamX(g_ppu, i), y = pos >> 8;
-    if (((attr >> 9) & 7) != 0 || y >= 224) continue;
+    int x = PpuOamX(g_ppu, i), y = PpuOamY(g_ppu, i);
+    if (((attr >> 9) & 7) != 0) continue;
     if (x < sx - 16 || x > sx + 8 || y < sy - 40 || y > sy + 8) continue;
     g_ppu->oam[2 * i] = (uint16_t)((pos & 0xFF) | (y - BRIDE_LIFT) << 8);
   }
@@ -637,14 +637,14 @@ static void draw_pose(uint32_t slot, int palette, int pose, bool right)
   int sx = slot16(slot, SLOT_X) - hm_rd16(g_ram, HM_CAM_X), sy = slot16(slot, SLOT_Y) - hm_rd16(g_ram, HM_CAM_Y);
   int found[2], n = 0;
   for (int i = 0; i < 128 && n < 2; i++) {
-    uint16_t pos = g_ppu->oam[2 * i], attr = g_ppu->oam[2 * i + 1];
-    int x = PpuOamX(g_ppu, i), y = pos >> 8;
-    if (((attr >> 9) & 7) != palette || y >= 224) continue;
+    uint16_t attr = g_ppu->oam[2 * i + 1];
+    int x = PpuOamX(g_ppu, i), y = PpuOamY(g_ppu, i);
+    if (((attr >> 9) & 7) != palette) continue;
     if (abs(x - (sx - 8)) > 2 || y < sy - 40 || y > sy + 8) continue;
     found[n++] = i;
   }
   if (n != 2) return;
-  int y0 = g_ppu->oam[2 * found[0]] >> 8, y1 = g_ppu->oam[2 * found[1]] >> 8;
+  int y0 = PpuOamY(g_ppu, found[0]), y1 = PpuOamY(g_ppu, found[1]);
   int upper = y0 <= y1 ? found[0] : found[1], lower = y0 <= y1 ? found[1] : found[0];
   pose_tiles(g_ppu->oam[2 * upper + 1], pose, -16);
   pose_tiles(g_ppu->oam[2 * lower + 1], pose, 0);
@@ -879,7 +879,7 @@ static void golden_shown(void)
     uint16_t w = g_ppu->oam[2 * i + 1];
     int tile = (w & 0xFF) | (w >> 8 & 1) << 8, pal = (w >> 9) & 7;
     if (pal != 4) continue;
-    int ox = PpuOamX(g_ppu, i), oy = g_ppu->oam[2 * i] >> 8;
+    int ox = PpuOamX(g_ppu, i), oy = PpuOamY(g_ppu, i);
     if (abs(ox - sx) > 32 || abs(oy - sy) > 32) continue;
     uint32_t at = (tile < 256 ? PPU_objTileAdr1(g_ppu) : PPU_objTileAdr2(g_ppu)) + (uint32_t)(tile & 0xFF) * 16;
     const uint16_t *vram = &g_ppu->vram[at & 0x7FFF];

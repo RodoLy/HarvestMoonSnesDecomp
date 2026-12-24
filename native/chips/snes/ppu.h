@@ -37,9 +37,10 @@ enum {
   // Maximum widescreen expansion *per side*, baked into the priority-buffer
   // capacity. This is a compile-time ceiling only; the actual extra columns
   // rendered each frame are the runtime ppu->extraLeftCur/extraRightCur, which
-  // default to 0 (authentic 256-wide output). 272 per side allows up to an
-  // 800-pixel internal width for opt-in 32:9 presentation.
-  kPpuExtraLeftRight = 272,
+  // default to 0 (authentic 256-wide output). 384 per side allows up to a
+  // 1024-pixel internal width: a whole map of four screens, for a view drawn
+  // from farther away.
+  kPpuExtraLeftRight = 384,
   // Full internal width of the priority buffers (logical 256 + both borders).
   kPpuBufWidth = kPpuXPixels + kPpuExtraLeftRight * 2,
   // Split-screen games can assign distinct anchor layouts to each viewport.
@@ -332,6 +333,13 @@ struct Ppu {
    * is then drawn wsOamShift to the left (a camera moved for the drawing). */
   const int16_t *wsOamX;
   int16_t wsOamShift;
+  /* The same for the whole screen Y (OAM keeps 8 bits), for a line drawn by
+   * PpuRunViewLine: viewLine is then the screen line, above or below the 224
+   * too. */
+  const int16_t *wsOamY;
+  int viewLine;
+  bool viewLineOn;
+  uint32_t viewColors[256];  /* the palette on the screen (PpuBeginView) */
   /* Host-only temporal classifier for unhinted left-margin OBJ. It lets a
    * game-authored sprite keep moving through the widened margin, then parks it
    * again after its X stops changing for a few frames. */
@@ -402,6 +410,16 @@ void PpuSetExtraObjects(Ppu *ppu, const PpuExtraObject *objects, size_t count);
  * are all drawn; see wsOamX */
 void PpuSetWideOam(Ppu *ppu, const int16_t *x, int shift);
 int PpuOamX(const Ppu *ppu, int slot);
+/* the same for their Y; PpuOamY: a sprite's screen Y, whole when it is known */
+void PpuSetTallOam(Ppu *ppu, const int16_t *y);
+int PpuOamY(const Ppu *ppu, int slot);
+enum { kPpuOamNowhere = 0x4000 };   /* a Y for a slot not in use */
+/* One line of a view taller than the screen (or shorter): screen line y, 1-224
+ * the console's own, less above them and more below, drawn into `row` (as
+ * wide as PpuSetExtraSpace says). For pictures without raster effects: the
+ * registers are the same on every line. */
+void PpuRunViewLine(Ppu *ppu, int y, uint8_t *row);
+void PpuBeginView(Ppu *ppu);      /* before the first of a picture's */
 /* Shared by the PPU and title renderers. Existing native objects must publish
  * order=(((slot-first_slot)&127)<<32), transparent pixels UINT64_MAX, and colors=0. x0 is the
  * screen coordinate of array element zero. Returns whether a pixel was added. */

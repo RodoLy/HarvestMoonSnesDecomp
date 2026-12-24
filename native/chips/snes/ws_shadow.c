@@ -1290,10 +1290,12 @@ uint16_t WsShadowTile(int layerIndex, int screenX, uint32_t wrappedY,
   WsShadowLayer *layer = &s_layers[layerIndex];
   const WsShadowMap *map = &s_maps[layerIndex];
   if (map->entries) {
-    if (screenX >= map->ring_x0 && screenX < map->ring_x1)
+    const int wy = (int)(wrappedY & 0x3ff);
+    if (screenX >= map->ring_x0 && screenX < map->ring_x1 &&
+        wy >= map->ring_y0 && wy < map->ring_y1)
       return realTile;
     const int wx = map->world_x + screenX;
-    const int tx = wx >> 3, ty = (int)((wrappedY & 0x3ff) >> 3);
+    const int tx = wx >> 3, ty = wy >> 3;
     if (wx < 0 || tx >= map->cols || ty >= map->rows)
       return map->blank;
     const uint8_t *e = map->entries + 2 * ((size_t)ty * map->stride + tx);

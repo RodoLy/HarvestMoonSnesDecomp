@@ -44,20 +44,20 @@ enum { P_MAIN, P_GAMES, P_OPTIONS, P_CONTROLS, P_MODS, P_PACKS, P_STATES, NPAGES
 enum { K_ACTION, K_TOGGLE, K_CHOICE, K_SLIDER, K_KEY, K_PAD };
 enum {
   A_PLAY = 1, A_GAMES, A_OPTIONS, A_CONTROLS, A_MODS, A_STATES, A_RESET, A_QUIT, A_BROWSE,
-  A_DEFAULT_OPTIONS, A_DEFAULT_KEYS, A_DEFAULT_PAD, A_HOTKEYS, A_PADHELP, A_PACKS, A_PACKDIR, A_PACKHELP,
+  A_DEFAULT_OPTIONS, A_DEFAULT_KEYS, A_DEFAULT_PAD, A_DEFAULT_ALL, A_HOTKEYS, A_PADHELP, A_PACKS, A_PACKDIR, A_PACKHELP,
   A_GAME = 100, A_SLOT = 200,
 };
 enum {
   V_FULLSCREEN = 1, V_SCALE, V_PICTURE, V_VSYNC, V_WIDESCREEN, V_SPRITES, V_VOLUME, V_FF, V_LANG,
   V_SHOWLAUNCHER, V_FASTTEXT, V_DAYLEN, V_PAUSE, V_TITLEOPT, V_ENDLESS, V_MONEY, V_STAMINA,
-  V_CLOCK, V_STOCK, V_BAGS, V_WEATHER, V_PADSEL, V_CROPS, V_SEEDS, V_MOUSE, V_BAG, V_TOUCH, V_SECOND, V_WIFE, V_CLOTHES, V_FILTER, V_GODDESS, V_SUITORS, V_HANDFEED,
+  V_CLOCK, V_STOCK, V_BAGS, V_WEATHER, V_PADSEL, V_CROPS, V_SEEDS, V_MOUSE, V_BAG, V_TOUCH, V_SECOND, V_WIFE, V_CLOTHES, V_FILTER, V_GODDESS, V_SUITORS, V_HANDFEED, V_ZOOM, V_ZOOMIN, V_TEXTSIZE,
   V_PACK = 1000,          /* + the mod's place (modpack.c) */
 };
 
 typedef struct {
   int kind, id;
   const char *label, *desc;
-  const char *choices[8];
+  const char *choices[12];
   int n;                  /* choices; a slider's top */
   char value[96];         /* the right-hand text (keys, buttons, games) */
   bool lit, dim;
@@ -213,6 +213,7 @@ static void scan_games(void)
 /* ── Values ──────────────────────────────────────────────────────────── */
 static const int kFF[4] = { 2, 3, 4, 6 };
 static const char *kLangs[3] = { "en", "es", "it" };
+static int place_of(int v, const int *list, int n) { for (int i = 0; i < n; i++) if (list[i] == v) return i; return -1; }
 static int get_value(int id)
 {
   const Config *c = &g_cfg;
@@ -222,6 +223,9 @@ static int get_value(int id)
   case V_PICTURE: return c->smooth ? 2 : c->exact_pixels;
   case V_VSYNC: return c->vsync;
   case V_WIDESCREEN: return c->widescreen;
+  case V_ZOOM: return place_of(c->zoom, kZooms, ZOOMS);
+  case V_ZOOMIN: { int i = place_of(c->zoom_indoors, kZooms, ZOOMS); return !c->zoom_indoors ? 0 : i < 0 ? -1 : i + 1; }   /* the first: as outside */
+  case V_TEXTSIZE: return place_of(c->text_size, kTextSizes, TEXT_SIZES);
   case V_SPRITES: return c->sprite_limits;
   case V_VOLUME: return c->volume / 10;
   case V_FF: for (int i = 0; i < 4; i++) if (kFF[i] == c->ff_speed) return i; return 1;
@@ -264,6 +268,9 @@ static void set_value(int id, int v)
   case V_PICTURE: c->exact_pixels = v == 1; c->smooth = v == 2; break;
   case V_VSYNC: c->vsync = v; break;
   case V_WIDESCREEN: c->widescreen = v; break;
+  case V_ZOOM: c->zoom = kZooms[v]; break;
+  case V_ZOOMIN: c->zoom_indoors = v ? kZooms[v - 1] : 0; break;
+  case V_TEXTSIZE: c->text_size = kTextSizes[v]; break;
   case V_SPRITES: c->sprite_limits = v; break;
   case V_VOLUME: c->volume = v * 10; break;
   case V_FF: c->ff_speed = kFF[v]; break;
@@ -317,7 +324,7 @@ static Item *choice(int id, const char *label, const char *desc, int n, ...)
 {
   Item *it = add(K_CHOICE, id, T(label), T(desc));
   va_list ap; va_start(ap, n);
-  for (int i = 0; i < n && i < 8; i++) it->choices[i] = va_arg(ap, const char *);
+  for (int i = 0; i < n && i < 12; i++) it->choices[i] = va_arg(ap, const char *);
   va_end(ap);
   it->n = n;
   return it;
@@ -328,6 +335,20 @@ static void widescreen_choice(void)
 {
   choice(V_WIDESCREEN, "Widescreen", "Shows more of the map at the sides instead of black bars, in the shape you choose: your screen's or another one. Small rooms keep their size, in the middle.",
          WIDE_COUNT, T("Off"), T("As the screen"), "16:10", "16:9", "21:9", "32:9");
+}
+
+/* the camera's zoom and the dialogues' size */
+static void size_choices(void)
+{
+  Item *it = choice(V_ZOOM, "Camera zoom", "How near the map is seen. Less than 100%: more of it on every side; more than 100%: larger. Also with the - and + keys, or Ctrl and the mouse's wheel, while you play.",
+                    ZOOMS, "50%", "60%", "70%", "80%", "90%", "100%", "110%", "125%", "150%", "175%", "200%");
+  snprintf(it->value, sizeof it->value, "%d%%", g_cfg.zoom);
+  it = choice(V_ZOOMIN, "Indoor zoom", "The zoom inside houses, shops, the barn, the coop and the caves. As outside: Camera zoom is used everywhere. With one of its own, the - and + keys change this one while you are inside.",
+              ZOOMS + 1, T("As outside"), "50%", "60%", "70%", "80%", "90%", "100%", "110%", "125%", "150%", "175%", "200%");
+  snprintf(it->value, sizeof it->value, "%d%%", g_cfg.zoom_indoors);
+  it = choice(V_TEXTSIZE, "Dialogue size", "The size of the text boxes, whatever the camera's zoom; under 100%, the pause menu's too. Larger than 100% needs a wide picture (Widescreen).",
+              TEXT_SIZES, "50%", "60%", "70%", "80%", "90%", "100%", "110%", "125%", "150%");
+  snprintf(it->value, sizeof it->value, "%d%%", g_cfg.text_size);
 }
 
 static const char *key_name(SDL_Scancode k)
@@ -459,6 +480,7 @@ static void build(void)
              6, "×1", "×2", "×3", "×4", "×5", "×6");
 #endif
       widescreen_choice();
+      size_choices();
       choice(V_PICTURE, "Picture", "Sharp: as large as the window allows, with no uneven pixels. Exact: whole multiples only, with a border. Smooth: the pixels' edges rounded, for a softer picture (it goes with any filter).",
              3, T("Sharp"), T("Exact pixels"), T("Smooth"));
       choice(V_FILTER, "Filter", "The look of an old TV. Scanlines: dark lines between the picture's rows. CRT: the lines plus the screen's red, green and blue stripes and its rounded glow. Green: four shades of green, as on the first handheld screens.",
@@ -475,6 +497,7 @@ static void build(void)
       toggle(V_SHOWLAUNCHER, "Show this menu at start", "Off: the game starts at once with the chosen ROM (this menu is still on Escape).");
       toggle(V_TITLEOPT, "OPTIONS on the title screen", "Adds a fourth entry, OPTIONS, below HOW TO PLAY, which opens this options menu.");
       add(K_ACTION, A_DEFAULT_OPTIONS, T("Default options"), T("Put the options of both tabs back as they first were (the language stays)."));
+      add(K_ACTION, A_DEFAULT_ALL, T("Reset everything"), T("Options, improvements, cheats, keys and gamepad buttons, all as they first were. Your language, ROMs, mods, diaries and save states stay. It asks first."));
     }
     break;
   case P_CONTROLS:
@@ -484,7 +507,7 @@ static void build(void)
         snprintf(it->value, sizeof it->value, "%s", key_name(c->keys[i]));
       }
       add(K_ACTION, A_DEFAULT_KEYS, T("Default keys"), T("X = A, Z = B, S = X, A = Y, C = L, V = R, Enter = Start, Right Shift = Select, arrows."));
-      add(K_ACTION, A_HOTKEYS, T("Other keys"), T("Tab: fast forward · M: pause menu · Esc: this menu · F11 / Alt+Enter: full screen · F1-F10: load a state · Shift+F1-F10: save one."));
+      add(K_ACTION, A_HOTKEYS, T("Other keys"), T("Tab: fast forward · M: pause menu · Esc: this menu · F11 / Alt+Enter: full screen · - / +: camera zoom · F1-F10: load a state · Shift+F1-F10: save one."));
       toggle(V_MOUSE, "Mouse controls", "Left click next to you uses the tool there, left click farther walks there, right click talks or picks up. The keyboard and the pad still work.");
     } else if (L.tab[P_CONTROLS] == 1) {
       int n = host_gamepad_count();
@@ -603,6 +626,24 @@ static void go(int page)
 }
 static void confirm(int what, int arg) { L.confirm = what; L.confirm_arg = arg; L.confirm_sel = 1; }
 
+/* every setting as it first was; what is the player's own (the ROMs, the
+ * mods, the language) stays, and so do the diaries and the save states */
+static void reset_all(void)
+{
+  static Config was;
+  Config *c = &g_cfg;
+  was = *c;
+  config_defaults(c);
+  memcpy(c->rom, was.rom, sizeof c->rom);
+  memcpy(c->games, was.games, sizeof c->games);
+  c->ngames = was.ngames;
+  memcpy(c->mods_on, was.mods_on, sizeof c->mods_on);
+  memcpy(c->language, was.language, sizeof c->language);
+  memcpy(c->last_seen_version, was.last_seen_version, sizeof c->last_seen_version);
+  second_apply(); host_apply_video(); host_apply_sound(); config_save();
+  host_toast(T("Everything as it first was."));
+}
+
 static void choose_game(int i)
 {
   Game *g = &L.games[i];
@@ -682,12 +723,13 @@ static void activate(Item *it, int dir)
     Config d; config_defaults(&d);
     Config *c = &g_cfg;
     c->fullscreen = d.fullscreen; c->scale = d.scale; c->exact_pixels = d.exact_pixels; c->smooth = d.smooth; c->filter = d.filter; c->vsync = d.vsync;
-    c->widescreen = d.widescreen; c->sprite_limits = d.sprite_limits; c->volume = d.volume; c->ff_speed = d.ff_speed;
+    c->widescreen = d.widescreen; c->zoom = d.zoom; c->zoom_indoors = d.zoom_indoors; c->text_size = d.text_size; c->sprite_limits = d.sprite_limits; c->volume = d.volume; c->ff_speed = d.ff_speed;
     c->show_launcher = d.show_launcher; c->title_options = d.title_options;
     host_apply_video(); host_apply_sound(); config_save();
     host_toast(T("Options back to their defaults."));
     return;
   }
+  case A_DEFAULT_ALL: confirm(A_DEFAULT_ALL, 0); return;
   case A_DEFAULT_KEYS: config_default_keys(&g_cfg); config_save(); host_toast(T("Keys back to their defaults.")); return;
   case A_DEFAULT_PAD: config_default_pad(&g_cfg); config_save(); host_toast(T("Buttons back to their defaults.")); return;
   }
@@ -759,8 +801,9 @@ static int page_tabs(int page)
   return page == P_MODS ? 4 : page == P_CONTROLS ? 3 : page == P_OPTIONS || page == P_STATES ? 2 : 0;
 }
 
-/* the rows a page's list shows: as many as its longest tab has, so that its
- * text box gets the rest of the screen (the improvements' texts are long);
+/* the rows a page's list shows: as many as its longest tab has (Options >
+ * Screen has two more, and scrolls), so that its text box gets the rest of
+ * the screen (the improvements' texts are long);
  * 0, all that fit (the lists that scroll: ROMs, controls, mods, states) */
 static int page_rows(int page) { return page == P_MODS ? 6 : page == P_OPTIONS ? 7 : 0; }
 
@@ -861,6 +904,7 @@ int launcher_update(const UiInput *in)
     if (!yes) return LA_NONE;
     if (what == A_RESET) return LA_RESET;
     if (what == A_QUIT) return LA_QUIT;
+    if (what == A_DEFAULT_ALL) { reset_all(); return LA_NONE; }
     if (what == A_GAME) {
       snprintf(g_cfg.rom, sizeof g_cfg.rom, "%s", L.games[L.confirm_arg].path);
       config_save();
@@ -1188,8 +1232,9 @@ static void draw_confirm(void)
   ui_frame(x, y, w, h, C_PAPER);
   const char *q = L.confirm == A_RESET ? T("Restart the game?")
                 : L.confirm == A_QUIT ? T("Quit the game?")
+                : L.confirm == A_DEFAULT_ALL ? T("Put everything back as it first was?")
                 : T("Play this other ROM? The game starts again.");
-  const char *note = T("What was not saved in a diary is lost.");
+  const char *note = L.confirm == A_DEFAULT_ALL ? T("Your diaries and save states stay.") : T("What was not saved in a diary is lost.");
   ui_text_wrap(UI_BODY, x + 10, y + 18, w - 20, 13, 2, q, C_INK);
   ui_text(UI_SMALL, x + 10, y + 42, note, C_INK_SOFT);
   const char *opt[2] = { T("Yes"), T("No") };
