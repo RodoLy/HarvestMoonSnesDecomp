@@ -998,7 +998,16 @@ static Sheet sheet(const uint32_t *px, int w, int h, float z, float down, bool s
   return (Sheet){ px, w, h, { (s_fw - w * z) / 2, (H - h * z) * down, w * z, h * z }, see_through };
 }
 static Sheet map_sheet(const uint32_t *px) { return sheet(px, mods_view()->w, mods_view()->h, s_map_z, 0.5f, false); }
-static Sheet text_sheet(const uint32_t *px) { return sheet(px, W, H, s_text_z, 1, true); }          /* at the bottom, in the middle */
+/* The text, in the middle. The game puts its box at the top or at the bottom,
+ * wherever the player is not (StartTextBox): of any size, it stays next to
+ * that edge of the picture. */
+static Sheet text_sheet(const uint32_t *px)
+{
+  int first = 0, last = W * H - 1;
+  while (first < last && !(px[first] >> 24)) first++;
+  while (last > first && !(px[last] >> 24)) last--;
+  return sheet(px, W, H, s_text_z, first / W + last / W < H ? 0 : 1, true);
+}
 /* the scales for this window, and how much of the map it shows then */
 static void view_size(void)
 {
