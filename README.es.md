@@ -92,7 +92,7 @@ el juego queda en pausa. En inglés, español e italiano.
 
 - **Opciones**: pantalla completa, tamaño de ventana, píxeles nítidos o
   exactos, vsync, pantalla ancha, zoom de la cámara (y uno propio para los
-  interiores), tamaño de los diálogos, sprites sin parpadeo, volumen,
+  interiores o para cada lugar), tamaño de los diálogos, sprites sin parpadeo, volumen,
   velocidad del avance rápido, idioma.
 - **Controles**: **los mandos se configuran solos** (Xbox, PlayStation,
   Switch Pro, 8BitDo… por USB o Bluetooth): conectas uno y juegas. Igual
@@ -127,6 +127,11 @@ con cualquier zoom.
 El zoom es el mismo en todas partes, a menos que les pongas uno propio a las
 casas, las tiendas, el establo y las cuevas con **Zoom en interiores**: por
 ejemplo, toda la granja afuera y un cuarto que llene la pantalla adentro.
+
+Con **Recordar zoom por lugar**, cada lugar de afuera guarda también el suyo:
+la granja a 50% y el camino, que es pequeño, a 125%, por ejemplo. Elígelos en
+Opciones, o cámbialo con las mismas teclas cuando estés ahí, y vuelve cada vez
+que regreses, en todas las estaciones.
 
 | 100% | 50% |
 |---|---|

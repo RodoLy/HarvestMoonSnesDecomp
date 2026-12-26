@@ -89,7 +89,7 @@ wooden frames; in the game it opens with **Esc** (or L3 / Guide), with the
 game paused. In English, Spanish and Italian.
 
 - **Options**: full screen, window size, sharp or exact pixels, vsync,
-  widescreen, camera zoom (and one of its own indoors), dialogue size,
+  widescreen, camera zoom (and one of its own indoors or in each place), dialogue size,
   sprites without flicker, volume, fast-forward speed, language.
 - **Controls**: **gamepads are mapped automatically** (Xbox, PlayStation,
   Switch Pro, 8BitDo… USB or Bluetooth): plug one in and play. Every
@@ -123,6 +123,11 @@ zoom.
 The zoom is the same everywhere, unless you give houses, shops, barns and
 caves one of their own with **Indoor zoom**: the whole farm outside and a
 room that fills the screen inside, for example.
+
+With **Remember zoom per place**, each place outside keeps its own too: the
+farm at 50% and the small road at 125%, say. Choose them in Options, or change
+it with the same keys while you are there, and it is back every time you are,
+in every season.
 
 | 100% | 50% |
 |---|---|

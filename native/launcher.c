@@ -30,6 +30,7 @@
 #include <string.h>
 
 #include "config.h"
+#include "mods.h"
 #include "i18n.h"
 #include "launcher.h"
 #include "modpack.h"
@@ -49,7 +50,8 @@ enum {
 enum {
   V_FULLSCREEN = 1, V_SCALE, V_PICTURE, V_VSYNC, V_WIDESCREEN, V_SPRITES, V_VOLUME, V_FF, V_LANG,
   V_SHOWLAUNCHER, V_FASTTEXT, V_DAYLEN, V_PAUSE, V_ENDLESS, V_MONEY, V_STAMINA,
-  V_CLOCK, V_STOCK, V_BAGS, V_WEATHER, V_PADSEL, V_CROPS, V_SEEDS, V_MOUSE, V_BAG, V_TOUCH, V_SECOND, V_WIFE, V_CLOTHES, V_FILTER, V_GODDESS, V_SUITORS, V_HANDFEED, V_ZOOM, V_ZOOMIN, V_TEXTSIZE,
+  V_CLOCK, V_STOCK, V_BAGS, V_WEATHER, V_PADSEL, V_CROPS, V_SEEDS, V_MOUSE, V_BAG, V_TOUCH, V_SECOND, V_WIFE, V_CLOTHES, V_FILTER, V_GODDESS, V_SUITORS, V_HANDFEED, V_ZOOM, V_ZOOMIN, V_BYPLACE, V_TEXTSIZE,
+  V_PLACE = 900,          /* + the place outside (PLACE_..., config.h) */
   V_PACK = 1000,          /* + the mod's place (modpack.c) */
 };
 
@@ -213,6 +215,8 @@ static void scan_games(void)
 static const int kFF[4] = { 2, 3, 4, 6 };
 static const char *kLangs[3] = { "en", "es", "it" };
 static int place_of(int v, const int *list, int n) { for (int i = 0; i < n; i++) if (list[i] == v) return i; return -1; }
+/* a zoom that may have none of its own (0, the first choice): indoors, a place's */
+static int own_zoom_at(int zoom) { int i = place_of(zoom, kZooms, ZOOMS); return !zoom ? 0 : i < 0 ? -1 : i + 1; }
 static int get_value(int id)
 {
   const Config *c = &g_cfg;
@@ -223,7 +227,8 @@ static int get_value(int id)
   case V_VSYNC: return c->vsync;
   case V_WIDESCREEN: return c->widescreen;
   case V_ZOOM: return place_of(c->zoom, kZooms, ZOOMS);
-  case V_ZOOMIN: { int i = place_of(c->zoom_indoors, kZooms, ZOOMS); return !c->zoom_indoors ? 0 : i < 0 ? -1 : i + 1; }   /* the first: as outside */
+  case V_ZOOMIN: return own_zoom_at(c->zoom_indoors);
+  case V_BYPLACE: return c->zoom_by_place;
   case V_TEXTSIZE: return place_of(c->text_size, kTextSizes, TEXT_SIZES);
   case V_SPRITES: return c->sprite_limits;
   case V_VOLUME: return c->volume / 10;
@@ -255,6 +260,7 @@ static int get_value(int id)
   case V_SECOND: return c->second_screen;
   }
   if (id >= V_PACK) { const ModPack *m = modpack_get(id - V_PACK); return m && m->on; }
+  if (id >= V_PLACE) return own_zoom_at(c->place_zoom[id - V_PLACE]);
   return 0;
 }
 static void set_value(int id, int v)
@@ -268,6 +274,7 @@ static void set_value(int id, int v)
   case V_WIDESCREEN: c->widescreen = v; break;
   case V_ZOOM: c->zoom = kZooms[v]; break;
   case V_ZOOMIN: c->zoom_indoors = v ? kZooms[v - 1] : 0; break;
+  case V_BYPLACE: c->zoom_by_place = v; break;
   case V_TEXTSIZE: c->text_size = kTextSizes[v]; break;
   case V_SPRITES: c->sprite_limits = v; break;
   case V_VOLUME: c->volume = v * 10; break;
@@ -303,6 +310,7 @@ static void set_value(int id, int v)
     if (L.in_game) host_toast(modpack_changed() ? T("Restart the game to apply the mods.") : T("The mods are as the game started with."));
     return;
   }
+  if (id >= V_PLACE) c->place_zoom[id - V_PLACE] = v ? kZooms[v - 1] : 0;
   host_apply_video();
   host_apply_sound();
   config_save();
@@ -343,6 +351,15 @@ static void size_choices(void)
   it = choice(V_ZOOMIN, "Indoor zoom", "The zoom inside houses, shops, the barn, the coop and the caves. As outside: Camera zoom is used everywhere. With one of its own, the - and + keys change this one while you are inside.",
               ZOOMS + 1, T("As outside"), "50%", "60%", "70%", "80%", "90%", "100%", "110%", "125%", "150%", "175%", "200%");
   snprintf(it->value, sizeof it->value, "%d%%", g_cfg.zoom_indoors);
+  toggle(V_BYPLACE, "Remember zoom per place", "Each place outside keeps a zoom of its own: choose them here, or change it with the - and + keys while you are there. It is back whenever you are, in every season.");
+  int here = L.in_game ? mods_zoom_place() : -1;
+  for (int i = 0; g_cfg.zoom_by_place && i < PLACES; i++) {
+    if (i != here && (i == PLACE_SPRING || i == PLACE_SKY || i == PLACE_WEDDING)) continue;   /* those of one night or one scene: only then */
+    it = choice(V_PLACE + i, kPlaceZooms[i], "This place's zoom, the same in every season. As the camera: it follows Camera zoom. The dot marks where you are now.",
+                ZOOMS + 1, T("As the camera"), "50%", "60%", "70%", "80%", "90%", "100%", "110%", "125%", "150%", "175%", "200%");
+    snprintf(it->value, sizeof it->value, "%d%%", g_cfg.place_zoom[i]);
+    if (i == here) it->mark = C_GREEN;
+  }
   it = choice(V_TEXTSIZE, "Dialogue size", "The size of the text boxes, whatever the camera's zoom; under 100%, the pause menu's too. Larger than 100% needs a wide picture (Widescreen).",
               TEXT_SIZES, "50%", "60%", "70%", "80%", "90%", "100%", "110%", "125%", "150%");
   snprintf(it->value, sizeof it->value, "%d%%", g_cfg.text_size);
@@ -722,7 +739,7 @@ static void activate(Item *it, int dir)
     Config d; config_defaults(&d);
     Config *c = &g_cfg;
     c->fullscreen = d.fullscreen; c->scale = d.scale; c->exact_pixels = d.exact_pixels; c->smooth = d.smooth; c->filter = d.filter; c->vsync = d.vsync;
-    c->widescreen = d.widescreen; c->zoom = d.zoom; c->zoom_indoors = d.zoom_indoors; c->text_size = d.text_size; c->sprite_limits = d.sprite_limits; c->volume = d.volume; c->ff_speed = d.ff_speed;
+    c->widescreen = d.widescreen; c->zoom = d.zoom; c->zoom_indoors = d.zoom_indoors; c->zoom_by_place = d.zoom_by_place; memcpy(c->place_zoom, d.place_zoom, sizeof c->place_zoom); c->text_size = d.text_size; c->sprite_limits = d.sprite_limits; c->volume = d.volume; c->ff_speed = d.ff_speed;
     c->show_launcher = d.show_launcher;
     host_apply_video(); host_apply_sound(); config_save();
     host_toast(T("Options back to their defaults."));

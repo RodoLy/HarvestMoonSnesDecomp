@@ -24,6 +24,9 @@ extern const int kZooms[ZOOMS], kTextSizes[TEXT_SIZES];
 
 /* the picture's shape (Options > Widescreen); the numbers are config.ini's */
 enum { WIDE_OFF, WIDE_SCREEN /* the screen's own */, WIDE_16_10, WIDE_16_9, WIDE_21_9, WIDE_32_9, WIDE_COUNT };
+/* the places outside, each in every season, that can keep a zoom of their own (mods_zoom_place) */
+enum { PLACE_FARM, PLACE_TOWN, PLACE_SQUARE, PLACE_ROAD, PLACE_MOUNTAIN, PLACE_SPRING, PLACE_SUMMIT, PLACE_SKY, PLACE_WEDDING, PLACES };
+extern const char *const kPlaceZooms[PLACES];   /* "Farm zoom"... (for T()) */
 typedef struct {
   /* games */
   char rom[1024];                    /* the one to play */
@@ -34,6 +37,8 @@ typedef struct {
   int widescreen;                    /* WIDE_...: the picture's shape */
   int zoom;                          /* the camera's, on the maps: percent (100: the console's), ZOOM_MIN to ZOOM_MAX (mods.h) */
   int zoom_indoors;                  /* the same inside houses, shops, barns and caves; 0: as `zoom` */
+  bool zoom_by_place;                /* a zoom changed by hand is the place's, and comes back with it: */
+  int place_zoom[PLACES];            /* each one's; 0: as `zoom` */
   int text_size;                     /* the dialogues', on the maps: percent, TEXT_MIN to TEXT_MAX */
   int scale;                         /* window: 1..6 times the picture */
   int filter;                        /* the picture's look: 0 plain, 1 scanlines, 2 CRT, 3 green (smooth pixels: `smooth`) */

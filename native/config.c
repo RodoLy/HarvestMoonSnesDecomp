@@ -89,7 +89,12 @@ static void trim(char *t)
 static void lower(char *t) { for (; *t; t++) if (*t >= 'A' && *t <= 'Z') *t = (char)(*t + 32); }
 const int kZooms[ZOOMS] = { 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200 };
 const int kTextSizes[TEXT_SIZES] = { 50, 60, 70, 80, 90, 100, 110, 125, 150 };
+/* config.ini's: ZoomFarm, ZoomTown... */
+static const char *const kPlaceNames[PLACES] = { "Farm", "Town", "Square", "Road", "Mountain", "HotSpring", "Summit", "Sky", "Wedding" };
+const char *const kPlaceZooms[PLACES] = { "Farm zoom", "Town zoom", "Square zoom", "Road zoom", "Mountain zoom", "Hot spring zoom", "Summit zoom", "Sky zoom", "Wedding zoom" };
 static int percent(const char *v, int lo, int hi) { int n = atoi(v); return n <= 0 ? 100 : n < lo ? lo : n > hi ? hi : n; }
+/* one that may have none: 0, as the camera's */
+static int own_zoom(const char *v) { return atoi(v) > 0 ? percent(v, ZOOM_MIN, ZOOM_MAX) : 0; }
 static bool yes(const char *v) { return !SDL_strcasecmp(v, "1") || !SDL_strcasecmp(v, "true") || !SDL_strcasecmp(v, "yes") || !SDL_strcasecmp(v, "on"); }
 
 static SDL_Scancode key_from_name(const char *val)
@@ -171,12 +176,14 @@ void config_load(void)
         else if (!strcmp(k, "vsync")) c->vsync = yes(v);
         else if (!strcmp(k, "spritelimits")) c->sprite_limits = yes(v);
         else if (!strcmp(k, "zoom")) c->zoom = percent(v, ZOOM_MIN, ZOOM_MAX);
-        else if (!strcmp(k, "zoomindoors")) c->zoom_indoors = atoi(v) > 0 ? percent(v, ZOOM_MIN, ZOOM_MAX) : 0;
+        else if (!strcmp(k, "zoomindoors")) c->zoom_indoors = own_zoom(v);
+        else if (!strcmp(k, "zoombyplace")) c->zoom_by_place = yes(v);
         else if (!strcmp(k, "dialoguesize")) c->text_size = percent(v, TEXT_MIN, TEXT_MAX);
         else if (!strcmp(k, "widescreen")) { int n = atoi(v); c->widescreen = n > WIDE_SCREEN && n < WIDE_COUNT ? n : yes(v) ? WIDE_SCREEN : WIDE_OFF; }
         else if (!strcmp(k, "exactpixels")) c->exact_pixels = yes(v);
         else if (!strcmp(k, "filter")) { c->filter = atoi(v); if (c->filter == 4) { c->filter = 0; c->smooth = true; } if (c->filter < 0 || c->filter > 3) c->filter = 0; }
         else if (!strcmp(k, "smoothpixels")) c->smooth = yes(v);
+        else if (!strncmp(k, "zoom", 4)) { for (int i = 0; i < PLACES; i++) if (!SDL_strcasecmp(k + 4, kPlaceNames[i])) c->place_zoom[i] = own_zoom(v); }
       } else if (!strcmp(section, "[sound]")) {
         if (!strcmp(k, "volume")) { c->volume = atoi(v); if (c->volume < 0) c->volume = 0; if (c->volume > 100) c->volume = 100; }
       } else if (!strcmp(section, "[general]")) {
@@ -239,8 +246,11 @@ void config_save(void)
             c->language, c->show_launcher, c->ff_speed, c->last_seen_version);
     fprintf(f, "[Games]\nRom = %s\n", c->rom);
     for (int i = 0; i < c->ngames; i++) fprintf(f, "Game%d = %s\n", i + 1, c->games[i]);
-    fprintf(f, "\n[Video]\nFullscreen = %d\nScale = %d\nVSync = %d\nSpriteLimits = %d\n# Widescreen: 0 off, 1 the screen's shape, 2 16:10, 3 16:9, 4 21:9, 5 32:9\nWidescreen = %d\n# Zoom: how large the map is, 50 to 200 (percent); ZoomIndoors: the same in houses, shops, barns and caves (0: as Zoom); DialogueSize: the text boxes, 50 to 150\nZoom = %d\nZoomIndoors = %d\nDialogueSize = %d\nExactPixels = %d\nSmoothPixels = %d\n# Filter: 0 none, 1 scanlines, 2 CRT, 3 green\nFilter = %d\n\n",
+    fprintf(f, "\n[Video]\nFullscreen = %d\nScale = %d\nVSync = %d\nSpriteLimits = %d\n# Widescreen: 0 off, 1 the screen's shape, 2 16:10, 3 16:9, 4 21:9, 5 32:9\nWidescreen = %d\n# Zoom: how large the map is, 50 to 200 (percent); ZoomIndoors: the same in houses, shops, barns and caves (0: as Zoom); DialogueSize: the text boxes, 50 to 150\nZoom = %d\nZoomIndoors = %d\nDialogueSize = %d\nExactPixels = %d\nSmoothPixels = %d\n# Filter: 0 none, 1 scanlines, 2 CRT, 3 green\nFilter = %d\n",
             c->fullscreen, c->scale, c->vsync, c->sprite_limits, c->widescreen, c->zoom, c->zoom_indoors, c->text_size, c->exact_pixels, c->smooth, c->filter);
+    fprintf(f, "# ZoomByPlace: each place outside keeps the zoom it was given there (0: as Zoom)\nZoomByPlace = %d\n", c->zoom_by_place);
+    for (int i = 0; i < PLACES; i++) fprintf(f, "Zoom%s = %d\n", kPlaceNames[i], c->place_zoom[i]);
+    fprintf(f, "\n");
     fprintf(f, "[Sound]\nVolume = %d\n\n", c->volume);
     fprintf(f, "[Improvements]\nFastText = %d\nDayLength = %d\nPauseMenu = %d\nEndless = %d\nWalkThroughCrops = %d\nOneSeedAtATime = %d\nMouseControls = %d\nCropBag = %d\nHandFeeding = %d\nWifeHelps = %d\nWifeOldClothes = %d\nHarvestGoddess = %d\nMaleSuitors = %d\n\n",
             c->fast_text, c->day_length, c->pause_menu, c->endless, c->walk_crops, c->single_seed, c->mouse, c->crop_bag, c->hand_feed, c->wife_help, c->wife_clothes, c->goddess, c->male_suitors);
