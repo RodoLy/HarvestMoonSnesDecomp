@@ -149,8 +149,9 @@ static void sram_save(void)
  *   mouse <x> <y> [left|right|up]: the pointer on the field (mouse controls),
  *   bag [frames]: the crop bag's key ─────────── */
 static void state_save_file(int slot);
+static void zoom_step(int dir);
 typedef struct {
-  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG, S_SAVE, S_LOAD, S_PAUSE, S_SUITOR, S_GOTO, S_TALK } kind;
+  enum { S_PRESS, S_DUMP, S_POKE, S_UNTIL, S_QUIT, S_NOP, S_MOUSE, S_BAG, S_SAVE, S_LOAD, S_PAUSE, S_SUITOR, S_ZOOM, S_GOTO, S_TALK } kind;
   uint16_t mask; int hold, wait;
   uint32_t addr; uint8_t bytes[64]; int nbytes;
   bool ne; uint16_t value; int width, timeout, waited;
@@ -190,6 +191,7 @@ static void script_load(const char *path)
     else if (!strcmp(cmd, "save")) { e->kind = S_SAVE; e->value = (uint16_t)atoi(a1); }
     else if (!strcmp(cmd, "load")) { e->kind = S_LOAD; e->value = (uint16_t)atoi(a1); }
     else if (!strcmp(cmd, "pause")) e->kind = S_PAUSE;
+    else if (!strcmp(cmd, "zoom")) { e->kind = S_ZOOM; e->nbytes = atoi(a1); }   /* tests: zoom 1 | -1: the + or the - key */
     else if (!strcmp(cmd, "talk")) { e->kind = S_TALK; e->timeout = n >= 2 ? atoi(a1) : 3000; }   /* tests: A through every box until none is open */
     else if (!strcmp(cmd, "approach")) {           /* tests: approach <x> <y>: to a free side of someone there, facing him */
       e->kind = S_GOTO; e->addr = (uint32_t)atoi(a1); e->value = (uint16_t)atoi(a2); e->width = -1;
@@ -347,7 +349,7 @@ static uint16_t script_tick(void)
       if (s_count > 0) { s_count--; return 0; }
       s_phase = 0; s_count = e->hold;
     }
-    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG || e->kind == S_SAVE || e->kind == S_LOAD || e->kind == S_PAUSE || e->kind == S_SUITOR) {
+    if (e->kind == S_DUMP || e->kind == S_QUIT || e->kind == S_UNTIL || e->kind == S_NOP || e->kind == S_MOUSE || e->kind == S_BAG || e->kind == S_SAVE || e->kind == S_LOAD || e->kind == S_PAUSE || e->kind == S_ZOOM || e->kind == S_SUITOR) {
       if (e->kind == S_UNTIL) {
         uint16_t v = g_ram[e->addr];
         if (e->width == 2) v |= (uint16_t)(g_ram[e->addr + 1] << 8);
@@ -361,6 +363,7 @@ static uint16_t script_tick(void)
       if (e->kind == S_SAVE) state_save_file((int)e->value);
       if (e->kind == S_LOAD) s_load_slot = (int)e->value;   /* loaded at the frame's end, as the menu's Load */
       if (e->kind == S_PAUSE) s_script_pause = true;
+      if (e->kind == S_ZOOM) zoom_step(e->nbytes);
       if (e->kind == S_SUITOR) {
         if (e->addr == 102) fprintf(stderr, "script f=%llu suitors love %u %u %u %u %u events %02X wed %02X goddess %02X hearts %u day %u\n", (unsigned long long)s_frame,
                                     g_hm_suitor[0] & 0x3FF, g_hm_suitor[1] & 0x3FF, g_hm_suitor[2] & 0x3FF, g_hm_suitor[3] & 0x3FF, g_hm_suitor[4] & 0x3FF, g_hm_suitor_events, g_hm_suitor_wed, g_hm_goddess_flags, g_hm_goddess_hearts, g_hm_goddess_day);
@@ -645,16 +648,16 @@ static void game_mouse(float mx, float my, int button, bool down)
   mods_mouse(in ? (int)cx : -1, in ? (int)cy : -1, button, down);
 }
 /* the camera's zoom, one step nearer or farther (- and +, Ctrl and the wheel):
- * indoors its own, if it has one */
+ * indoors, or in this place, its own (mods_zoom_setting) */
 static void zoom_step(int dir)
 {
   if (!s_mods) return;
-  bool indoors = mods_zoom_is_indoors();
-  int *zoom = indoors ? &g_cfg.zoom_indoors : &g_cfg.zoom, i = 0;
-  if (dir > 0) { while (i < ZOOMS - 1 && kZooms[i] <= *zoom) i++; }
-  else { i = ZOOMS - 1; while (i > 0 && kZooms[i] >= *zoom) i--; }
-  if (*zoom != kZooms[i]) { *zoom = kZooms[i]; host_apply_video(); config_save(); }
-  char t[64]; snprintf(t, sizeof t, "%s: %d%%", indoors ? T("Indoor zoom") : T("Camera zoom"), *zoom);
+  int *zoom = mods_zoom_setting(), was = mods_zoom(), i = 0;
+  if (dir > 0) { while (i < ZOOMS - 1 && kZooms[i] <= was) i++; }
+  else { i = ZOOMS - 1; while (i > 0 && kZooms[i] >= was) i--; }
+  if (was != kZooms[i]) { *zoom = kZooms[i]; host_apply_video(); config_save(); }
+  const char *whose = zoom == &g_cfg.zoom ? "Camera zoom" : zoom == &g_cfg.zoom_indoors ? "Indoor zoom" : kPlaceZooms[zoom - g_cfg.place_zoom];
+  char t[64]; snprintf(t, sizeof t, "%s: %d%%", T(whose), kZooms[i]);
   host_toast(t);
 }
 static bool key_bound(SDL_Scancode k)

@@ -31,9 +31,9 @@ Everything starts OFF: the game is the console's. Turn on what you like
 in the launcher (Esc). Improvements has four tabs: General (fast text, longer
 days, the Harvest Moon 64-style pause menu, the crop bag...), Farm, Love and
 family, and Cheats. Options has two: Screen (full screen, widescreen,
-camera zoom, indoor zoom, dialogue size, filters...) and General (volume,
-language... and Reset everything, which puts it all back as it first was;
-your diaries stay).
+camera zoom, indoor zoom, a zoom for each place, dialogue size, filters...)
+and General (volume, language... and Reset everything, which puts it all
+back as it first was; your diaries stay).
 
 NEW VERSIONS: when there is one, the launcher says so. Update downloads it,
 puts it in place of this one and opens it again; your diaries, save states,
@@ -88,7 +88,7 @@ en el launcher (Esc). Mejoras tiene cuatro pestañas: General (texto rapido,
 dias mas largos, menu de pausa estilo Harvest Moon 64, mochila de
 cosechas...), Granja, Amor y familia, y Trucos. Opciones tiene dos: Pantalla
 (pantalla completa, pantalla ancha, zoom de la camara, zoom en interiores,
-filtros...) y General (volumen, idioma... y Restaurar todo, que deja todo
+un zoom para cada lugar, filtros...) y General (volumen, idioma... y Restaurar todo, que deja todo
 como al principio; tus diarios se quedan).
 El idioma se cambia en Options > General > Language.
 

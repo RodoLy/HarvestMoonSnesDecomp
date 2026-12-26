@@ -1034,14 +1034,14 @@ bool mods_hud(uint32_t *px, int w, int h)
  * whole Y (g_hm_oam_y); nearer, the view goes with the player where the
  * game's camera has already stopped at the map's edge. The text is then a
  * layer of its own (native_draw_view), with its own size. Only on maps: the
- * title, the menus and the credits stay as they are. Indoors the zoom can be
- * another one (mods_zoom). */
+ * title, the menus and the credits stay as they are. Indoors, and in each
+ * place outside, the zoom can be another one (mods_zoom). */
 static struct {
   int l, r;        /* the margins' columns drawn this frame */
   int shift;       /* the drawing's camera, to the right of the game's */
   bool bg2;        /* BG2 moves with it */
   int seen, hold;  /* the kind of screen being seen; frames it was kept for */
-  unsigned shape;  /* the options as they were: a change shows at once */
+  int shape[5], places[PLACES];   /* the options as they were: a change shows at once */
   int follow[2];   /* nearer than 100%: how far the view goes from the game's camera to the player (across, down) */
   int player[2];   /* the player's place in the frame before, the one being drawn */
   int map;         /* the map that was for */
@@ -1088,13 +1088,33 @@ int mods_screen_bottom(void) { return s_ws.view.on ? imax(224, s_ws.view.y0 + s_
  * the weddings, $2C-$30), and the tool shed's scenes ($3C-$3E; before a diary
  * is loaded, $3C is the intro's road). By the screen being seen: on the way
  * out the zoom changes with the picture dark, not with the map's number. */
+static int seen_screen(void) { return s_pic_key >= 0 ? s_pic_key : g_ram[HM_MAP_ID] | (hm_diary_loaded(g_ram) ? 0x100 : 0); }
 static bool seen_indoors(void)
 {
-  int key = s_pic_key >= 0 ? s_pic_key : g_ram[HM_MAP_ID] | (hm_diary_loaded(g_ram) ? 0x100 : 0), m = key & 0xFF;
+  int key = seen_screen(), m = key & 0xFF;
   return (m >= 0x15 && m <= 0x2B) || (key >= 0x13C && key <= 0x13E);
 }
-bool mods_zoom_is_indoors(void) { return g_cfg.zoom_indoors && seen_indoors(); }
-int mods_zoom(void) { return mods_zoom_is_indoors() ? g_cfg.zoom_indoors : g_cfg.zoom; }
+/* Outside, a place is several maps: one a season, or one an hour or an event
+ * (the summit's eleven). The town's winter festival ($0B) is the town itself;
+ * the starry night's spring ($14), the top of the beanstalk ($2C) and the
+ * weddings ($2D-$30) are maps of another size, so on their own. */
+int mods_zoom_place(void)
+{
+  static const struct { uint8_t first, last, place; } kMaps[] = {
+    { 0x00, 0x03, PLACE_FARM }, { 0x04, 0x07, PLACE_TOWN }, { 0x08, 0x0A, PLACE_SQUARE }, { 0x0B, 0x0B, PLACE_TOWN },
+    { 0x0C, 0x0F, PLACE_ROAD }, { 0x10, 0x13, PLACE_MOUNTAIN }, { 0x14, 0x14, PLACE_SPRING }, { 0x2C, 0x2C, PLACE_SKY },
+    { 0x2D, 0x30, PLACE_WEDDING }, { 0x31, 0x3B, PLACE_SUMMIT } };
+  int m = seen_screen() & 0xFF;
+  for (size_t i = 0; i < sizeof kMaps / sizeof kMaps[0]; i++) if (m >= kMaps[i].first && m <= kMaps[i].last) return kMaps[i].place;
+  return -1;
+}
+int *mods_zoom_setting(void)
+{
+  if (seen_indoors() && (g_cfg.zoom_indoors || g_cfg.zoom_by_place)) return &g_cfg.zoom_indoors;
+  int place = g_cfg.zoom_by_place ? mods_zoom_place() : -1;
+  return place >= 0 ? &g_cfg.place_zoom[place] : &g_cfg.zoom;
+}
+int mods_zoom(void) { int own = *mods_zoom_setting(); return own ? own : g_cfg.zoom; }
 static bool layers_wanted(void)
 {
   static int always = -1;                          /* tests: in layers at 100% too, to compare the two ways */
@@ -1192,8 +1212,11 @@ static void ws_frame(void)
   /* leaving a screen for one of another kind, the game changes its number
    * before it fades out: the view stays as it was until the picture is dark
    * (at most two seconds), so the old picture never jumps or flashes 4:3 */
-  unsigned shape = (unsigned)g_cfg.widescreen | (unsigned)g_cfg.zoom << 4 | (unsigned)g_cfg.text_size << 12 | (unsigned)g_cfg.zoom_indoors << 20;
-  if (s_ws.shape != shape) { s_ws.shape = shape; s_ws.seen = s_pic_key = -1; }
+  int shape[] = { g_cfg.widescreen, g_cfg.zoom, g_cfg.zoom_indoors, g_cfg.text_size, g_cfg.zoom_by_place };
+  if (memcmp(s_ws.shape, shape, sizeof shape) || memcmp(s_ws.places, g_cfg.place_zoom, sizeof s_ws.places)) {
+    memcpy(s_ws.shape, shape, sizeof shape); memcpy(s_ws.places, g_cfg.place_zoom, sizeof s_ws.places);
+    s_ws.seen = s_pic_key = -1;
+  }
   if (kind != s_ws.seen && s_ws.seen >= 0 && (g_cfg.widescreen || layers) && !dark && s_ws.hold < 120) {
     s_ws.hold++;
   } else {

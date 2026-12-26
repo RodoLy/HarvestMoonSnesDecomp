@@ -113,6 +113,143 @@
       "defaults": { "Video/ZoomIndoors": "0" }
     },
     {
+      "id": "zoom_by_place",
+      "label": "Remember zoom per place",
+      "help": "Each place outside keeps a zoom of its own: choose them below, or change it with the - and + keys while you are there. It is back whenever you are, in every season.",
+      "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "Video/ZoomByPlace": "0" } },
+        { "label": "On", "set": { "Video/ZoomByPlace": "1" } }
+      ],
+      "defaults": { "Video/ZoomByPlace": "0" }
+    },
+    {
+      "id": "zoom_farm",
+      "label": "Farm zoom",
+      "help": "The zoom of the farm, in every season, with Remember zoom per place on. As the camera: it follows Camera zoom.",
+      "group": "Video",
+      "choices": [
+        { "label": "As the camera", "set": { "Video/ZoomFarm": "0" } },
+        { "label": "50%", "set": { "Video/ZoomFarm": "50" } },
+        { "label": "60%", "set": { "Video/ZoomFarm": "60" } },
+        { "label": "70%", "set": { "Video/ZoomFarm": "70" } },
+        { "label": "80%", "set": { "Video/ZoomFarm": "80" } },
+        { "label": "90%", "set": { "Video/ZoomFarm": "90" } },
+        { "label": "100%", "set": { "Video/ZoomFarm": "100" } },
+        { "label": "110%", "set": { "Video/ZoomFarm": "110" } },
+        { "label": "125%", "set": { "Video/ZoomFarm": "125" } },
+        { "label": "150%", "set": { "Video/ZoomFarm": "150" } },
+        { "label": "175%", "set": { "Video/ZoomFarm": "175" } },
+        { "label": "200%", "set": { "Video/ZoomFarm": "200" } }
+      ],
+      "defaults": { "Video/ZoomFarm": "0" }
+    },
+    {
+      "id": "zoom_town",
+      "label": "Town zoom",
+      "help": "The zoom of the town, in every season, with Remember zoom per place on. As the camera: it follows Camera zoom.",
+      "group": "Video",
+      "choices": [
+        { "label": "As the camera", "set": { "Video/ZoomTown": "0" } },
+        { "label": "50%", "set": { "Video/ZoomTown": "50" } },
+        { "label": "60%", "set": { "Video/ZoomTown": "60" } },
+        { "label": "70%", "set": { "Video/ZoomTown": "70" } },
+        { "label": "80%", "set": { "Video/ZoomTown": "80" } },
+        { "label": "90%", "set": { "Video/ZoomTown": "90" } },
+        { "label": "100%", "set": { "Video/ZoomTown": "100" } },
+        { "label": "110%", "set": { "Video/ZoomTown": "110" } },
+        { "label": "125%", "set": { "Video/ZoomTown": "125" } },
+        { "label": "150%", "set": { "Video/ZoomTown": "150" } },
+        { "label": "175%", "set": { "Video/ZoomTown": "175" } },
+        { "label": "200%", "set": { "Video/ZoomTown": "200" } }
+      ],
+      "defaults": { "Video/ZoomTown": "0" }
+    },
+    {
+      "id": "zoom_square",
+      "label": "Square zoom",
+      "help": "The zoom of the town's square, at the festivals, in every season, with Remember zoom per place on. As the camera: it follows Camera zoom.",
+      "group": "Video",
+      "choices": [
+        { "label": "As the camera", "set": { "Video/ZoomSquare": "0" } },
+        { "label": "50%", "set": { "Video/ZoomSquare": "50" } },
+        { "label": "60%", "set": { "Video/ZoomSquare": "60" } },
+        { "label": "70%", "set": { "Video/ZoomSquare": "70" } },
+        { "label": "80%", "set": { "Video/ZoomSquare": "80" } },
+        { "label": "90%", "set": { "Video/ZoomSquare": "90" } },
+        { "label": "100%", "set": { "Video/ZoomSquare": "100" } },
+        { "label": "110%", "set": { "Video/ZoomSquare": "110" } },
+        { "label": "125%", "set": { "Video/ZoomSquare": "125" } },
+        { "label": "150%", "set": { "Video/ZoomSquare": "150" } },
+        { "label": "175%", "set": { "Video/ZoomSquare": "175" } },
+        { "label": "200%", "set": { "Video/ZoomSquare": "200" } }
+      ],
+      "defaults": { "Video/ZoomSquare": "0" }
+    },
+    {
+      "id": "zoom_road",
+      "label": "Road zoom",
+      "help": "The zoom of the small road between the farm, the town and the mountain, in every season, with Remember zoom per place on. As the camera: it follows Camera zoom.",
+      "group": "Video",
+      "choices": [
+        { "label": "As the camera", "set": { "Video/ZoomRoad": "0" } },
+        { "label": "50%", "set": { "Video/ZoomRoad": "50" } },
+        { "label": "60%", "set": { "Video/ZoomRoad": "60" } },
+        { "label": "70%", "set": { "Video/ZoomRoad": "70" } },
+        { "label": "80%", "set": { "Video/ZoomRoad": "80" } },
+        { "label": "90%", "set": { "Video/ZoomRoad": "90" } },
+        { "label": "100%", "set": { "Video/ZoomRoad": "100" } },
+        { "label": "110%", "set": { "Video/ZoomRoad": "110" } },
+        { "label": "125%", "set": { "Video/ZoomRoad": "125" } },
+        { "label": "150%", "set": { "Video/ZoomRoad": "150" } },
+        { "label": "175%", "set": { "Video/ZoomRoad": "175" } },
+        { "label": "200%", "set": { "Video/ZoomRoad": "200" } }
+      ],
+      "defaults": { "Video/ZoomRoad": "0" }
+    },
+    {
+      "id": "zoom_mountain",
+      "label": "Mountain zoom",
+      "help": "The zoom of the mountain, in every season, with Remember zoom per place on. As the camera: it follows Camera zoom.",
+      "group": "Video",
+      "choices": [
+        { "label": "As the camera", "set": { "Video/ZoomMountain": "0" } },
+        { "label": "50%", "set": { "Video/ZoomMountain": "50" } },
+        { "label": "60%", "set": { "Video/ZoomMountain": "60" } },
+        { "label": "70%", "set": { "Video/ZoomMountain": "70" } },
+        { "label": "80%", "set": { "Video/ZoomMountain": "80" } },
+        { "label": "90%", "set": { "Video/ZoomMountain": "90" } },
+        { "label": "100%", "set": { "Video/ZoomMountain": "100" } },
+        { "label": "110%", "set": { "Video/ZoomMountain": "110" } },
+        { "label": "125%", "set": { "Video/ZoomMountain": "125" } },
+        { "label": "150%", "set": { "Video/ZoomMountain": "150" } },
+        { "label": "175%", "set": { "Video/ZoomMountain": "175" } },
+        { "label": "200%", "set": { "Video/ZoomMountain": "200" } }
+      ],
+      "defaults": { "Video/ZoomMountain": "0" }
+    },
+    {
+      "id": "zoom_summit",
+      "label": "Summit zoom",
+      "help": "The zoom of the mountain's summit, in every season, with Remember zoom per place on. As the camera: it follows Camera zoom.",
+      "group": "Video",
+      "choices": [
+        { "label": "As the camera", "set": { "Video/ZoomSummit": "0" } },
+        { "label": "50%", "set": { "Video/ZoomSummit": "50" } },
+        { "label": "60%", "set": { "Video/ZoomSummit": "60" } },
+        { "label": "70%", "set": { "Video/ZoomSummit": "70" } },
+        { "label": "80%", "set": { "Video/ZoomSummit": "80" } },
+        { "label": "90%", "set": { "Video/ZoomSummit": "90" } },
+        { "label": "100%", "set": { "Video/ZoomSummit": "100" } },
+        { "label": "110%", "set": { "Video/ZoomSummit": "110" } },
+        { "label": "125%", "set": { "Video/ZoomSummit": "125" } },
+        { "label": "150%", "set": { "Video/ZoomSummit": "150" } },
+        { "label": "175%", "set": { "Video/ZoomSummit": "175" } },
+        { "label": "200%", "set": { "Video/ZoomSummit": "200" } }
+      ],
+      "defaults": { "Video/ZoomSummit": "0" }
+    },
+    {
       "id": "dialogue_size",
       "label": "Dialogue size",
       "help": "The size of the text boxes, whatever the camera's zoom; under 100%, the pause menu's too. Larger than 100% needs a wide picture (Widescreen).",

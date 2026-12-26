@@ -72,10 +72,13 @@ const ModsView *mods_view(void);
 /* how much of the map the window shows, in its pixels (256 x 224 at 100% on
  * 4:3); the host's, before mods_frame */
 void mods_view_size(float w, float h);
-/* the camera's zoom on the map being seen, percent (indoors it can have its
- * own, Options > Indoor zoom), and whether it is that one */
+/* the camera's zoom on the map being seen, percent; the setting that a change
+ * by hand goes to there (Options: the camera's zoom, the indoor one, or the
+ * place's own; 0 in those two: as the camera's); and the place outside being
+ * seen (PLACE_..., config.h), -1 indoors and where there is none */
 int mods_zoom(void);
-bool mods_zoom_is_indoors(void);
+int *mods_zoom_setting(void);
+int mods_zoom_place(void);
 /* the screen line just under what the window shows (224 at 100%) */
 int mods_screen_bottom(void);
 /* worked out again for the frame already made (an option changed in a menu) */
