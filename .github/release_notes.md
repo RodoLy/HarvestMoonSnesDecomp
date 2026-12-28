@@ -23,6 +23,16 @@
 
 Prefer not to run a downloaded program? Build it yourself from the source with `build.bat` (Windows: no warning then, it is made on your PC), `build_mac.command` or `build_android.bat`. / ¿Prefieres no abrir un programa descargado? Compílalo tú con `build.bat` (en Windows así no sale el aviso, porque se hace en tu PC), `build_mac.command` o `build_android.bat`.
 
+### New in 1.7.1
+
+- **Fixed: dialogues in the middle of the screen** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)). With *Dialogue size* not at 100%, the text boxes that go at the top moved, and at 150% they could not be read. Each one stays in its place now.
+- **Remember zoom per place** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)) (Options > Screen), off at first: the farm, the town, the square, the road, the mountain and its summit can each keep a zoom of their own. Choose them in the menu, or with **-** and **+** while you are there. A place with none follows *Camera zoom*.
+
+### Novedades de la 1.7.1
+
+- **Arreglo: diálogos en medio de la pantalla** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)). Con el *Tamaño de los diálogos* distinto de 100%, los cuadros de texto que van arriba se movían, y a 150% no se podían leer. Ahora cada uno se queda en su lugar.
+- **Recordar zoom por lugar** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)) (Opciones > Pantalla), apagado al principio: la granja, el pueblo, la plaza, el camino, la montaña y la cima pueden guardar cada uno su propio zoom. Se eligen en el menú, o con **-** y **+** cuando estás ahí. Un lugar sin zoom propio sigue al *Zoom de la cámara*.
+
 ### New in 1.7.0
 
 - **Camera zoom** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): see more of the map on every side, or see it larger, from 50% to 200%, with every *Widescreen* shape. While you play: the **-** and **+** keys, or **Ctrl and the mouse's wheel**; it is in Options > Screen too.

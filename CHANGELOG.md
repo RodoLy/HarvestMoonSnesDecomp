@@ -2,6 +2,23 @@
 
 *Español abajo.*
 
+## 1.7.1
+
+### In short
+
+- **Dialogues stay in their place** with *Dialogue size*: some came out in the middle of the screen.
+- **Remember zoom per place**: the farm, the town, the mountain... each with its own, if you like.
+
+### Remember zoom per place
+
+- **Remember zoom per place** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): each place outside keeps a zoom of its own, in every season: the farm, the town, the square, the road, the mountain and its summit. It is back whenever you are there. It starts off.
+- **Choose them in Options > Screen**, in the launcher and in the game (Esc): with the option on there is a row for each place, and a dot marks where you are. Or change the one you are in with **-** and **+**, or **Ctrl and the mouse's wheel**.
+- **A place with none follows *Camera zoom***, so that one still changes them all at once. Indoors, *Indoor zoom* goes on as it was. They are in RecompLauncher too.
+
+### Fixed
+
+- **Dialogues in the middle of the screen** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): with *Dialogue size* not at 100%, the text boxes that go at the top moved. At 50% they came out in the middle, and at 150% they went off the screen and could not be read. Each one stays next to its own edge now, at any size.
+
 ## 1.7.0
 
 ### In short
@@ -181,6 +198,23 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## 1.7.1
+
+### En breve
+
+- **Los diálogos se quedan en su lugar** con el *Tamaño de los diálogos*: algunos salían en medio de la pantalla.
+- **Recordar zoom por lugar**: la granja, el pueblo, la montaña... cada uno con el suyo, si quieres.
+
+### Recordar zoom por lugar
+
+- **Recordar zoom por lugar** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): cada lugar de afuera guarda su propio zoom, en todas las estaciones: la granja, el pueblo, la plaza, el camino, la montaña y la cima. Vuelve cada vez que regresas. Empieza apagado.
+- **Se eligen en Opciones > Pantalla**, en el launcher y dentro del juego (Esc): con la opción prendida hay una fila por lugar, y un punto marca dónde estás. O cambias el del lugar donde estás con **-** y **+**, o **Ctrl y la rueda del ratón**.
+- **Un lugar sin zoom propio sigue al *Zoom de la cámara***, así que con ese se cambian todos a la vez. Adentro, el *Zoom en interiores* sigue igual. También están en RecompLauncher.
+
+### Arreglos
+
+- **Diálogos en medio de la pantalla** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)): con el *Tamaño de los diálogos* distinto de 100%, los cuadros de texto que van arriba se movían. A 50% salían en medio, y a 150% se salían de la pantalla y no se podían leer. Ahora cada uno se queda junto a su orilla, con cualquier tamaño.
 
 ## 1.7.0
 
