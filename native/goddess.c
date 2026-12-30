@@ -965,24 +965,43 @@ static void night_wife(uint8_t *ram, bool done)
  * picture had (ending_pose, as the married poses: front, side as she
  * faces, back), in her colours. */
 static bool s_lent_for_ending;
-static bool ending_day(uint8_t *ram)
+static bool last_day(uint8_t *ram)
 {
   return ram[HM_YEAR] == 2 && ram[HM_SEASON] == 1 && ram[HM_DAY] == 30;
 }
+static bool ending_day(uint8_t *ram) { return last_day(ram) && !g_hm_no_ending; }   /* (the endless game: past it, a day like any other) */
 static void ending_picture(uint8_t *ram, uint32_t at);
 enum { SLOTS = 0x20, WIFE_TURNED = 0x233, WIFE_TURNED_2 = 0x258,
        ENDING_WIFE = 0x0010 };                 /* Eve's bit: her walk ends in the mountain's woods */
 static int8_t s_end_pose[SLOTS];          /* per slot: the pose of the wife's picture it shows, -1 none */
 static bool s_end_right[SLOTS];
 static bool s_end_elf[SLOTS];             /* per slot: one of her family (an elf) */
-static void lend_for_ending(uint8_t *ram)
+static void ending_begins(void)
 {
-  if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram)) return;
   s_lent_for_ending = true;
-  hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | ENDING_WIFE));
   memset(s_end_pose, -1, sizeof s_end_pose);
   memset(s_end_elf, 0, sizeof s_end_elf);
   g_hm_slot_picture = ending_picture;
+}
+static void lend_for_ending(uint8_t *ram)
+{
+  if (s_lent_for_ending && !ending_day(ram)) {       /* the game goes on: given back, or Eve would be the wife too */
+    s_lent_for_ending = false;
+    hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) & ~ENDING_WIFE));
+    if (g_hm_slot_picture == ending_picture) g_hm_slot_picture = NULL;
+  }
+  if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram)) return;
+  hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | ENDING_WIFE));
+  ending_begins();
+}
+/* A state was loaded, or the endless game went back to the evening before the
+ * ending: the RAM is that moment's. Eve's bit in it is lent if it is the last
+ * day's and the Goddess is the wife; any other day, it is Eve's own. */
+void goddess_state_loaded(void)
+{
+  bool lent = g_cfg.goddess && last_day(g_ram) && (g_hm_goddess_flags & GODDESS_MARRIED) && (hm_rd16(g_ram, HM_FLAGS_66) & ENDING_WIFE);
+  if (lent && !s_lent_for_ending) ending_begins();
+  s_lent_for_ending = lent;
 }
 /* (g_hm_auto_text) her last words, by her love: the game asks the girl whose
  * bit is lent */

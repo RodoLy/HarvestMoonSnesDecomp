@@ -2055,7 +2055,9 @@ With every routine rewritten, the game runs without the recompiled code
   endless game uses the same: it keeps the machine on the evening of
   Summer 29, Year 3, lets the ending play, and goes back there with
   `$0973 = 2` (on to the next day, as when sleeping) and the ending's
-  date check off once.
+  date check off once. The suitors and the Goddess, lent a girl's bit for
+  the last day, go by that check too (`ending_day`): with it off nothing
+  is lent, or the game would take the girl for the wife from then on.
 
 ---
 

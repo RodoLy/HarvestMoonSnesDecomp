@@ -1537,7 +1537,10 @@ static void adoption_tick(void)
  * day (the ending ends the game), and wherever the scenes show the wife
  * (her pictures in the ending, $2E2-$2EF, coloured by the girl) they
  * show him: front, back and side as she faces, in his own colours. */
-static bool ending_day(void) { return g_ram[HM_YEAR] == 2 && g_ram[HM_SEASON] == 1 && g_ram[HM_DAY] == 30; }
+static bool ending_day(void)                         /* not the endless game's: past the ending, a day like any other */
+{
+  return !g_hm_no_ending && g_ram[HM_YEAR] == 2 && g_ram[HM_SEASON] == 1 && g_ram[HM_DAY] == 30;
+}
 /* Each girl's ending walks the couple to her own people (by her bit:
  * Maria's family at the mayor's house and the church; Ann's, the store,
  * then her father at the church; Nina's flower field; Ellen's pasture,
@@ -1560,6 +1563,10 @@ static const uint16_t kEndingGirl[HM_SUITORS] = { GIRL_EVE, GIRL_EVE, GIRL_ANN, 
 static uint32_t s_ending_him;
 static void ending_tick(void)
 {
+  if (s_lent_for_ending && !ending_day()) {          /* the game goes on: given back, or she would be his wife too */
+    s_lent_for_ending = false;
+    if (husband() >= 0) hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) & ~kEndingGirl[husband()]));
+  }
   if (s_lent_for_ending) {                           /* a slot freed is nobody's now */
     for (int n = 0; n < SLOT_COUNT; n++) if (!g_ram[SLOT_AT(n)]) s_ending_him &= ~(1u << n);
     return;
@@ -2122,6 +2129,7 @@ void suitors_state_loaded(bool kept)
   }
   s_danced_day = -1;
   P.who = -1; P.asked = P.on = false;
+  s_lent_for_ending = false;                         /* its RAM is not the last day's: a girl's bit there is her own */
 }
 
 void suitors_reset(void)

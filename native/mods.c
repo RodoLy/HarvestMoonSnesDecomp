@@ -1383,6 +1383,7 @@ void mods_saveload(SaveLoadInfo *i)
 }
 void mods_state_loaded(bool kept, bool bag, bool counts, bool fed)
 {
+  goddess_state_loaded();
   suitors_state_loaded(kept);
   bag_state_loaded(bag, counts);
   if (!fed) s_feed.hand = 0;                 /* a state from before: none fed by hand */
