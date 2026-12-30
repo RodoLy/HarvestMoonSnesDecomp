@@ -23,6 +23,20 @@
 
 Prefer not to run a downloaded program? Build it yourself from the source with `build.bat` (Windows: no warning then, it is made on your PC), `build_mac.command` or `build_android.bat`. / ¿Prefieres no abrir un programa descargado? Compílalo tú con `build.bat` (en Windows así no sale el aviso, porque se hace en tu PC), `build_mac.command` o `build_android.bat`.
 
+### New in 1.7.2
+
+- **Fixed: the endless game with a husband or the Goddess.** The morning after the ending your husband left for his parents' home, and the saved game kept Eve (or Ann) as your wife too; the Goddess was gone from the house. Now they are at home, on a day like any other. If you play with *Endless game* and are married to one of them, update before the ending: a game already saved after it stays as it is.
+- **Fixed: a game saved on the last night.** Opened again, the ending had Eve (or Ann) in the place of your husband, or of the Goddess. Now they are there, also in a game you already saved that night.
+- **Fixed: the ending's last words.** With no child, your husband or the Goddess always complained that you work too hard. Now it goes by how much you are loved, as with a wife.
+- **Fixed: save states and the Goddess.** After seeing the ending, a save state from before it had the house without her.
+
+### Novedades de la 1.7.2
+
+- **Arreglo: el juego infinito con esposo o con la Diosa.** La mañana siguiente al final tu esposo se iba a casa de sus papás, y la partida guardada se quedaba también con Eve (o Ann) como esposa; la Diosa no estaba en la casa. Ahora están en casa, en un día como cualquier otro. Si juegas con *Juego infinito* y te casaste con uno de ellos, actualiza antes del final: una partida que ya se guardó después se queda como está.
+- **Arreglo: una partida guardada la última noche.** Al volver a abrirla, en el final salía Eve (o Ann) en el lugar de tu esposo, o de la Diosa. Ahora están ahí, también en una partida que ya habías guardado esa noche.
+- **Arreglo: las últimas palabras del final.** Sin hijos, tu esposo o la Diosa siempre se quejaba de que trabajas demasiado. Ahora va por cuánto te quiere, como con una esposa.
+- **Arreglo: los estados guardados y la Diosa.** Después de ver el final, un estado de antes tenía la casa sin ella.
+
 ### New in 1.7.1
 
 - **Fixed: dialogues in the middle of the screen** ([#13](https://github.com/RodoLy/HarvestMoonSnesDecomp/issues/13)). With *Dialogue size* not at 100%, the text boxes that go at the top moved, and at 150% they could not be read. Each one stays in its place now.
