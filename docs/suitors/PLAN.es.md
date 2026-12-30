@@ -219,4 +219,8 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    sus últimas palabras en la colina van por su propio cariño
    (`wife_last_words`), no por el de la chica cuyo camino es, que es lo que
    mira el juego: con más de 250, le gustaría tener un bebé; hasta 250,
-   trabajas demasiado.
+   trabajas demasiado. El bit de la chica se presta cuando la noche ya
+   pasó: prestado en plena noche, como hasta la 1.7.1, quedaba escrito en
+   el diario, y al volver a abrirlo la esposa era ella. Un diario escrito
+   así se reconoce por quién es el esposo, y se corrige al cargarlo
+   (`ending_tick`; el de la Diosa, `lent_there`).

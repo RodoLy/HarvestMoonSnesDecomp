@@ -260,6 +260,7 @@ static void golden_shown(void);
 static void bride_lift(void);                         /* the wedding, below */
 static void night_wife(uint8_t *ram, bool done);   /* Children, below */
 static void lend_for_ending(uint8_t *ram);
+static void map_events(uint8_t *ram, bool done);
 static uint16_t ending_words(uint8_t *ram, uint16_t text);   /* The ending, below */
 static bool scene_text(uint8_t *ram, uint16_t text)
 {
@@ -344,6 +345,7 @@ void goddess_frame(void)
   g_hm_script_text = g_cfg.goddess ? scene_text : NULL;
   g_hm_auto_text = g_cfg.goddess ? ending_words : NULL;
   g_hm_night_wife = g_cfg.goddess ? night_wife : NULL;
+  g_hm_map_events = g_cfg.goddess ? map_events : NULL;
   if (g_cfg.goddess && hm_diary_loaded(g_ram)) { seller_sunday(); golden_shown(); lend_for_ending(g_ram); }
   if (g_cfg.goddess) { bride_lift(); wedding_pose(); married_pose(); ending_pose(); }
   if (s_offered) {                                   /* an offering: she comes out of her pond to answer */
@@ -952,12 +954,13 @@ static void night_wife(uint8_t *ram, bool done)
     hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) & ~LENT_WIFE));
     hm_wr16(ram, HM_HEARTS_BASE, s_marias_love);
   }
-  if (done) lend_for_ending(ram);
 }
 /* The ending (summer 30 of the third year, from the morning: StartEnding,
  * src/animals.c, event group $2E) walks the wife and her family through
- * the farm and the town by the wife's bit. For the Goddess, Maria's bit is
- * lent for the whole last day (the ending ends the game), and wherever its
+ * the farm and the town by the wife's bit. For the Goddess, Eve's bit is
+ * lent for the whole last day (the ending ends the game), once the night
+ * is over: the night writes the diary, and in a diary the bit would be
+ * Eve's own, the wife when it is opened again. Wherever the ending's
  * scenes show the wife (her pictures $2E2-$2EF: front, back, side, two
  * each, then her gestures as the front, her chores as the side, her back;
  * and her turned poses $233, $258-$259) they show the Goddess: her own
@@ -983,23 +986,33 @@ static void ending_begins(void)
   memset(s_end_elf, 0, sizeof s_end_elf);
   g_hm_slot_picture = ending_picture;
 }
+/* Eve's bit in the RAM is the one lent: the last day's, with the Goddess for a wife (any other day, it is Eve's own) */
+static bool lent_there(uint8_t *ram)
+{
+  return last_day(ram) && (g_hm_goddess_flags & GODDESS_MARRIED) && (hm_rd16(ram, HM_FLAGS_66) & 0x1F) == ENDING_WIFE;
+}
 static void lend_for_ending(uint8_t *ram)
 {
+  if (!s_lent_for_ending && lent_there(ram)) ending_begins();   /* a diary that night's by a version before 1.7.2 */
   if (s_lent_for_ending && !ending_day(ram)) {       /* the game goes on: given back, or Eve would be the wife too */
     s_lent_for_ending = false;
     hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) & ~ENDING_WIFE));
     if (g_hm_slot_picture == ending_picture) g_hm_slot_picture = NULL;
   }
-  if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram)) return;
+  if (s_lent_for_ending || !ending_day(ram) || !goddess_wife(ram) || (ram[HM_TIME_RUNNING] & 2)) return;   /* (& 2: the night, the diary not written yet) */
   hm_wr16(ram, HM_FLAGS_66, (uint16_t)(hm_rd16(ram, HM_FLAGS_66) | ENDING_WIFE));
   ending_begins();
 }
+/* (g_hm_map_events) the ending starts as the house comes in, the night over */
+static void map_events(uint8_t *ram, bool done)
+{
+  if (!done && hm_diary_loaded(ram)) lend_for_ending(ram);
+}
 /* A state was loaded, or the endless game went back to the evening before the
- * ending: the RAM is that moment's. Eve's bit in it is lent if it is the last
- * day's and the Goddess is the wife; any other day, it is Eve's own. */
+ * ending: the RAM is that moment's, and tells whether Eve's bit is lent. */
 void goddess_state_loaded(void)
 {
-  bool lent = g_cfg.goddess && last_day(g_ram) && (g_hm_goddess_flags & GODDESS_MARRIED) && (hm_rd16(g_ram, HM_FLAGS_66) & ENDING_WIFE);
+  bool lent = g_cfg.goddess && lent_there(g_ram);
   if (lent && !s_lent_for_ending) ending_begins();
   s_lent_for_ending = lent;
 }
