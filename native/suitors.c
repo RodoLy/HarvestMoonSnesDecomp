@@ -1213,10 +1213,12 @@ static uint32_t newborn_age(void)
   return (kids & FIRST_CHILD) ? HM_KID1_AGE : 0;
 }
 static void (*s_prev_map_events)(uint8_t *ram, bool done);
+static void ending_tick(void);
 static void suitors_map_events(uint8_t *ram, bool done)
 {
   if (!done) {
     if (s_prev_map_events) s_prev_map_events(ram, false);
+    if (g_cfg.male_suitors && hm_diary_loaded(ram)) ending_tick();   /* the ending starts as the house comes in */
     L.lent = g_cfg.male_suitors && married_to_him() && home_map(ram[HM_MAP_ID]);
     if (!L.lent) return;
     L.flags66 = hm_rd16(ram, HM_FLAGS_66); L.flags6e = hm_rd16(ram, HM_FLAGS_6E); L.hearts = hm_rd16(ram, HM_HEARTS_BASE);
@@ -1533,14 +1535,14 @@ static void adoption_tick(void)
 /* ── 9. The ending ──────────────────────────────────────────────────────
  * The ending (summer 30 of the third year: StartEnding, src/animals.c,
  * event group $2E) walks the wife and her family through the farm and the
- * town by the wife's bit. For him, Maria's bit is lent for the whole last
+ * town by the wife's bit. For him, a girl's bit is lent for the whole last
  * day (the ending ends the game), and wherever the scenes show the wife
  * (her pictures in the ending, $2E2-$2EF, coloured by the girl) they
- * show him: front, back and side as she faces, in his own colours. */
-static bool ending_day(void)                         /* not the endless game's: past the ending, a day like any other */
-{
-  return !g_hm_no_ending && g_ram[HM_YEAR] == 2 && g_ram[HM_SEASON] == 1 && g_ram[HM_DAY] == 30;
-}
+ * show him: front, back and side as she faces, in his own colours. It is
+ * lent once the night is over: the night writes the diary, and in a diary
+ * the bit would be the girl's own, the wife when it is opened again. */
+static bool last_day(void) { return g_ram[HM_YEAR] == 2 && g_ram[HM_SEASON] == 1 && g_ram[HM_DAY] == 30; }
+static bool ending_day(void) { return last_day() && !g_hm_no_ending; }   /* (the endless game: past it, a day like any other) */
 /* Each girl's ending walks the couple to her own people (by her bit:
  * Maria's family at the mayor's house and the church; Ann's, the store,
  * then her father at the church; Nina's flower field; Ellen's pasture,
@@ -1563,17 +1565,22 @@ static const uint16_t kEndingGirl[HM_SUITORS] = { GIRL_EVE, GIRL_EVE, GIRL_ANN, 
 static uint32_t s_ending_him;
 static void ending_tick(void)
 {
+  int who = husband();
+  /* the bit there already: a diary that night's by a version before 1.7.2, or
+   * a state of the last day. With him for a husband, it is the one lent */
+  if (!s_lent_for_ending && last_day() && who >= 0 && !goddess_taken() &&
+      (hm_rd16(g_ram, HM_FLAGS_66) & 0x001F) == kEndingGirl[who]) s_lent_for_ending = true;
   if (s_lent_for_ending && !ending_day()) {          /* the game goes on: given back, or she would be his wife too */
     s_lent_for_ending = false;
-    if (husband() >= 0) hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) & ~kEndingGirl[husband()]));
+    if (who >= 0) hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) & ~kEndingGirl[who]));
   }
   if (s_lent_for_ending) {                           /* a slot freed is nobody's now */
     for (int n = 0; n < SLOT_COUNT; n++) if (!g_ram[SLOT_AT(n)]) s_ending_him &= ~(1u << n);
     return;
   }
-  if (!ending_day() || husband() < 0 || a_wife()) return;
+  if (!ending_day() || who < 0 || a_wife() || (g_ram[HM_TIME_RUNNING] & 2)) return;   /* (& 2: the night, the diary not written yet) */
   s_lent_for_ending = true;
-  hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | kEndingGirl[husband()]));
+  hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | kEndingGirl[who]));
 }
 /* (g_hm_auto_text) his last words, by his love: the game asks the girl whose
  * bit is lent. (Her love is not lent him too: the ending's list shows it,
@@ -2129,7 +2136,7 @@ void suitors_state_loaded(bool kept)
   }
   s_danced_day = -1;
   P.who = -1; P.asked = P.on = false;
-  s_lent_for_ending = false;                         /* its RAM is not the last day's: a girl's bit there is her own */
+  s_lent_for_ending = false;                         /* found again by its RAM (ending_tick) */
 }
 
 void suitors_reset(void)

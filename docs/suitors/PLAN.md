@@ -209,4 +209,8 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    the other one there. The babies stay the babies. With no child, his
    last words on the hill go by his own love (`wife_last_words`), not by
    that of the girl whose way it is, which is what the game asks: over
-   250, he would like a baby; up to 250, you work too hard.
+   250, he would like a baby; up to 250, you work too hard. The girl's bit
+   is lent once the night is over: lent during it, as up to 1.7.1, it was
+   written in the diary, and that diary, opened again, had the girl for a
+   wife. One written so is told by who the husband is, and put right as it
+   is loaded (`ending_tick`; the Goddess's, `lent_there`).
