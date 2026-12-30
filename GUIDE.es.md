@@ -2132,6 +2132,9 @@ Con todas las rutinas reescritas, el juego corre sin el código recompilado
   usa lo mismo: guarda la máquina en la tarde del 29 de verano del año 3,
   deja correr el final, y vuelve a ese punto con `$0973 = 2` (pasar al
   día siguiente, como al dormir) y la fecha del final apagada una vez.
+  Los pretendientes y la Diosa, a quienes se les presta el bit de una
+  chica el último día, miran esa misma fecha (`ending_day`): apagada, no
+  se presta nada, o el juego tomaría a la chica por la esposa desde ahí.
 
 ---
 
