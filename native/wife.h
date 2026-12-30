@@ -24,3 +24,11 @@ uint16_t wife_pad(uint16_t pad);            /* the buttons the game is given */
  * every frame by the one standing in; nobody when a girl is the wife. */
 void wife_stand_in(int girl, int hearts);
 void wife_talked_to(void);                  /* he was just talked to (his own box, not the game's) */
+
+/* The ending's last words (event group $46, script $0C): with no child, the
+ * wife says text $468 ("I would like a baby") if her love is over 250, else
+ * $469 ("you work too hard"). When someone the game does not know has the
+ * place of one of the girls (the male suitors' husband, the Goddess), the
+ * game asks that girl's love: this gives the words by the love of the one
+ * who is there. Any other text comes back as it is. */
+uint16_t wife_last_words(uint16_t text, int love);

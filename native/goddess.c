@@ -99,6 +99,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "suitors.h"
+#include "wife.h"
 #include "host.h"
 #include "goddess.h"
 
@@ -259,6 +260,7 @@ static void golden_shown(void);
 static void bride_lift(void);                         /* the wedding, below */
 static void night_wife(uint8_t *ram, bool done);   /* Children, below */
 static void lend_for_ending(uint8_t *ram);
+static uint16_t ending_words(uint8_t *ram, uint16_t text);   /* The ending, below */
 static bool scene_text(uint8_t *ram, uint16_t text)
 {
   if (shop_text(ram, text)) return true;
@@ -340,6 +342,7 @@ void goddess_frame(void)
   g_hm_spring_offer = g_cfg.goddess ? offer : NULL;
   g_hm_feather_used = g_cfg.goddess ? feather_used : NULL;
   g_hm_script_text = g_cfg.goddess ? scene_text : NULL;
+  g_hm_auto_text = g_cfg.goddess ? ending_words : NULL;
   g_hm_night_wife = g_cfg.goddess ? night_wife : NULL;
   if (g_cfg.goddess && hm_diary_loaded(g_ram)) { seller_sunday(); golden_shown(); lend_for_ending(g_ram); }
   if (g_cfg.goddess) { bride_lift(); wedding_pose(); married_pose(); ending_pose(); }
@@ -980,6 +983,13 @@ static void lend_for_ending(uint8_t *ram)
   memset(s_end_pose, -1, sizeof s_end_pose);
   memset(s_end_elf, 0, sizeof s_end_elf);
   g_hm_slot_picture = ending_picture;
+}
+/* (g_hm_auto_text) her last words, by her love: the game asks the girl whose
+ * bit is lent */
+static uint16_t ending_words(uint8_t *ram, uint16_t text)
+{
+  (void)ram;
+  return s_lent_for_ending ? wife_last_words(text, g_hm_goddess_hearts) : text;
 }
 /* Her family in the ending is the Harvest Sprites: where Maria's people
  * come (her parents at the house in the morning, $2DB-$2DE and $2E0-$2E1;

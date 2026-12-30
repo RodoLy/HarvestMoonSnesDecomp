@@ -135,6 +135,7 @@ uint16_t g_hm_suitor[HM_SUITORS];
 uint8_t g_hm_suitor_events, g_hm_suitor_wed;
 void (*g_hm_feather_used)(void);
 bool (*g_hm_script_text)(uint8_t *ram, uint16_t text);
+uint16_t (*g_hm_auto_text)(uint8_t *ram, uint16_t text);
 void (*g_hm_slot_picture)(uint8_t *ram, uint32_t slot);
 void (*g_hm_night_wife)(uint8_t *ram, bool done);
 void (*g_hm_night_cows)(uint8_t *ram, bool done);

@@ -401,6 +401,12 @@ extern void (*g_hm_feather_used)(void);
  * returns true, the game's box is not opened (the host shows its own) and
  * the script goes on. Unset (the default), the game runs as before. */
 extern bool (*g_hm_script_text)(uint8_t *ram, uint16_t text);
+/* g_hm_auto_text: when set, called by the scripts' command 54 (eventcmds.c:
+ * a text box that closes by itself, as all of the ending's) with the
+ * text's number; it returns the number of the text to show, the same or
+ * another in its place (the ending's last words, native/wife.c). Unset
+ * (the default), the game runs as before. */
+extern uint16_t (*g_hm_auto_text)(uint8_t *ram, uint16_t text);
 /* g_hm_slot_picture: when set, called by UpdateSlotSprite (events.c) with
  * each event slot's address in ram[] before the slot's picture goes to its
  * game object, so the host can dress a slot as someone else (the
