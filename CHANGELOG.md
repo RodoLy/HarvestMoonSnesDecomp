@@ -2,6 +2,21 @@
 
 *Español abajo.*
 
+## 1.7.2
+
+### In short
+
+- **Endless game**: your husband, or the Goddess, stays home after the ending.
+- **A game saved on the last night** keeps your husband, or the Goddess, when you open it again.
+- **The ending's last words** go by how much your husband, or the Goddess, loves you.
+
+### Fixed
+
+- **Endless game, married to a suitor or to the Goddess**: the morning after the ending your husband said he was going back to his parents' home and left, and the saved game kept Eve (or Ann) as your wife too. The Goddess was gone from the house until the game was opened again. Now it is a day like any other, and they are at home. A game already saved after that morning stays as it is: go on from a save state, or the other diary, from before the ending.
+- **A game saved on the last night** (going to bed on Summer 29, Year 3) and opened again: the ending had Eve (or Ann) in the place of your husband, or of the Goddess, and with *Endless game* she was your wife that morning, and left. Now they are there, also in a game you already saved that night.
+- **The ending's last words**: with no child, your husband, or the Goddess, complained that you work too hard however much you were loved: the game went by the love of the girl whose place they have in the ending. Now it goes by their own, as a wife's does, and loving you much they would like a baby.
+- **Save states and the Goddess**: after seeing the ending, a save state from before it had the house without her, and one from the middle of it, loaded after opening the game again, showed Eve in her place. She is there now.
+
 ## 1.7.1
 
 ### In short
@@ -198,6 +213,21 @@ cheats. Built on your own computer with `build.bat`.
 ---
 
 # Cambios
+
+## 1.7.2
+
+### En breve
+
+- **Juego infinito**: tu esposo, o la Diosa, se queda en casa después del final.
+- **Una partida guardada la última noche** conserva a tu esposo, o a la Diosa, al volver a abrirla.
+- **Las últimas palabras del final** van por cuánto te quiere tu esposo, o la Diosa.
+
+### Arreglos
+
+- **Juego infinito, con un pretendiente o con la Diosa**: la mañana siguiente al final tu esposo decía que se regresaba a casa de sus papás y se iba, y la partida guardada se quedaba también con Eve (o Ann) como esposa. La Diosa no estaba en la casa hasta volver a abrir el juego. Ahora es un día como cualquier otro, y están en casa. Una partida que ya se guardó después de esa mañana se queda como está: sigue desde un estado guardado, o desde el otro diario, de antes del final.
+- **Una partida guardada la última noche** (al dormir el 29 de verano del año 3) y vuelta a abrir: en el final salía Eve (o Ann) en el lugar de tu esposo, o de la Diosa, y con *Juego infinito* la esposa de esa mañana era ella, y se iba. Ahora están ahí, también en una partida que ya habías guardado esa noche.
+- **Las últimas palabras del final**: sin hijos, tu esposo, o la Diosa, se quejaba de que trabajas demasiado por mucho que te quisiera: el juego iba por el cariño de la chica cuyo lugar ocupan en el final. Ahora va por el suyo, como el de una esposa, y si te quiere mucho le gustaría tener un bebé.
+- **Los estados guardados y la Diosa**: después de ver el final, un estado de antes tenía la casa sin ella, y uno de en medio, cargado al volver a abrir el juego, mostraba a Eve en su lugar. Ahora está ahí.
 
 ## 1.7.1
 
