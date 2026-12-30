@@ -1866,6 +1866,7 @@ void hm_Event_Cmd54_AutoCloseTextBox(uint8_t *ram, HmRegs *r)
   HM_ROM_ENTRY(ram, r, 0x84BED6);
   advance(ram, r, 1);
   r->x = arg16(ram, r);
+  if (g_hm_auto_text) r->x = g_hm_auto_text(ram, r->x);    /* the native build may say another */
   advance(ram, r, 2);
   uint8_t lines = arg8(ram, r);
   hm_bus_wr8(ram, dbw(r, HM_TEXT_BOX_LINES), lines);

@@ -1568,6 +1568,15 @@ static void ending_tick(void)
   s_lent_for_ending = true;
   hm_wr16(g_ram, HM_FLAGS_66, (uint16_t)(hm_rd16(g_ram, HM_FLAGS_66) | kEndingGirl[husband()]));
 }
+/* (g_hm_auto_text) his last words, by his love: the game asks the girl whose
+ * bit is lent. (Her love is not lent him too: the ending's list shows it,
+ * and the achievements take a girl's 200 for her heart event.) */
+static uint16_t (*s_prev_auto_text)(uint8_t *ram, uint16_t text);
+static uint16_t ending_words(uint8_t *ram, uint16_t text)
+{
+  if (s_prev_auto_text) text = s_prev_auto_text(ram, text);
+  return s_lent_for_ending && husband() >= 0 ? wife_last_words(text, love(husband())) : text;
+}
 /* his people in the ending's scenes: someone of the walk's (six pictures
  * each: front, back, side, two frames each) shown as one of his, frame for
  * frame; Ann in her father's place (ann_picture) */
@@ -2054,6 +2063,7 @@ void suitors_frame(void)
   if (g_hm_feather_used != feather_used) { s_prev_feather = g_hm_feather_used; g_hm_feather_used = feather_used; }
   if (g_hm_night_wife != suitors_night) { s_prev_night = g_hm_night_wife; g_hm_night_wife = suitors_night; }
   if (g_hm_map_events != suitors_map_events) { s_prev_map_events = g_hm_map_events; g_hm_map_events = suitors_map_events; }
+  if (g_hm_auto_text != ending_words) { s_prev_auto_text = g_hm_auto_text; g_hm_auto_text = ending_words; }
   bool dressing = s_wedding != NO_WEDDING || s_lent_for_ending || (P.who >= 0 && P.on) || married_to_him();
   if (dressing && g_hm_slot_picture != dressed) { s_prev_picture = g_hm_slot_picture; g_hm_slot_picture = dressed; }
   if (!dressing && g_hm_slot_picture == dressed) { g_hm_slot_picture = s_prev_picture; s_prev_picture = NULL; }

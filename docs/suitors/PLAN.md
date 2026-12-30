@@ -206,4 +206,7 @@ RodoLy/HarvestMoonSnesDecomp and ask to read `docs/suitors/PLAN.md` first.
    carpenter, to his brother at their tent; Ann's father, to his store and
    then to the church, where Ann waits (in her father's place); each
    shipper, to the fire on the mountain where the trainee once got lost,
-   the other one there. The babies stay the babies.
+   the other one there. The babies stay the babies. With no child, his
+   last words on the hill go by his own love (`wife_last_words`), not by
+   that of the girl whose way it is, which is what the game asks: over
+   250, he would like a baby; up to 250, you work too hard.

@@ -118,6 +118,12 @@ static int hearts_of(int w)
   return rd16(HM_HEARTS_BASE + 2u * (unsigned)w);
 }
 void wife_stand_in(int girl, int hearts) { s_in.girl = girl; s_in.hearts = hearts; }
+uint16_t wife_last_words(uint16_t text, int love)
+{
+  enum { WANTS_A_BABY = 0x468, YOU_WORK_TOO_HARD = 0x469, TOO_HARD_UP_TO = 250 };   /* (the script's own test: 0-250) */
+  if (text != WANTS_A_BABY && text != YOU_WORK_TOO_HARD) return text;
+  return love > TOO_HARD_UP_TO ? WANTS_A_BABY : YOU_WORK_TOO_HARD;
+}
 static int today(void) { return g_ram[HM_YEAR] * 120 + (g_ram[HM_SEASON] & 3) * 30 + g_ram[HM_DAY]; }
 static bool single_day(void) { unsigned d = (unsigned)today(); d = d * 2654435761u; return (d >> 16) & 1; }
 static bool on_farm(void) { return g_ram[HM_MAP_ID] <= 3; }

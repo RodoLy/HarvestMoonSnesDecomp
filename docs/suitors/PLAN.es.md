@@ -215,4 +215,8 @@ RodoLy/HarvestMoonSnesDecomp y pide que primero lea `docs/suitors/PLAN.es.md`.
    carpintero, a la tienda de campaña con su hermano; el papá de Ann, a su
    tienda y luego a la iglesia, donde lo espera Ann (en el lugar de su
    papá); cada repartidor, a la fogata de la montaña donde el aprendiz se
-   perdió, con el otro ahí. Los bebés siguen siendo los bebés.
+   perdió, con el otro ahí. Los bebés siguen siendo los bebés. Sin hijos,
+   sus últimas palabras en la colina van por su propio cariño
+   (`wife_last_words`), no por el de la chica cuyo camino es, que es lo que
+   mira el juego: con más de 250, le gustaría tener un bebé; hasta 250,
+   trabajas demasiado.
